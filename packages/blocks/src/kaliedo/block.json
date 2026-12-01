@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wp-kaliedo/kaliedo",
+	"title": "WP Kaliedo",
+	"category": "widgets",
+	"icon": "art",
+	"description": "The WP Kaliedo block.",
+	"textdomain": "wp-kaliedo",
+	"attributes": {},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "wp-kaliedo-blocks",
+	"style": "wp-kaliedo-blocks",
+	"render": "file:./render.php"
+}
