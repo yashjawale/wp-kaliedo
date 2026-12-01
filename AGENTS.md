@@ -40,5 +40,9 @@ Run these before finishing a change:
 
 ```bash
 npm run typecheck
+npm run lint      # TypeScript, JavaScript and SCSS
+composer lint     # PHP
 npm run build
 ```
+
+`npm run format` and `composer format` fix most formatting problems.

@@ -1,0 +1,6 @@
+build/
+build-module/
+build-style/
+vendor/
+package-lock.json
+composer.lock

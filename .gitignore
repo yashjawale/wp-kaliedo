@@ -4,3 +4,4 @@ build-module/
 build-style/
 .wp-env.override.json
 *.log
+vendor/

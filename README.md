@@ -5,14 +5,32 @@ A WordPress plugin providing blocks, built with
 
 ## Development
 
-Requires Node 22.13+, and Docker for the local WordPress environment.
+Requires Node 24.18+ and npm 11.18+, PHP and Composer (for PHP linting), and Docker
+for the local WordPress environment. With nvm, `nvm install` sets up the version in
+`.nvmrc`.
 
 ```bash
 npm install
+composer install
 npm run build        # or: npm run dev (watch mode)
 npm run typecheck    # wp-build strips types without checking them
 npm run env start    # http://localhost:8888 (admin / password)
 ```
+
+## Linting
+
+```bash
+npm run lint         # ESLint (TS/JS) and Stylelint (SCSS)
+npm run format       # format with Prettier
+composer lint        # PHP_CodeSniffer: WordPress standards, PHP 7.4+ compatibility
+composer format      # fix PHP problems automatically
+```
+
+Tool versions follow the
+[Gutenberg repository](https://github.com/WordPress/gutenberg). As there, `tsc` is
+TypeScript 7, while the `typescript` package is an alias for TypeScript 6 because the
+ESLint TypeScript parser does not support 7 yet. The `overrides` in `package.json` let
+older ESLint plugins install with ESLint 10.
 
 ## Layout
 

@@ -6,7 +6,19 @@
 	"license": "GPL-2.0-or-later",
 	"type": "module",
 	"engines": {
-		"node": ">=22.13.0"
+		"node": ">=24.18.0",
+		"npm": ">=11.18.0"
+	},
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": ">=24.18.0"
+		},
+		"packageManager": {
+			"name": "npm",
+			"version": ">=11.18.0",
+			"onFail": "error"
+		}
 	},
 	"workspaces": [
 		"packages/*"
@@ -23,12 +35,37 @@
 		"typecheck": "tsc",
 		"clean": "node -e \"fs.rmSync('build', { recursive: true, force: true })\"",
 		"prebuild": "npm run clean",
-		"predev": "npm run clean"
+		"predev": "npm run clean",
+		"lint": "npm run lint:js && npm run lint:css",
+		"lint:js": "eslint .",
+		"lint:css": "stylelint \"packages/**/*.scss\"",
+		"format": "prettier --write \"**/*.{js,jsx,mjs,cjs,ts,tsx,scss,json}\""
 	},
 	"devDependencies": {
-		"@types/react": "^18.3.32",
+		"@eslint-community/eslint-plugin-eslint-comments": "^4.7.0",
+		"@types/react": "^19.3.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/build": "^0.28.0",
 		"@wordpress/env": "^12.2.0",
-		"typescript": "^7.0.2"
+		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/prettier-config": "^5.2.0",
+		"@wordpress/stylelint-config": "^27.2.0",
+		"eslint": "^10.0.0",
+		"prettier": "npm:wp-prettier@^3.9.6",
+		"stylelint": "^17.14.1",
+		"stylelint-scss": "^7.2.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2"
+	},
+	"prettier": "@wordpress/prettier-config",
+	"overrides": {
+		"eslint-plugin-import": {
+			"eslint": "^10.0.0"
+		},
+		"eslint-plugin-jsx-a11y": {
+			"eslint": "^10.0.0"
+		},
+		"eslint-plugin-react": {
+			"eslint": "^10.0.0"
+		}
 	}
 }

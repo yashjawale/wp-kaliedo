@@ -1,4 +1,8 @@
 /**
+ * @file Registers the WP Kaliedo block in the editor.
+ */
+
+/**
  * WordPress dependencies
  */
 import { registerBlockType, type BlockConfiguration } from '@wordpress/blocks';
@@ -11,6 +15,10 @@ import Edit from './edit';
 
 registerBlockType( metadata as BlockConfiguration, {
 	edit: Edit,
-	// Rendered on the server by render.php.
+	/**
+	 * Saves no markup, because render.php renders the block on the server.
+	 *
+	 * @return Nothing to save.
+	 */
 	save: () => null,
 } );
