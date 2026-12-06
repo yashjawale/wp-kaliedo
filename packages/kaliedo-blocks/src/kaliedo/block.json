@@ -46,6 +46,6 @@
 			"radius": true
 		}
 	},
-	"editorScript": "wp-kaliedo-all-blocks",
-	"style": "wp-kaliedo-all-blocks"
+	"editorScript": "wp-kaliedo-kaliedo-blocks",
+	"style": "wp-kaliedo-kaliedo-blocks"
 }

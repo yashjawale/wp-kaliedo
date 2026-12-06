@@ -17,8 +17,8 @@ class WP_Kaliedo_Blocks_Test extends WP_UnitTestCase {
 		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'wp-kaliedo/kaliedo' );
 
 		$this->assertNotNull( $block_type, 'Run "npm run build" first: the plugin registers blocks from the build.' );
-		$this->assertSame( array( 'wp-kaliedo-all-blocks' ), $block_type->editor_script_handles );
-		$this->assertSame( array( 'wp-kaliedo-all-blocks' ), $block_type->style_handles );
+		$this->assertSame( array( 'wp-kaliedo-kaliedo-blocks' ), $block_type->editor_script_handles );
+		$this->assertSame( array( 'wp-kaliedo-kaliedo-blocks' ), $block_type->style_handles );
 	}
 
 	/**
