@@ -32,15 +32,36 @@ TypeScript 7, while the `typescript` package is an alias for TypeScript 6 becaus
 ESLint TypeScript parser does not support 7 yet. The `overrides` in `package.json` let
 older ESLint plugins install with ESLint 10.
 
+## Testing
+
+```bash
+npm run test:unit    # Vitest and Testing Library, no WordPress needed
+npm run test:php     # PHPUnit in a wp-env container (needs composer install and npm run build)
+npm run test:e2e     # Playwright in the block editor (needs npm run build)
+npm test             # all of the above
+```
+
+- Unit tests are `*.test.ts(x)` files next to the code they test.
+- PHP and end-to-end tests run against a separate wp-env site on
+  http://localhost:8889, configured in `.wp-env.test.json`. It is separate from the
+  development site on port 8888, and it is started automatically by `test:e2e`.
+  To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
+  Docker.
+- PHP tests are in `test/php/`, end-to-end tests in `test/e2e/specs/`. The end-to-end
+  tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
+- Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
+  go to `artifacts/`.
+
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and registers the blocks.
-- `packages/all-blocks/src/<block>/` – one folder per block.
+- `packages/kaliedo-blocks/src/<block>/` – one folder per block.
+- `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
 
 `packages/` is a fixed `wp-build` convention: each subfolder is a package. All blocks
-share the `all-blocks` package, so they are bundled into one script and one stylesheet,
-both with the handle `wp-kaliedo-all-blocks`. Do not name a package after a
+share the `kaliedo-blocks` package, so they are bundled into one script and one stylesheet,
+both with the handle `wp-kaliedo-kaliedo-blocks`. Do not name a package after a
 `@wordpress/*` package (such as `blocks`): `wp-build` would treat its styles as that
 package's and register a broken style dependency.
 
@@ -59,12 +80,12 @@ a height or aspect ratio to use it as an image. Controls:
 
 ## Adding a block
 
-1. Create `packages/all-blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
+1. Create `packages/kaliedo-blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
    and, as needed, `render.php` and `style.scss`. `kaliedo/` is a working example.
-2. In `block.json`, set a unique `name`, and use `wp-kaliedo-all-blocks` for
+2. In `block.json`, set a unique `name`, and use `wp-kaliedo-kaliedo-blocks` for
    `editorScript` and `style` (not `file:` paths).
 3. Add `import './<block>';` to `src/index.ts`.
 4. If it has styles, add `@use "./<block>/style" as <block>;` to `src/style.scss`.
 
 PHP registration is automatic. Only `block.json` and PHP files are copied to the
-build; add other static files to `wpCopyFiles` in `packages/all-blocks/package.json`.
+build; add other static files to `wpCopyFiles` in `packages/kaliedo-blocks/package.json`.

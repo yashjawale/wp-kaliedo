@@ -4,3 +4,4 @@ build-style/
 vendor/
 package-lock.json
 composer.lock
+artifacts/

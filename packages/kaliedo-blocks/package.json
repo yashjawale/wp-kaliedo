@@ -1,5 +1,5 @@
 {
-	"name": "@wp-kaliedo/all-blocks",
+	"name": "@wp-kaliedo/kaliedo-blocks",
 	"version": "0.1.0",
 	"private": true,
 	"description": "WP Kaliedo blocks.",

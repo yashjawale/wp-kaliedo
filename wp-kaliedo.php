@@ -38,7 +38,7 @@ require_once $wp_kaliedo_build;
  * Registers every built block. wp-build does not generate block registration yet.
  */
 function wp_kaliedo_register_blocks() {
-	foreach ( glob( __DIR__ . '/build/scripts/all-blocks/*/block.json' ) as $metadata_file ) {
+	foreach ( glob( __DIR__ . '/build/scripts/kaliedo-blocks/*/block.json' ) as $metadata_file ) {
 		register_block_type( dirname( $metadata_file ) );
 	}
 }

@@ -5,3 +5,5 @@ build-style/
 .wp-env.override.json
 *.log
 vendor/
+artifacts/
+.phpunit.result.cache

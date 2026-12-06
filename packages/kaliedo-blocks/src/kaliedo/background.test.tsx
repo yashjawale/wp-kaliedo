@@ -1,0 +1,104 @@
+/**
+ * @file Unit tests for the kaleidoscope layer of the Kaliedo block.
+ */
+
+/**
+ * External dependencies
+ */
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Internal dependencies
+ */
+import Background from './background';
+import type { Attributes } from './types';
+import { BLOCK_CLASS } from './utils';
+
+/**
+ * Block attributes with the defaults from block.json.
+ */
+const defaults: Attributes = {
+	alt: '',
+	focalPoint: { x: 0.5, y: 0.5 },
+	pattern: 'radial',
+	mirrored: false,
+	ripple: true,
+	glassStrength: 0.45,
+	diamondSize: 96,
+};
+
+/**
+ * Renders the layer and returns its element.
+ *
+ * @param attributes Attributes that replace the defaults.
+ * @return The layer element.
+ */
+function renderBackground( attributes: Partial< Attributes > = {} ) {
+	const { container } = render(
+		<Background attributes={ { ...defaults, ...attributes } } />
+	);
+	return container.firstElementChild as HTMLElement;
+}
+
+describe( 'Background', () => {
+	it( 'renders twelve facets for the radial pattern', () => {
+		const background = renderBackground();
+
+		expect( background ).toHaveClass(
+			`${ BLOCK_CLASS }__background--radial`
+		);
+		expect(
+			background.querySelectorAll( `.${ BLOCK_CLASS }__facet` )
+		).toHaveLength( 12 );
+	} );
+
+	it( 'renders no facets for the other patterns', () => {
+		const background = renderBackground( { pattern: 'vertical' } );
+
+		expect( background ).toHaveClass(
+			`${ BLOCK_CLASS }__background--vertical`
+		);
+		expect(
+			background.querySelector( `.${ BLOCK_CLASS }__facet` )
+		).toBeNull();
+	} );
+
+	it( 'adds the mirror only when a stripe pattern is mirrored', () => {
+		const mirror = `.${ BLOCK_CLASS }__mirror`;
+
+		expect(
+			renderBackground( { pattern: 'slanted' } ).querySelector( mirror )
+		).toBeNull();
+		expect(
+			renderBackground( {
+				pattern: 'slanted',
+				mirrored: true,
+			} ).querySelector( mirror )
+		).not.toBeNull();
+	} );
+
+	it( 'adds the rippled class only when the glass effect is on', () => {
+		const rippled = `${ BLOCK_CLASS }__background--rippled`;
+
+		expect( renderBackground( { ripple: true } ) ).toHaveClass( rippled );
+		expect( renderBackground( { ripple: false } ) ).not.toHaveClass(
+			rippled
+		);
+	} );
+
+	it( 'hides the image from assistive technology without alt text', () => {
+		const background = renderBackground();
+
+		expect( background ).toHaveAttribute( 'aria-hidden', 'true' );
+		expect( screen.queryByRole( 'img' ) ).toBeNull();
+	} );
+
+	it( 'exposes the image with the alt text', () => {
+		renderBackground( { alt: 'A red kaleidoscope' } );
+
+		expect(
+			screen.getByRole( 'img', { name: 'A red kaleidoscope' } )
+		).toBeInTheDocument();
+	} );
+} );
