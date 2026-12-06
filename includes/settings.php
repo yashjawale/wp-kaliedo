@@ -72,6 +72,10 @@ function wp_kaliedo_render_settings_page() {
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+		<?php
+		// WordPress shows the "Settings saved." notice itself only on pages under Settings.
+		settings_errors();
+		?>
 		<form method="post" action="options.php">
 			<?php
 			settings_fields( 'wp_kaliedo' );
