@@ -58,13 +58,13 @@ test.describe( 'Kaliedo block', () => {
 
 		await page
 			.getByRole( 'combobox', { name: 'Made from' } )
-			.selectOption( 'waves' );
+			.selectOption( 'ripples' );
 
 		const [ block ] = await editor.getBlocks();
 
-		expect( block.attributes.backdrop ).toBe( 'waves' );
+		expect( block.attributes.backdrop ).toBe( 'ripples' );
 		expect( await editor.getEditedPostContent() ).toContain(
-			'"backdrop":"waves"'
+			'"backdrop":"ripples"'
 		);
 	} );
 
@@ -84,9 +84,7 @@ test.describe( 'Kaliedo block', () => {
 		).toBeVisible();
 
 		// The placeholder also offers the patterns, to go back without an image.
-		await editor.canvas
-			.getByRole( 'button', { name: 'Dots (CSS)' } )
-			.click();
+		await editor.canvas.getByRole( 'button', { name: 'Dots' } ).click();
 
 		const [ block ] = await editor.getBlocks();
 

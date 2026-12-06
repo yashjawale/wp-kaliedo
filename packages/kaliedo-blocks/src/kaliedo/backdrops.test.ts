@@ -10,22 +10,24 @@ import { describe, expect, it } from 'vitest';
 /**
  * Internal dependencies
  */
-import { PATTERN_BACKDROPS, getPatternSource } from './backdrops';
+import { PATTERN_BACKDROPS, PATTERN_SOURCES } from './backdrops';
 
 /**
- * Four distinct tint colors, so each one can be found in the output.
- */
-const colors = [ '#111111', '#222222', '#333333', '#444444' ] as const;
-
-/**
- * Reads the SVG markup out of a `url("data:image/svg+xml,…")` image.
+ * Finds the bracket that closes the first function of a CSS value.
  *
- * @param image CSS image.
- * @return SVG markup.
+ * @param value CSS value.
+ * @return Index of the closing bracket.
  */
-function readSvg( image: string ): string {
-	const match = image.match( /^url\("data:image\/svg\+xml,(.*)"\)$/ );
-	return decodeURIComponent( match?.[ 1 ] ?? '' );
+function closingBracketOfFirstFunction( value: string ): number {
+	let depth = 0;
+	for ( let index = 0; index < value.length; index++ ) {
+		depth += value[ index ] === '(' ? 1 : 0;
+		depth -= value[ index ] === ')' ? 1 : 0;
+		if ( depth === 0 && value[ index ] === ')' ) {
+			return index;
+		}
+	}
+	return -1;
 }
 
 describe( 'PATTERN_BACKDROPS', () => {
@@ -34,65 +36,48 @@ describe( 'PATTERN_BACKDROPS', () => {
 
 		expect( values ).toEqual( [
 			'aurora',
-			'waves',
-			'scales',
+			'ripples',
+			'rings',
 			'dots',
 			'checks',
 		] );
 	} );
 } );
 
-describe( 'getPatternSource', () => {
-	it.each( [ 'aurora', 'waves', 'scales' ] as const )(
-		'draws %s as an SVG in all the tints it uses',
-		( backdrop ) => {
-			const svg = readSvg( getPatternSource( backdrop, colors ).image );
+describe( 'PATTERN_SOURCES', () => {
+	it( 'has a source for every pattern', () => {
+		expect( Object.keys( PATTERN_SOURCES ).sort() ).toEqual(
+			PATTERN_BACKDROPS.map( ( { value } ) => value ).sort()
+		);
+	} );
 
-			expect( svg.startsWith( '<svg' ) ).toBe( true );
-			expect( svg.endsWith( '</svg>' ) ).toBe( true );
-			expect( svg ).toContain( '#111111' );
-			expect( svg ).toContain( '#444444' );
-		}
-	);
-
-	it.each( [ 'aurora', 'waves', 'scales' ] as const )(
-		'makes %s well-formed XML',
+	it.each( PATTERN_BACKDROPS.map( ( { value } ) => value ) )(
+		'draws %s as a single gradient that WordPress keeps in saved content',
 		( backdrop ) => {
-			const svg = readSvg( getPatternSource( backdrop, colors ).image );
-			const document = new DOMParser().parseFromString(
-				svg,
-				'image/svg+xml'
+			const { image } = PATTERN_SOURCES[ backdrop ];
+
+			expect( image ).toMatch(
+				/^(repeating-)?(linear|radial|conic)-gradient\(/
 			);
 
-			expect( document.querySelector( 'parsererror' ) ).toBeNull();
+			// No data: or other URLs, which WordPress strips for some users.
+			expect( image ).not.toContain( 'url(' );
+			expect( image ).not.toContain( 'data:' );
+
+			// One layer: the first gradient must run to the end of the value.
+			expect( image.indexOf( '(' ) ).toBeGreaterThan( 0 );
+			expect( closingBracketOfFirstFunction( image ) ).toBe(
+				image.length - 1
+			);
 		}
 	);
 
-	it( 'stretches the aurora and tiles the others', () => {
-		expect( getPatternSource( 'aurora', colors ).size ).toBe( '100% 100%' );
-		expect( getPatternSource( 'waves', colors ).size ).toBe( '64px 32px' );
-		expect( getPatternSource( 'scales', colors ).size ).toBe( '40px 40px' );
-		expect( getPatternSource( 'dots', colors ).size ).toBe( '28px 28px' );
-		expect( getPatternSource( 'checks', colors ).size ).toBe( '64px 64px' );
-	} );
-
-	it( 'draws the CSS patterns with the tint variables', () => {
-		expect( getPatternSource( 'dots', colors ).image ).toContain(
-			'var(--kaliedo-tint-3)'
-		);
-		expect( getPatternSource( 'checks', colors ).image ).toContain(
-			'var(--kaliedo-tint-1)'
-		);
-		expect( getPatternSource( 'checks', colors ).image ).toContain(
-			'var(--kaliedo-tint-2)'
-		);
-	} );
-
-	it( 'follows the tints it is given', () => {
-		const other = [ '#aaaaaa', '#bbbbbb', '#cccccc', '#dddddd' ] as const;
-		const svg = readSvg( getPatternSource( 'scales', other ).image );
-
-		expect( svg ).toContain( '#aaaaaa' );
-		expect( svg ).not.toContain( '#111111' );
-	} );
+	it.each( PATTERN_BACKDROPS.map( ( { value } ) => value ) )(
+		'colors %s with the tint variables',
+		( backdrop ) => {
+			expect( PATTERN_SOURCES[ backdrop ].image ).toMatch(
+				/var\(--kaliedo-tint-[1-4]\)/
+			);
+		}
+	);
 } );

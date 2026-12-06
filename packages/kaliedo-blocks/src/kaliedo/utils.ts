@@ -10,7 +10,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { getPatternSource, type Source } from './backdrops';
+import { PATTERN_SOURCES, type Source } from './backdrops';
 import type { Attributes, Pattern } from './types';
 
 /**
@@ -80,10 +80,7 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 
 	let source: Source | undefined;
 	if ( backdrop !== 'image' ) {
-		const colors = TINTS.map(
-			( { attribute, fallback } ) => attributes[ attribute ] || fallback
-		) as [ string, string, string, string ];
-		source = getPatternSource( backdrop, colors );
+		source = PATTERN_SOURCES[ backdrop ];
 	} else if ( url ) {
 		// Quotes are encoded so that the URL cannot end the url() early.
 		source = {

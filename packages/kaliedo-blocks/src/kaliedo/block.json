@@ -11,7 +11,7 @@
 	"attributes": {
 		"backdrop": {
 			"type": "string",
-			"enum": [ "image", "aurora", "waves", "scales", "dots", "checks" ],
+			"enum": [ "image", "aurora", "ripples", "rings", "dots", "checks" ],
 			"default": "aurora"
 		},
 		"mediaId": { "type": "number" },

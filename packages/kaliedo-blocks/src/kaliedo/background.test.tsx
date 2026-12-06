@@ -105,7 +105,7 @@ describe( 'Background', () => {
 
 	it( 'always hides a pattern from assistive technology', () => {
 		const background = renderBackground( {
-			backdrop: 'waves',
+			backdrop: 'ripples',
 			alt: 'Left over from an image',
 		} );
 
