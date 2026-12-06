@@ -6,19 +6,18 @@
  */
 
 /**
- * Front end tests. The files are faked, so nothing is drawn here.
+ * Front end tests. The files are faked, as the browser draws them.
  */
 class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 
 	use WP_Kaliedo_Test_Images;
 
 	/**
-	 * Cleans up options, files and scheduled events.
+	 * Cleans up options and files.
 	 */
 	public function tear_down() {
 		delete_option( 'wp_kaliedo_render_image' );
 		$this->delete_drawn_files();
-		wp_unschedule_hook( WP_KALIEDO_DRAW_HOOK );
 
 		parent::tear_down();
 	}
@@ -43,21 +42,6 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Pretends the files of a block have been drawn.
-	 *
-	 * @param array $attrs Block attributes that differ from the defaults.
-	 */
-	private function fake_drawn_files( $attrs ) {
-		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'wp-kaliedo/kaliedo' );
-		$target     = wp_kaliedo_get_target( $block_type->prepare_attributes_for_render( $attrs ) );
-
-		wp_mkdir_p( dirname( $target['paths'][480] ) );
-		foreach ( $target['paths'] as $path ) {
-			touch( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- Test fixture in uploads.
-		}
-	}
-
-	/**
 	 * With the option off, the block keeps its CSS markup.
 	 */
 	public function test_css_is_kept_when_the_option_is_off() {
@@ -65,7 +49,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 			'backdrop' => 'image',
 			'mediaId'  => $this->create_image_attachment(),
 		);
-		$this->fake_drawn_files( $attrs );
+		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
 
 		$html = do_blocks( $this->get_block_markup( $attrs ) );
 
@@ -75,7 +59,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * With the option on but no files yet, the CSS stays and the draw is queued.
+	 * With the option on but no files yet, the CSS stays.
 	 */
 	public function test_css_is_kept_until_the_files_exist() {
 		update_option( 'wp_kaliedo_render_image', true );
@@ -88,7 +72,6 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '__background', $html );
 		$this->assertStringNotContainsString( '<img', $html );
-		$this->assertSame( 1, $this->count_draw_events() );
 	}
 
 	/**
@@ -108,7 +91,6 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '__background', $html );
 		$this->assertStringNotContainsString( '<img', $html );
-		$this->assertSame( 0, $this->count_draw_events() );
 	}
 
 	/**
@@ -121,7 +103,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 			'mediaId'  => $this->create_image_attachment(),
 			'alt'      => 'A "quoted" description',
 		);
-		$this->fake_drawn_files( $attrs );
+		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
 
 		$html = do_blocks( $this->get_block_markup( $attrs ) );
 		$tags = new WP_HTML_Tag_Processor( $html );
@@ -142,6 +124,24 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Images the browser made as JPEG, because it cannot make WebP, are used as well.
+	 */
+	public function test_jpeg_images_are_used() {
+		update_option( 'wp_kaliedo_render_image', true );
+		$attrs = array(
+			'backdrop' => 'image',
+			'mediaId'  => $this->create_image_attachment(),
+		);
+		$this->fake_drawn_files( $this->get_attrs( $attrs ), 'jpg' );
+
+		$tags = new WP_HTML_Tag_Processor( do_blocks( $this->get_block_markup( $attrs ) ) );
+		$tags->next_tag( 'img' );
+
+		$this->assertStringEndsWith( '-1440.jpg', $tags->get_attribute( 'src' ) );
+		$this->assertStringContainsString( '-480.jpg 480w', $tags->get_attribute( 'srcset' ) );
+	}
+
+	/**
 	 * An image without alternative text is marked as decoration, and stripes use the full block width.
 	 */
 	public function test_stripes_image_without_alt_is_decorative() {
@@ -151,7 +151,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 			'mediaId'  => $this->create_image_attachment(),
 			'pattern'  => 'vertical',
 		);
-		$this->fake_drawn_files( $attrs );
+		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
 
 		$tags = new WP_HTML_Tag_Processor( do_blocks( $this->get_block_markup( $attrs ) ) );
 		$tags->next_tag( 'img' );
@@ -179,7 +179,6 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '__background', $html );
 		$this->assertStringNotContainsString( '<img', $html );
-		$this->assertSame( 0, $this->count_draw_events() );
 	}
 
 	/**
@@ -191,62 +190,13 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 			'backdrop' => 'image',
 			'mediaId'  => $this->create_image_attachment(),
 		);
-		$this->fake_drawn_files( $attrs );
+		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
 
 		$tags = new WP_HTML_Tag_Processor( do_blocks( $this->get_block_markup( $attrs ) ) );
 		$tags->next_tag( 'img' );
 
 		$this->assertNull( $tags->get_attribute( 'loading' ) );
 		$this->assertNull( $tags->get_attribute( 'decoding' ) );
-	}
-
-	/**
-	 * Provides posts, and how many draw events saving each should queue.
-	 *
-	 * @return array[] Description, option, status, backdrop, nested, expected events.
-	 */
-	public function provide_saved_posts() {
-		return array(
-			'published with an image'     => array( true, 'publish', 'image', false, 1 ),
-			'block nested in another one' => array( true, 'publish', 'image', true, 1 ),
-			'option is off'               => array( false, 'publish', 'image', false, 0 ),
-			'draft'                       => array( true, 'draft', 'image', false, 0 ),
-			'built-in pattern'            => array( true, 'publish', 'ripples', false, 0 ),
-		);
-	}
-
-	/**
-	 * Saving a published post starts drawing its images, so visitors do not have to trigger it.
-	 *
-	 * @dataProvider provide_saved_posts
-	 *
-	 * @param bool   $option   Whether "Render image" is on.
-	 * @param string $status   Post status.
-	 * @param string $backdrop Backdrop of the block.
-	 * @param bool   $nested   Whether the block is inside a group.
-	 * @param int    $expected Number of events that should be queued.
-	 */
-	public function test_saving_a_post_queues_its_images( $option, $status, $backdrop, $nested, $expected ) {
-		update_option( 'wp_kaliedo_render_image', $option );
-
-		$markup = $this->get_block_markup(
-			array(
-				'backdrop' => $backdrop,
-				'mediaId'  => $this->create_image_attachment(),
-			)
-		);
-		if ( $nested ) {
-			$markup = '<!-- wp:group --><div class="wp-block-group">' . $markup . '</div><!-- /wp:group -->';
-		}
-
-		self::factory()->post->create(
-			array(
-				'post_status'  => $status,
-				'post_content' => $markup,
-			)
-		);
-
-		$this->assertSame( $expected, $this->count_draw_events() );
 	}
 
 	/**
@@ -258,7 +208,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 			'backdrop' => 'image',
 			'mediaId'  => $this->create_image_attachment(),
 		);
-		$this->fake_drawn_files( $attrs );
+		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
 
 		$block = array(
 			'blockName' => 'wp-kaliedo/kaliedo',

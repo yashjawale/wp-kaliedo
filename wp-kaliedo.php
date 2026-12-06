@@ -35,7 +35,8 @@ if ( ! file_exists( $wp_kaliedo_build ) ) {
 require_once $wp_kaliedo_build;
 
 require_once __DIR__ . '/includes/settings.php';
-require_once __DIR__ . '/includes/renderer.php';
+require_once __DIR__ . '/includes/images.php';
+require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/frontend.php';
 
 /**

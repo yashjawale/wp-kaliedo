@@ -47,8 +47,8 @@ npm test             # all of the above
   development site on port 8888, and it is started automatically by `test:e2e`.
   To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
   Docker.
-- PHP tests are in `test/php/`: settings, the GD renderer (these skip without GD) and
-  the front end swap. End-to-end tests are in `test/e2e/specs/`. The end-to-end
+- PHP tests are in `test/php/`: settings, storing the images, the REST API and the front
+  end swap (some use GD to make test images, and skip without it). End-to-end tests are in `test/e2e/specs/`. The end-to-end
   tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
 - Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
   go to `artifacts/`.
@@ -56,7 +56,7 @@ npm test             # all of the above
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php`, registers the blocks and loads `includes/`.
-- `includes/` – PHP for the settings page, the image renderer and the front end.
+- `includes/` – PHP for the settings page, storing the rendered images, the REST API and the front end.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
@@ -91,29 +91,41 @@ When it is on, the front end swaps the CSS layers of each Kaliedo block for a re
 `<img>` with `srcset` (480, 960 and 1440 px), which is lighter for low-end devices. The
 editor and the saved markup still use CSS.
 
-- `includes/renderer.php` draws the effect with GD (WebP, or JPEG if GD cannot write
-  WebP) into `uploads/wp-kaliedo/<attachment id>/`. Drawing takes seconds, so it never
-  happens while a visitor waits. It is queued as a WP-Cron event when a published post
-  with the block is saved, or else when a block is first viewed, and until the files
-  exist the block uses CSS. Each file is written under a temporary name and renamed,
-  so half a file is never served. A failed draw is not retried for an hour.
-- The file names hold a hash of the image, the settings and the renderer file, so
-  changes draw new files. The files go when the image is deleted from the media
-  library. Other old files are not deleted.
-- While the image loads, the block shows tint 4, its base color.
-- The image has no `loading` attribute: WordPress adds them, and leaves the first
-  images eager with `fetchpriority="high"`.
-- Images over 16 megapixels are drawn from a resized copy, to stay within PHP's memory limit.
+The images are drawn **in the browser**, so the server needs no image library:
+
+1. The editor shows the CSS version as before. When a save has finished,
+   `render/index.tsx` finds the blocks that use an image and asks the server
+   (`POST /wp-kaliedo/v1/images/status`) which ones are missing images.
+2. For each of those, `render/browser.ts` draws the effect (`render/draw.ts`, on plain
+   pixel arrays, so it is unit tested without a browser), scales it to every size and
+   encodes it as WebP, or JPEG where the browser cannot (Safari).
+3. It sends the images (`POST /wp-kaliedo/v1/images`, base64 in JSON). `includes/rest.php`
+   checks the user (`upload_files`), that the setting is on, and that each image is the
+   right type and size, then `includes/images.php` stores them.
+4. The files go to `uploads/wp-kaliedo/<attachment id>/<hash>-<width>.webp`, and are
+   removed when the image is deleted from the media library. The front end
+   (`includes/frontend.php`) uses them when all sizes exist, and the CSS otherwise.
+
+- The hash covers the image, the attributes that change the picture and
+  `WP_KALIEDO_RENDER_VERSION`. **Bump that constant when a change to `render/` changes
+  the picture**, or sites keep serving old images. Posts then need saving again.
+- Posts saved before the setting was turned on, or saved without the editor, have no
+  images and keep using CSS until they are saved in the editor. Other old files are not deleted.
+- While the image loads, the block shows tint 4, its base color. The image has no
+  `loading` attribute: WordPress adds them, and leaves the first images eager.
 - It is an approximation of `style.scss`: glass lights, sharpening and glints are left
   out, stripe patterns are drawn 16:9 and cropped to the block, and the diamond size and
   ripple scale with the width of the block instead of staying fixed in pixels.
 - Only blocks that use an image from the media library are drawn. Built-in patterns
-  (aurora, ripples and so on), images from other sites, and servers without GD keep using CSS.
+  (aurora, ripples and so on) and images from other sites keep using CSS. The browser has
+  to be able to read the image's pixels, so images served from another origin without
+  CORS headers cannot be drawn: the editor shows a notice.
 - `includes/frontend.php` finds the background in the saved markup with a regular
   expression. `save.test.tsx` checks that markup, so a change to `save.tsx` that breaks
   it fails a test, and in debug mode the front end raises a notice.
 - When you add a block attribute, list it in `wp_kaliedo_picture_attr_names()` if it
   changes the picture. A PHP test fails until every attribute in `block.json` is sorted.
+  `IMAGE_WIDTHS` in `draw.ts` and `wp_kaliedo_image_widths()` have to match, which a test checks.
 
 ## Adding a block
 

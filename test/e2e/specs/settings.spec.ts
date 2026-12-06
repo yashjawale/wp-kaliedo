@@ -5,26 +5,12 @@
 /**
  * External dependencies
  */
-import { expect, test, type Admin } from '@wordpress/e2e-test-utils-playwright';
-import type { Page } from '@playwright/test';
-
-const CHECKBOX_LABEL = 'Show the Kaliedo effect as an image on the front end';
+import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 /**
- * Opens the settings page, sets the Render image checkbox and saves.
- *
- * @param page    Playwright page.
- * @param admin   Admin helpers.
- * @param enabled Whether the box should be checked.
+ * Internal dependencies
  */
-async function saveRenderImage( page: Page, admin: Admin, enabled: boolean ) {
-	await admin.visitAdminPage( 'themes.php', 'page=wp-kaliedo' );
-	await page.getByLabel( CHECKBOX_LABEL ).setChecked( enabled );
-	await page.getByRole( 'button', { name: 'Save Changes' } ).click();
-	await expect(
-		page.locator( '#setting-error-settings_updated' )
-	).toBeVisible();
-}
+import { CHECKBOX_LABEL, saveRenderImage } from '../render-image-setting';
 
 test.describe( 'Kaliedo settings page', () => {
 	// Leaves the option off, even if a test fails halfway.

@@ -1,0 +1,197 @@
+/**
+ * @file End-to-end tests for drawing the images when a post is saved. The drawing runs
+ * in the browser, so this needs a real one.
+ */
+
+/**
+ * External dependencies
+ */
+import path from 'node:path';
+import {
+	expect,
+	test,
+	type Admin,
+	type Editor,
+} from '@wordpress/e2e-test-utils-playwright';
+
+/**
+ * Internal dependencies
+ */
+import { saveRenderImage } from '../render-image-setting';
+
+const IMAGE = path.resolve( import.meta.dirname, '../assets/kaliedo-test.jpg' );
+
+/**
+ * Tells whether a request or response is for saving images, not for the status.
+ *
+ * @param url Address of the request.
+ * @return Whether it is the save call.
+ */
+function isSave( url: string ) {
+	const decoded = decodeURIComponent( url );
+	return (
+		decoded.includes( '/wp-kaliedo/v1/images' ) &&
+		! decoded.includes( '/images/status' )
+	);
+}
+
+/**
+ * Tells whether a request or response is for the status of the images.
+ *
+ * @param url Address of the request.
+ * @return Whether it is the status call.
+ */
+function isStatus( url: string ) {
+	return decodeURIComponent( url ).includes( '/wp-kaliedo/v1/images/status' );
+}
+
+/**
+ * An uploaded image.
+ */
+type Media = { id: number; source_url: string };
+
+/**
+ * Inserts a Kaliedo block that uses an uploaded image into a new post.
+ *
+ * @param admin  Admin helpers.
+ * @param editor Editor helpers.
+ * @param media  The uploaded image.
+ */
+async function insertImageBlock( admin: Admin, editor: Editor, media: Media ) {
+	await admin.createNewPost();
+	await editor.insertBlock( {
+		name: 'wp-kaliedo/kaliedo',
+		attributes: {
+			backdrop: 'image',
+			mediaId: media.id,
+			url: media.source_url,
+		},
+	} );
+}
+
+test.describe( 'Rendering images on save', () => {
+	test.afterEach( async ( { page, admin, requestUtils } ) => {
+		await saveRenderImage( page, admin, false );
+		await requestUtils.deleteAllPosts();
+		await requestUtils.deleteAllMedia();
+	} );
+
+	test( 'draws the image in the browser and shows it on the front end', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		await saveRenderImage( page, admin, true );
+		const media = await requestUtils.uploadMedia( IMAGE );
+		await insertImageBlock( admin, editor, media );
+
+		const saved = page.waitForResponse( ( response ) =>
+			isSave( response.url() )
+		);
+		const postId = await editor.publishPost();
+		expect( ( await saved ).status() ).toBe( 200 );
+
+		await page.goto( `/?p=${ postId }` );
+
+		// The CSS layers are gone, and the image has every size.
+		const image = page.locator( '.wp-block-wp-kaliedo-kaliedo__image' );
+		await expect(
+			page.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCount( 0 );
+		await expect( image ).toHaveAttribute(
+			'srcset',
+			/-480\.(webp|jpg) 480w, .+-960\.(webp|jpg) 960w, .+-1440\.(webp|jpg) 1440w/
+		);
+
+		// The browser can load it, and it is a picture, not a flat color.
+		await expect
+			.poll( () =>
+				image.evaluate( ( element: HTMLImageElement ) =>
+					element.complete ? element.naturalWidth : 0
+				)
+			)
+			.toBeGreaterThan( 0 );
+		const colors = await image.evaluate( ( element: HTMLImageElement ) => {
+			const canvas = document.createElement( 'canvas' );
+			canvas.width = element.naturalWidth;
+			canvas.height = element.naturalHeight;
+			const context = canvas.getContext( '2d' )!;
+			context.drawImage( element, 0, 0 );
+
+			const found = new Set< string >();
+			for ( let y = 0; y < canvas.height; y += 40 ) {
+				for ( let x = 0; x < canvas.width; x += 40 ) {
+					found.add( context.getImageData( x, y, 1, 1 ).data.join() );
+				}
+			}
+			return found.size;
+		} );
+		expect( colors ).toBeGreaterThan( 50 );
+
+		// Kept with the test results, to look at.
+		const source = ( await image.getAttribute( 'src' ) )!;
+		await test.info().attach( 'rendered-image', {
+			body: await ( await page.request.get( source ) ).body(),
+			contentType: source.endsWith( '.webp' )
+				? 'image/webp'
+				: 'image/jpeg',
+		} );
+	} );
+
+	test( 'does not draw anything when Render image is off', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		const media = await requestUtils.uploadMedia( IMAGE );
+		const saves: string[] = [];
+		page.on( 'request', ( request ) => {
+			if ( isSave( request.url() ) ) {
+				saves.push( request.url() );
+			}
+		} );
+		await insertImageBlock( admin, editor, media );
+
+		const status = page.waitForResponse( ( response ) =>
+			isStatus( response.url() )
+		);
+		const postId = await editor.publishPost();
+		expect( ( await ( await status ).json() ).enabled ).toBe( false );
+
+		// The front end still has the CSS version.
+		await page.goto( `/?p=${ postId }` );
+		await expect(
+			page.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCount( 1 );
+		await expect(
+			page.locator( '.wp-block-wp-kaliedo-kaliedo__image' )
+		).toHaveCount( 0 );
+		expect( saves ).toEqual( [] );
+	} );
+
+	test( 'leaves built-in patterns alone', async ( {
+		page,
+		admin,
+		editor,
+	} ) => {
+		await saveRenderImage( page, admin, true );
+		const requests: string[] = [];
+		page.on( 'request', ( request ) => {
+			if ( isSave( request.url() ) || isStatus( request.url() ) ) {
+				requests.push( request.url() );
+			}
+		} );
+
+		await admin.createNewPost();
+		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
+		const postId = await editor.publishPost();
+
+		await page.goto( `/?p=${ postId }` );
+		await expect(
+			page.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCount( 1 );
+		expect( requests ).toEqual( [] );
+	} );
+} );
