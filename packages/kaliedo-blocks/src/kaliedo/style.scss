@@ -58,7 +58,7 @@ $stripe-size: 8%;
 		var(--kaliedo-diamond-size) var(--kaliedo-diamond-size),
 		var(--kaliedo-diamond-size) var(--kaliedo-diamond-size),
 		cover,
-		cover;
+		var(--kaliedo-source-size);
 	background-blend-mode: soft-light, soft-light, screen, normal;
 	clip-path: polygon(
 		50% 50%,
@@ -132,7 +132,7 @@ $stripe-size: 8%;
 	background-position: center, var(--kaliedo-position);
 	background-size:
 		100% 100%,
-		cover;
+		var(--kaliedo-source-size);
 	background-blend-mode: screen, normal;
 }
 
@@ -143,6 +143,7 @@ $stripe-size: 8%;
 	--kaliedo-tint-3: #ffd42a;
 	--kaliedo-tint-4: #100604;
 	--kaliedo-source: none;
+	--kaliedo-source-size: cover;
 	--kaliedo-position: 50% 50%;
 	--kaliedo-diamond-size: 96px;
 	--kaliedo-glass-blur: 0.1px;

@@ -30,5 +30,26 @@ class WP_Kaliedo_Blocks_Test extends WP_UnitTestCase {
 		$this->assertNotNull( $block_type, 'Run "npm run build" first: the plugin registers blocks from the build.' );
 		$this->assertSame( 'radial', $block_type->attributes['pattern']['default'] );
 		$this->assertTrue( $block_type->attributes['ripple']['default'] );
+		$this->assertSame( 'aurora', $block_type->attributes['backdrop']['default'] );
+	}
+
+	/**
+	 * Patterns are saved in the block's style attribute, so users without unfiltered_html must keep them.
+	 * WordPress strips data: URLs from it, which is why the patterns are gradients and not SVG images.
+	 */
+	public function test_pattern_source_survives_for_users_without_unfiltered_html() {
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		wp_set_current_user( $author );
+		kses_init();
+
+		$gradient = 'repeating-conic-gradient(var(--kaliedo-tint-1) 0 25%, var(--kaliedo-tint-2) 0 50%)';
+		$content  = wp_filter_post_kses( '<div style="--kaliedo-source:' . $gradient . ';--kaliedo-source-size:64px 64px">x</div>' );
+
+		$this->assertStringContainsString( '--kaliedo-source:' . $gradient, $content );
+		$this->assertStringContainsString( '--kaliedo-source-size:64px 64px', $content );
+
+		$content = wp_filter_post_kses( '<div style="--kaliedo-source:url(&quot;data:image/svg+xml,%3Csvg%3E%3C%2Fsvg%3E&quot;)">x</div>' );
+
+		$this->assertStringNotContainsString( '--kaliedo-source', $content );
 	}
 }

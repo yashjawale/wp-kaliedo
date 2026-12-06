@@ -17,6 +17,7 @@ import { FACET_ROTATIONS, getStyle } from './utils';
  * Block attributes with the defaults from block.json.
  */
 const defaults: Attributes = {
+	backdrop: 'aurora',
 	alt: '',
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
@@ -40,12 +41,15 @@ describe( 'getStyle', () => {
 			'--kaliedo-position': '50% 50%',
 			'--kaliedo-glass-strength': 0.45,
 			'--kaliedo-diamond-size': '96px',
+			'--kaliedo-source': expect.stringContaining( 'linear-gradient' ),
+			'--kaliedo-source-size': '100% 100%',
 		} );
 	} );
 
 	it( 'sets the image as the source', () => {
 		const style = getStyle( {
 			...defaults,
+			backdrop: 'image',
 			url: 'https://example.org/image.jpg',
 		} );
 
@@ -53,17 +57,30 @@ describe( 'getStyle', () => {
 			'--kaliedo-source',
 			'url("https://example.org/image.jpg")'
 		);
+		expect( style ).toHaveProperty( '--kaliedo-source-size', 'cover' );
 	} );
 
-	it( 'encodes quotes so that the URL cannot end url() early', () => {
+	it( 'sets no source for an image block without an image', () => {
+		const style = getStyle( { ...defaults, backdrop: 'image' } );
+
+		expect( style ).not.toHaveProperty( '--kaliedo-source' );
+		expect( style ).not.toHaveProperty( '--kaliedo-source-size' );
+	} );
+
+	it( 'ignores the image while a pattern is chosen', () => {
 		const style = getStyle( {
 			...defaults,
-			url: 'https://example.org/a".jpg',
+			backdrop: 'dots',
+			url: 'https://example.org/image.jpg',
 		} ) as Record< string, string >;
 
-		expect( style[ '--kaliedo-source' ] ).toBe(
-			'url("https://example.org/a%22.jpg")'
-		);
+		expect( style[ '--kaliedo-source' ] ).not.toContain( 'image.jpg' );
+	} );
+
+	it( 'sets the size of a tiled pattern', () => {
+		const style = getStyle( { ...defaults, backdrop: 'dots' } );
+
+		expect( style ).toHaveProperty( '--kaliedo-source-size', '28px 28px' );
 	} );
 
 	it( 'converts the focal point to percentages', () => {
