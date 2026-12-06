@@ -57,7 +57,7 @@ function wp_kaliedo_picture_attrs( $attrs ) {
  * Everything that changes the picture is in the hash, so old files are never reused.
  *
  * @param array $attrs Block attributes, with defaults filled in.
- * @return array|null The hash, the paths and URLs by width, and the path of the color file. Null without an image from the media library.
+ * @return array|null The hash, and the paths and URLs by width. Null without an image from the media library.
  */
 function wp_kaliedo_get_target( $attrs ) {
 	$file = empty( $attrs['mediaId'] ) ? false : get_attached_file( $attrs['mediaId'] );
@@ -71,10 +71,9 @@ function wp_kaliedo_get_target( $attrs ) {
 	$url    = $upload['baseurl'] . '/wp-kaliedo';
 	$hash   = md5( wp_json_encode( array( 2, $file, filemtime( $file ), wp_kaliedo_picture_attrs( $attrs ) ) ) );
 	$target = array(
-		'hash'       => $hash,
-		'paths'      => array(),
-		'urls'       => array(),
-		'color_path' => "$dir/$hash.color",
+		'hash'  => $hash,
+		'paths' => array(),
+		'urls'  => array(),
 	);
 
 	foreach ( wp_kaliedo_image_widths() as $width ) {
@@ -94,7 +93,7 @@ function wp_kaliedo_get_target( $attrs ) {
  * tried again for an hour.
  *
  * @param array $attrs Block attributes, with defaults filled in.
- * @return array|null Widths mapped to URLs, plus "height" and "color" (the average color of the image). Null if the files are not ready.
+ * @return array|null Widths mapped to URLs, plus "height". Null if the files are not ready.
  */
 function wp_kaliedo_get_images( $attrs ) {
 	$target = function_exists( 'imagecreatetruecolor' ) ? wp_kaliedo_get_target( $attrs ) : null;
@@ -103,9 +102,7 @@ function wp_kaliedo_get_images( $attrs ) {
 		return null;
 	}
 
-	$files = array_merge( $target['paths'], array( $target['color_path'] ) );
-
-	if ( count( array_filter( $files, 'file_exists' ) ) < count( $files ) ) {
+	if ( count( array_filter( $target['paths'], 'file_exists' ) ) < count( $target['paths'] ) ) {
 		$state = 'wp_kaliedo_' . $target['hash'];
 		if ( false === get_transient( $state ) ) {
 			set_transient( $state, 'queued', 5 * MINUTE_IN_SECONDS );
@@ -114,13 +111,8 @@ function wp_kaliedo_get_images( $attrs ) {
 		return null;
 	}
 
-	$color = file_get_contents( $target['color_path'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file, not a URL.
-
 	// The + keeps the widths as keys, which array_merge() would renumber.
-	return $target['urls'] + array(
-		'height' => wp_kaliedo_image_height( $attrs, max( wp_kaliedo_image_widths() ) ),
-		'color'  => sanitize_hex_color( trim( (string) $color ) ),
-	);
+	return $target['urls'] + array( 'height' => wp_kaliedo_image_height( $attrs, max( wp_kaliedo_image_widths() ) ) );
 }
 
 /**
@@ -181,7 +173,7 @@ function wp_kaliedo_image_height( $attrs, $width ) {
 }
 
 /**
- * Draws the largest image and saves it, its smaller copies and its average color.
+ * Draws the largest image and saves it and its smaller copies.
  *
  * Every file is written under a temporary name and then renamed, so a visitor never
  * gets half a file. The largest image goes last, so the set is complete when it exists.
@@ -197,19 +189,13 @@ function wp_kaliedo_draw_files( $file, $attrs, $target ) {
 	$data   = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file, not a URL.
 	$source = $data ? imagecreatefromstring( $data ) : false;
 
-	if ( ! $source || ! wp_mkdir_p( dirname( $target['color_path'] ) ) ) {
+	if ( ! $source || ! wp_mkdir_p( dirname( reset( $target['paths'] ) ) ) ) {
 		return false;
 	}
 
 	$width = max( array_keys( $target['paths'] ) );
 	$large = wp_kaliedo_draw( $source, $attrs, $width );
-	$color = wp_kaliedo_average_color( $large );
-	$saved = wp_kaliedo_save_atomically(
-		$target['color_path'],
-		static function ( $temp_path ) use ( $color ) {
-			return false !== file_put_contents( $temp_path, $color ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes a small file in uploads.
-		}
-	);
+	$saved = true;
 
 	foreach ( $target['paths'] as $path_width => $path ) {
 		$image = $path_width === $width ? $large : imagescale( $large, $path_width, -1, IMG_BICUBIC );
@@ -240,23 +226,6 @@ function wp_kaliedo_save_atomically( $path, $write ) {
 
 	wp_delete_file( $temp_path );
 	return false;
-}
-
-/**
- * Gets the average color of an image, as a stand-in while the image loads.
- *
- * @param GdImage $image Image to average.
- * @return string Color such as "#a1b2c3".
- */
-function wp_kaliedo_average_color( $image ) {
-	$width  = imagesx( $image );
-	$height = imagesy( $image );
-	$pixel  = imagecreatetruecolor( 1, 1 );
-
-	// Only the middle is used, to leave out the plain corners of the radial pattern.
-	imagecopyresampled( $pixel, $image, 0, 0, (int) ( $width / 4 ), (int) ( $height / 4 ), 1, 1, (int) ( $width / 2 ), (int) ( $height / 2 ) );
-
-	return sprintf( '#%06x', imagecolorat( $pixel, 0, 0 ) );
 }
 
 /**

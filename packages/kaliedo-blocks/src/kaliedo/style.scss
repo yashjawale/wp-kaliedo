@@ -157,8 +157,8 @@ $stripe-size: 8%;
 	min-height: 24rem;
 	padding: 1em;
 	overflow: hidden;
-	// The front end sets a placeholder (the average color of the rendered image) while that image loads.
-	background: var(--kaliedo-placeholder, var(--kaliedo-tint-4));
+	// Also shows while the rendered image loads, and fills its corners.
+	background: var(--kaliedo-tint-4);
 	isolation: isolate;
 
 	// An aspect ratio sets the height instead.

@@ -71,16 +71,6 @@ function wp_kaliedo_render_block_image( $content, $block ) {
 		return $content;
 	}
 
-	// The average color of the image shows in the block until the image has loaded.
-	if ( $images['color'] ) {
-		$processor = new WP_HTML_Tag_Processor( $with_image );
-		if ( $processor->next_tag( array( 'class_name' => 'wp-block-wp-kaliedo-kaliedo' ) ) ) {
-			$style = (string) $processor->get_attribute( 'style' );
-			$processor->set_attribute( 'style', ( $style ? rtrim( $style, ';' ) . ';' : '' ) . '--kaliedo-placeholder:' . $images['color'] );
-			$with_image = $processor->get_updated_html();
-		}
-	}
-
 	return $with_image;
 }
 add_filter( 'render_block_wp-kaliedo/kaliedo', 'wp_kaliedo_render_block_image', 10, 2 );

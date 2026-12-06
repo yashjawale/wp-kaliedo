@@ -97,8 +97,7 @@ editor and the saved markup still use CSS.
   A failed draw is not retried for an hour.
 - The file names hold a hash of the image and settings, so changes draw new files. Old
   files are not deleted.
-- While the image loads, the block shows the average color of the image (set as
-  `--kaliedo-placeholder`; without it the block uses tint 4).
+- While the image loads, the block shows tint 4, its base color.
 - Images over 16 megapixels are drawn from a resized copy, to stay within PHP's memory limit.
 - It is an approximation of `style.scss`: glass lights, sharpening and glints are left
   out, stripe patterns are drawn 16:9 and cropped to the block, and the diamond size and
