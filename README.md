@@ -47,7 +47,8 @@ npm test             # all of the above
   development site on port 8888, and it is started automatically by `test:e2e`.
   To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
   Docker.
-- PHP tests are in `test/php/`, end-to-end tests in `test/e2e/specs/`. The end-to-end
+- PHP tests are in `test/php/`: settings, the GD renderer (these skip without GD) and
+  the front end swap. End-to-end tests are in `test/e2e/specs/`. The end-to-end
   tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
 - Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
   go to `artifacts/`.

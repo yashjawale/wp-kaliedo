@@ -29,3 +29,6 @@ tests_add_filter(
 );
 
 require $wp_kaliedo_tests_dir . '/includes/bootstrap.php';
+
+// Helpers shared by the test classes.
+require_once __DIR__ . '/trait-wp-kaliedo-test-images.php';
