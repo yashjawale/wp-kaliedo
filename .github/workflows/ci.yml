@@ -1,0 +1,98 @@
+# Checks and tests: runs on every pull request and on every push to main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+# Stop older runs of the same branch or pull request when a new commit arrives.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Typecheck, lint and build: the checks listed in AGENTS.md.
+  checks:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # package.json requires npm 11.18 or newer, which Node may not bundle.
+      - run: npm install --global npm@^11.18.0
+      - run: npm ci
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: composer install --no-interaction --prefer-dist
+
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: composer lint
+      - run: npm run build
+
+  # Unit tests need neither WordPress nor Docker.
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm install --global npm@^11.18.0
+      - run: npm ci
+      - run: npm run test:unit
+
+  # PHP and end-to-end tests run against the wp-env test site (Docker).
+  wordpress:
+    name: PHP and end-to-end tests
+    runs-on: ubuntu-latest
+    env:
+      # Only Chromium is used, so skip the other browsers wp-scripts downloads.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm install --global npm@^11.18.0
+      - run: npm ci
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: composer install --no-interaction --prefer-dist
+
+      # The plugin registers its blocks from the build.
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run env -- start --config=.wp-env.test.json
+      - run: npm run test:php
+      - run: npm run test:e2e
+
+      # Screenshots and traces of failed end-to-end tests.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-artifacts
+          path: artifacts/
+          if-no-files-found: ignore
