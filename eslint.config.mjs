@@ -16,6 +16,7 @@ export default [
 			'**/build-module/**',
 			'**/build-style/**',
 			'vendor/**',
+			'artifacts/**',
 		],
 	},
 	...wordpress.configs.recommended,
@@ -61,6 +62,17 @@ export default [
 						message: 'Import from @wordpress/element instead.',
 					} ) ),
 				},
+			],
+		},
+	},
+	{
+		// Test files may import the test tools, which are dev dependencies of the
+		// root package rather than of the package that holds the test.
+		files: [ '**/*.test.{ts,tsx}' ],
+		rules: {
+			'import/no-extraneous-dependencies': [
+				'error',
+				{ devDependencies: true, packageDir: import.meta.dirname },
 			],
 		},
 	},

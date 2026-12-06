@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- PHPUnit configuration. Run with `npm run test:php` inside the wp-env test environment. -->
+<phpunit
+	bootstrap="test/php/bootstrap.php"
+	colors="true"
+	convertDeprecationsToExceptions="true"
+	failOnWarning="true"
+>
+	<testsuites>
+		<testsuite name="WP Kaliedo">
+			<directory suffix="-test.php">test/php</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

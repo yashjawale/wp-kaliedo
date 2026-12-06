@@ -32,10 +32,31 @@ TypeScript 7, while the `typescript` package is an alias for TypeScript 6 becaus
 ESLint TypeScript parser does not support 7 yet. The `overrides` in `package.json` let
 older ESLint plugins install with ESLint 10.
 
+## Testing
+
+```bash
+npm run test:unit    # Vitest and Testing Library, no WordPress needed
+npm run test:php     # PHPUnit in a wp-env container (needs composer install and npm run build)
+npm run test:e2e     # Playwright in the block editor (needs npm run build)
+npm test             # all of the above
+```
+
+- Unit tests are `*.test.ts(x)` files next to the code they test.
+- PHP and end-to-end tests run against a separate wp-env site on
+  http://localhost:8889, configured in `.wp-env.test.json`. It is separate from the
+  development site on port 8888, and it is started automatically by `test:e2e`.
+  To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
+  Docker.
+- PHP tests are in `test/php/`, end-to-end tests in `test/e2e/specs/`. The end-to-end
+  tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
+- Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
+  go to `artifacts/`.
+
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and registers the blocks.
 - `packages/all-blocks/src/<block>/` – one folder per block.
+- `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
 
 `packages/` is a fixed `wp-build` convention: each subfolder is a package. All blocks
