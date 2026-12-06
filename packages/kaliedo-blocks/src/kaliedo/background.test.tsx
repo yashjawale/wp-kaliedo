@@ -19,6 +19,7 @@ import { BLOCK_CLASS } from './utils';
  * Block attributes with the defaults from block.json.
  */
 const defaults: Attributes = {
+	backdrop: 'aurora',
 	alt: '',
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
@@ -88,17 +89,27 @@ describe( 'Background', () => {
 	} );
 
 	it( 'hides the image from assistive technology without alt text', () => {
-		const background = renderBackground();
+		const background = renderBackground( { backdrop: 'image' } );
 
 		expect( background ).toHaveAttribute( 'aria-hidden', 'true' );
 		expect( screen.queryByRole( 'img' ) ).toBeNull();
 	} );
 
 	it( 'exposes the image with the alt text', () => {
-		renderBackground( { alt: 'A red kaleidoscope' } );
+		renderBackground( { backdrop: 'image', alt: 'A red kaleidoscope' } );
 
 		expect(
 			screen.getByRole( 'img', { name: 'A red kaleidoscope' } )
 		).toBeInTheDocument();
+	} );
+
+	it( 'always hides a pattern from assistive technology', () => {
+		const background = renderBackground( {
+			backdrop: 'waves',
+			alt: 'Left over from an image',
+		} );
+
+		expect( background ).toHaveAttribute( 'aria-hidden', 'true' );
+		expect( screen.queryByRole( 'img' ) ).toBeNull();
 	} );
 } );

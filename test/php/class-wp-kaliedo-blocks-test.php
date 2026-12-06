@@ -30,5 +30,6 @@ class WP_Kaliedo_Blocks_Test extends WP_UnitTestCase {
 		$this->assertNotNull( $block_type, 'Run "npm run build" first: the plugin registers blocks from the build.' );
 		$this->assertSame( 'radial', $block_type->attributes['pattern']['default'] );
 		$this->assertTrue( $block_type->attributes['ripple']['default'] );
+		$this->assertSame( 'aurora', $block_type->attributes['backdrop']['default'] );
 	}
 }

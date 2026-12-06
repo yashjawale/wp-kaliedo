@@ -34,4 +34,62 @@ test.describe( 'Kaliedo block', () => {
 			'<!-- wp:wp-kaliedo/kaliedo -->'
 		);
 	} );
+
+	test( 'starts as a pattern, so it needs no image', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
+
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toBeVisible();
+		await expect(
+			editor.canvas.getByText( 'Choose an image' )
+		).toBeHidden();
+		await expect(
+			page.getByRole( 'button', { name: 'Upload' } )
+		).toBeHidden();
+	} );
+
+	test( 'saves the chosen pattern', async ( { editor, page } ) => {
+		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
+		await editor.openDocumentSettingsSidebar();
+
+		await page
+			.getByRole( 'combobox', { name: 'Made from' } )
+			.selectOption( 'waves' );
+
+		const [ block ] = await editor.getBlocks();
+
+		expect( block.attributes.backdrop ).toBe( 'waves' );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'"backdrop":"waves"'
+		);
+	} );
+
+	test( 'asks for an image when the source is changed to image', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
+		await editor.openDocumentSettingsSidebar();
+
+		await page
+			.getByRole( 'combobox', { name: 'Made from' } )
+			.selectOption( 'image' );
+
+		await expect(
+			editor.canvas.getByText( 'Choose an image' )
+		).toBeVisible();
+
+		// The placeholder also offers the patterns, to go back without an image.
+		await editor.canvas
+			.getByRole( 'button', { name: 'Dots (CSS)' } )
+			.click();
+
+		const [ block ] = await editor.getBlocks();
+
+		expect( block.attributes.backdrop ).toBe( 'dots' );
+	} );
 } );
