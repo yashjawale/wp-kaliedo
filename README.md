@@ -54,7 +54,8 @@ npm test             # all of the above
 
 ## Layout
 
-- `wp-kaliedo.php` – plugin entry; loads `build/build.php` and registers the blocks.
+- `wp-kaliedo.php` – plugin entry; loads `build/build.php`, registers the blocks and loads `includes/`.
+- `includes/` – PHP for the settings page, the image renderer and the front end.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
@@ -81,6 +82,21 @@ a height or aspect ratio to use it as an image. Controls:
 - Glass effect: rippled glass on or off, glass strength.
 - Four tint colors.
 - Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
+
+### Render image
+
+Appearance → Kaliedo has a **Render image** checkbox (option `wp_kaliedo_render_image`).
+When it is on, the front end swaps the CSS layers of each Kaliedo block for a regular
+`<img>` with `srcset` (480, 960 and 1440 px), which is lighter for low-end devices. The
+editor and the saved markup still use CSS.
+
+- `includes/renderer.php` draws the effect with GD into `uploads/wp-kaliedo/`. The first
+  view of a block draws it (a few seconds); later views use the cached JPEG files. The
+  file names hold a hash of the image and settings, so changes draw new files. Old files
+  are not deleted.
+- It is an approximation of `style.scss`: glass lights, sharpening and glints are left
+  out, and stripe patterns are drawn 16:9 and cropped to the block.
+- Blocks without an image from the media library, and servers without GD, keep using CSS.
 
 ## Adding a block
 

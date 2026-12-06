@@ -195,6 +195,33 @@ $stripe-size: 8%;
 		@include facet;
 	}
 
+	// The rendered image that replaces the background (see includes/frontend.php).
+	// It is placed like the CSS version, so both look alike.
+	&__image {
+		position: absolute;
+		display: block;
+		max-width: none;
+
+		// Square, as wide as the facets above.
+		&--radial {
+			top: 50%;
+			left: 50%;
+			width: max(120%, 120vh);
+			height: auto;
+			aspect-ratio: 1;
+			transform: translate(-50%, -50%);
+		}
+
+		// Fills the same area as the background.
+		&--stripes {
+			top: -1rem;
+			left: -1rem;
+			width: calc(100% + 2rem);
+			height: calc(100% + 2rem);
+			object-fit: cover;
+		}
+	}
+
 	// A copy of the stripes, flipped and masked to every other stripe.
 	&__mirror {
 		position: absolute;
