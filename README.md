@@ -35,21 +35,36 @@ older ESLint plugins install with ESLint 10.
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and registers the blocks.
-- `packages/blocks/src/<block>/` – one folder per block.
+- `packages/all-blocks/src/<block>/` – one folder per block.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
 
 `packages/` is a fixed `wp-build` convention: each subfolder is a package. All blocks
-share the `blocks` package, so they are bundled into one script and one stylesheet,
-both with the handle `wp-kaliedo-blocks`.
+share the `all-blocks` package, so they are bundled into one script and one stylesheet,
+both with the handle `wp-kaliedo-all-blocks`. Do not name a package after a
+`@wordpress/*` package (such as `blocks`): `wp-build` would treat its styles as that
+package's and register a broken style dependency.
+
+## Kaliedo block
+
+`wp-kaliedo/kaliedo` turns an image into a kaleidoscope, ported from
+[kaliedo-css](https://github.com/yashjawale/kaliedo-css). It is a static block (no PHP
+rendering): add content inside it to use it as a background, or leave it empty and set
+a height or aspect ratio to use it as an image. Controls:
+
+- Pattern: radial, vertical, horizontal or slanted; mirrored stripes; diamond size (radial).
+- Image: replace, focal point, alternative text.
+- Glass effect: rippled glass on or off, glass strength.
+- Four tint colors.
+- Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
 
 ## Adding a block
 
-1. Create `packages/blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
+1. Create `packages/all-blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
    and, as needed, `render.php` and `style.scss`. `kaliedo/` is a working example.
-2. In `block.json`, set a unique `name`, and use `wp-kaliedo-blocks` for
+2. In `block.json`, set a unique `name`, and use `wp-kaliedo-all-blocks` for
    `editorScript` and `style` (not `file:` paths).
 3. Add `import './<block>';` to `src/index.ts`.
 4. If it has styles, add `@use "./<block>/style" as <block>;` to `src/style.scss`.
 
 PHP registration is automatic. Only `block.json` and PHP files are copied to the
-build; add other static files to `wpCopyFiles` in `packages/blocks/package.json`.
+build; add other static files to `wpCopyFiles` in `packages/all-blocks/package.json`.

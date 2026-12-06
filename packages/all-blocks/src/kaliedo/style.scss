@@ -1,0 +1,222 @@
+/**
+ * @file Styles of the Kaliedo block, ported from kaliedo-css.
+ */
+
+@use "sass:map";
+
+// Pattern name => stripe angle, and the transform that mirrors a stripe.
+$linear-patterns: (
+	vertical: (
+		angle: 90deg,
+		flip: scaleX(-1),
+	),
+	horizontal: (
+		angle: 0deg,
+		flip: scaleY(-1),
+	),
+	slanted: (
+		angle: 135deg,
+		flip: rotate(45deg) scaleY(-1) rotate(-45deg),
+	),
+);
+$stripe-size: 8%;
+
+// Slices of the radial pattern: a facet mirrored on every other slice.
+@mixin facet {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: max(120%, 120vh);
+	aspect-ratio: 1;
+	background-image:
+		linear-gradient(
+			45deg,
+			transparent 46%,
+			rgb(255 255 255 / 18%) 49%,
+			transparent 53%
+		),
+		linear-gradient(
+			-45deg,
+			transparent 46%,
+			rgb(0 0 0 / 18%) 49%,
+			transparent 53%
+		),
+		repeating-conic-gradient(
+			from 15deg,
+			color-mix(in srgb, var(--kaliedo-tint-1) 12%, transparent) 0deg
+				30deg,
+			color-mix(in srgb, var(--kaliedo-tint-2) 10%, transparent) 30deg
+				60deg,
+			color-mix(in srgb, var(--kaliedo-tint-3) 10%, transparent) 60deg
+				90deg,
+			color-mix(in srgb, var(--kaliedo-tint-4) 18%, transparent) 90deg
+				120deg
+		),
+		var(--kaliedo-source);
+	background-position: center, center, center, var(--kaliedo-position);
+	background-size:
+		var(--kaliedo-diamond-size) var(--kaliedo-diamond-size),
+		var(--kaliedo-diamond-size) var(--kaliedo-diamond-size),
+		cover,
+		cover;
+	background-blend-mode: soft-light, soft-light, screen, normal;
+	clip-path: polygon(
+		50% 50%,
+		var(--kaliedo-facet-left) var(--kaliedo-facet-top),
+		var(--kaliedo-facet-right) var(--kaliedo-facet-top)
+	);
+	transform: translate(-50%, -50%) rotate(var(--kaliedo-rotation));
+	transform-origin: center;
+	filter: saturate(1.5) contrast(1.2);
+
+	&:nth-child(even) {
+		transform: translate(-50%, -50%) rotate(var(--kaliedo-rotation))
+			scaleX(-1);
+	}
+}
+
+// Faint lights over the whole layer, like the glass of a kaleidoscope.
+@mixin glass-surface {
+	isolation: isolate;
+
+	&::before,
+	&::after {
+		position: absolute;
+		z-index: 1;
+		inset: 0;
+		content: "";
+		pointer-events: none;
+	}
+
+	&::before {
+		background:
+			linear-gradient(
+				112deg,
+				transparent 0 29%,
+				rgb(255 225 190 / 3%) 35%,
+				rgb(255 225 190 / 6%) 39%,
+				rgb(255 225 190 / 2%) 44%,
+				transparent 51% 100%
+			),
+			linear-gradient(
+				174deg,
+				rgb(255 238 215 / 4%),
+				transparent 15% 79%,
+				rgb(255 210 166 / 3%)
+			);
+		mix-blend-mode: soft-light;
+		opacity: var(--kaliedo-glass-strength);
+	}
+
+	&::after {
+		backdrop-filter: blur(var(--kaliedo-glass-blur));
+		opacity: var(--kaliedo-glass-strength);
+	}
+}
+
+// The image under four tinted stripes.
+@mixin tinted-stripes($angle) {
+	background-image:
+		repeating-linear-gradient(
+			$angle,
+			color-mix(in srgb, var(--kaliedo-tint-1) 18%, transparent) 0
+				$stripe-size,
+			color-mix(in srgb, var(--kaliedo-tint-2) 16%, transparent)
+				$stripe-size calc(#{$stripe-size} * 2),
+			color-mix(in srgb, var(--kaliedo-tint-3) 14%, transparent)
+				calc(#{$stripe-size} * 2) calc(#{$stripe-size} * 3),
+			color-mix(in srgb, var(--kaliedo-tint-4) 22%, transparent)
+				calc(#{$stripe-size} * 3) calc(#{$stripe-size} * 4)
+		),
+		var(--kaliedo-source);
+	background-position: center, var(--kaliedo-position);
+	background-size:
+		100% 100%,
+		cover;
+	background-blend-mode: screen, normal;
+}
+
+.wp-block-wp-kaliedo-kaliedo {
+	// Defaults, overridden by the inline style of each block.
+	--kaliedo-tint-1: #e52218;
+	--kaliedo-tint-2: #ff6a00;
+	--kaliedo-tint-3: #ffd42a;
+	--kaliedo-tint-4: #100604;
+	--kaliedo-source: none;
+	--kaliedo-position: 50% 50%;
+	--kaliedo-diamond-size: 96px;
+	--kaliedo-glass-blur: 0.1px;
+	--kaliedo-glass-strength: 0.45;
+	--kaliedo-facet-left: 37.06%;
+	--kaliedo-facet-right: 62.94%;
+	--kaliedo-facet-top: 1.7%;
+
+	position: relative;
+	box-sizing: border-box;
+	min-height: 24rem;
+	padding: 1em;
+	overflow: hidden;
+	background: var(--kaliedo-tint-4);
+	isolation: isolate;
+
+	// An aspect ratio sets the height instead.
+	&[style*="aspect-ratio"] {
+		min-height: unset;
+	}
+
+	&__filter {
+		position: absolute;
+		width: 0;
+		height: 0;
+		overflow: hidden;
+	}
+
+	&__content {
+		position: relative;
+		z-index: 1;
+	}
+
+	&__background {
+		position: absolute;
+
+		// Reaches past the block so the rippled edge is clipped, not shown.
+		inset: -1rem;
+		overflow: hidden;
+
+		@include glass-surface;
+
+		&--rippled {
+			filter: url(#wp-kaliedo-ripple);
+		}
+	}
+
+	&__facet {
+		@include facet;
+	}
+
+	// A copy of the stripes, flipped and masked to every other stripe.
+	&__mirror {
+		position: absolute;
+		z-index: 0;
+		inset: 0;
+	}
+
+	@each $name, $pattern in $linear-patterns {
+		$angle: map.get($pattern, angle);
+		$flip: map.get($pattern, flip);
+
+		&__background--#{$name} {
+			@include tinted-stripes($angle);
+		}
+
+		&__mirror--#{$name} {
+			@include tinted-stripes($angle);
+			transform: $flip;
+			mask-image: repeating-linear-gradient(
+				$angle,
+				#000 0 $stripe-size,
+				transparent $stripe-size calc(#{$stripe-size} * 2)
+			);
+		}
+	}
+}

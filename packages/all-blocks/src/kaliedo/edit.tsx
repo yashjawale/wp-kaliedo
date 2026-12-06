@@ -1,0 +1,223 @@
+/**
+ * @file Editor view of the Kaliedo block.
+ */
+
+/**
+ * WordPress dependencies
+ */
+import type { BlockEditProps } from '@wordpress/blocks';
+import {
+	BlockControls,
+	InspectorControls,
+	MediaPlaceholder,
+	MediaReplaceFlow,
+	ColorPaletteControl,
+	useBlockProps,
+	useInnerBlocksProps,
+} from '@wordpress/block-editor';
+import {
+	FocalPointPicker,
+	PanelBody,
+	RangeControl,
+	TextareaControl,
+	ToggleControl,
+	SelectControl,
+} from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import Background from './background';
+import GlassFilter from './glass-filter';
+import type { Attributes, Pattern } from './types';
+import { BLOCK_CLASS, PATTERNS, TINTS, getStyle } from './utils';
+
+/**
+ * Image fields the media library gives back.
+ */
+type Media = { id?: number; url?: string; alt?: string };
+
+/**
+ * Renders the block and its controls in the editor.
+ *
+ * @param props               Block edit props.
+ * @param props.attributes    Block attributes.
+ * @param props.setAttributes Updates block attributes.
+ * @return The editor view.
+ */
+export default function Edit( {
+	attributes,
+	setAttributes,
+}: BlockEditProps< Attributes > ) {
+	const { url, mediaId, alt, focalPoint, pattern, mirrored, ripple } =
+		attributes;
+	const isRadial = pattern === 'radial';
+
+	const blockProps = useBlockProps( { style: getStyle( attributes ) } );
+	const innerBlocksProps = useInnerBlocksProps( {
+		className: `${ BLOCK_CLASS }__content`,
+	} );
+
+	/**
+	 * Stores the image picked in the media library.
+	 *
+	 * @param media Selected image.
+	 */
+	const onSelectMedia = ( media: Media ) => {
+		if ( ! media?.url ) {
+			return;
+		}
+		setAttributes( {
+			mediaId: media.id,
+			url: media.url,
+			alt: media.alt ?? '',
+		} );
+	};
+
+	// Without an image there is nothing to show, so ask for one first.
+	if ( ! url ) {
+		return (
+			<div { ...blockProps }>
+				<MediaPlaceholder
+					icon="art"
+					labels={ {
+						title: __( 'Kaliedo', 'wp-kaliedo' ),
+						instructions: __(
+							'Choose an image to turn into a kaleidoscope.',
+							'wp-kaliedo'
+						),
+					} }
+					accept="image/*"
+					allowedTypes={ [ 'image' ] }
+					onSelect={ onSelectMedia }
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<>
+			<BlockControls group="other">
+				<MediaReplaceFlow
+					mediaId={ mediaId }
+					mediaURL={ url }
+					name={ __( 'Replace image', 'wp-kaliedo' ) }
+					accept="image/*"
+					allowedTypes={ [ 'image' ] }
+					onSelect={ onSelectMedia }
+				/>
+			</BlockControls>
+
+			<InspectorControls>
+				<PanelBody title={ __( 'Pattern', 'wp-kaliedo' ) }>
+					<SelectControl
+						label={ __( 'Direction', 'wp-kaliedo' ) }
+						value={ pattern }
+						options={ PATTERNS }
+						onChange={ ( value ) =>
+							setAttributes( { pattern: value as Pattern } )
+						}
+						__next40pxDefaultSize
+					/>
+					{ ! isRadial && (
+						<ToggleControl
+							label={ __(
+								'Mirror alternate stripes',
+								'wp-kaliedo'
+							) }
+							checked={ mirrored }
+							onChange={ ( value ) =>
+								setAttributes( { mirrored: value } )
+							}
+						/>
+					) }
+					{ isRadial && (
+						<RangeControl
+							label={ __( 'Diamond size', 'wp-kaliedo' ) }
+							value={ attributes.diamondSize }
+							onChange={ ( value ) =>
+								setAttributes( { diamondSize: value ?? 96 } )
+							}
+							min={ 24 }
+							max={ 240 }
+							step={ 4 }
+							__next40pxDefaultSize
+						/>
+					) }
+				</PanelBody>
+
+				<PanelBody title={ __( 'Image', 'wp-kaliedo' ) }>
+					<FocalPointPicker
+						label={ __( 'Focal point', 'wp-kaliedo' ) }
+						url={ url }
+						value={ focalPoint }
+						onChange={ ( value ) =>
+							setAttributes( { focalPoint: value } )
+						}
+					/>
+					<TextareaControl
+						label={ __( 'Alternative text', 'wp-kaliedo' ) }
+						help={ __(
+							'Leave empty if the image is only decoration.',
+							'wp-kaliedo'
+						) }
+						value={ alt }
+						onChange={ ( value ) =>
+							setAttributes( { alt: value } )
+						}
+					/>
+				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Glass effect', 'wp-kaliedo' ) }
+					initialOpen={ false }
+				>
+					<ToggleControl
+						label={ __( 'Rippled glass', 'wp-kaliedo' ) }
+						help={ __(
+							'Distorts the image slightly. Turn off for a flatter look.',
+							'wp-kaliedo'
+						) }
+						checked={ ripple }
+						onChange={ ( value ) =>
+							setAttributes( { ripple: value } )
+						}
+					/>
+					<RangeControl
+						label={ __( 'Glass strength', 'wp-kaliedo' ) }
+						value={ attributes.glassStrength }
+						onChange={ ( value ) =>
+							setAttributes( { glassStrength: value ?? 0.45 } )
+						}
+						min={ 0 }
+						max={ 1 }
+						step={ 0.05 }
+						__next40pxDefaultSize
+					/>
+				</PanelBody>
+				<PanelBody
+					title={ __( 'Tint colors', 'wp-kaliedo' ) }
+					initialOpen={ false }
+				>
+					{ TINTS.map( ( { attribute, label } ) => (
+						<ColorPaletteControl
+							key={ attribute }
+							label={ label }
+							value={ attributes[ attribute ] }
+							onChange={ ( value?: string ) =>
+								setAttributes( { [ attribute ]: value } )
+							}
+						/>
+					) ) }
+				</PanelBody>
+			</InspectorControls>
+
+			<div { ...blockProps }>
+				<GlassFilter />
+				<Background attributes={ attributes } />
+				<div { ...innerBlocksProps } />
+			</div>
+		</>
+	);
+}

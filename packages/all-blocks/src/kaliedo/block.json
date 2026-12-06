@@ -1,0 +1,51 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wp-kaliedo/kaliedo",
+	"title": "Kaliedo",
+	"category": "media",
+	"icon": "art",
+	"description": "A kaleidoscope effect built from an image. Use it as an image, or as a background for other blocks.",
+	"keywords": [ "kaleidoscope", "background", "image", "pattern" ],
+	"textdomain": "wp-kaliedo",
+	"attributes": {
+		"mediaId": { "type": "number" },
+		"url": { "type": "string" },
+		"alt": { "type": "string", "default": "" },
+		"focalPoint": {
+			"type": "object",
+			"default": { "x": 0.5, "y": 0.5 }
+		},
+		"pattern": {
+			"type": "string",
+			"enum": [ "radial", "vertical", "horizontal", "slanted" ],
+			"default": "radial"
+		},
+		"mirrored": { "type": "boolean", "default": false },
+		"ripple": { "type": "boolean", "default": true },
+		"glassStrength": { "type": "number", "default": 0.45 },
+		"diamondSize": { "type": "number", "default": 96 },
+		"tint1": { "type": "string" },
+		"tint2": { "type": "string" },
+		"tint3": { "type": "string" },
+		"tint4": { "type": "string" }
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"dimensions": {
+			"minHeight": true,
+			"aspectRatio": true
+		},
+		"__experimentalBorder": {
+			"radius": true
+		}
+	},
+	"editorScript": "wp-kaliedo-all-blocks",
+	"style": "wp-kaliedo-all-blocks"
+}
