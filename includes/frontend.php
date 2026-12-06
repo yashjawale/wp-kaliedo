@@ -1,12 +1,25 @@
 <?php
 /**
- * Swaps the CSS effect of the Kaliedo block for a rendered image on the front end.
+ * Swaps the CSS effect of the Kaliedo block for a rendered image on the front end,
+ * and starts drawing the images when a post is saved.
  *
  * @package wp-kaliedo
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+/**
+ * Gets the attributes of a parsed Kaliedo block, with the defaults of block.json filled in.
+ *
+ * @param array $block Parsed block.
+ * @return array|null Attributes, or null if the block type is not registered.
+ */
+function wp_kaliedo_get_block_attrs( $block ) {
+	$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'wp-kaliedo/kaliedo' );
+
+	return $block_type ? $block_type->prepare_attributes_for_render( $block['attrs'] ) : null;
 }
 
 /**
@@ -25,9 +38,8 @@ function wp_kaliedo_render_block_image( $content, $block ) {
 		return $content;
 	}
 
-	$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'wp-kaliedo/kaliedo' );
-	$attrs      = $block_type ? $block_type->prepare_attributes_for_render( $block['attrs'] ) : null;
-	$images     = $attrs ? wp_kaliedo_get_images( $attrs ) : null;
+	$attrs  = wp_kaliedo_get_block_attrs( $block );
+	$images = $attrs ? wp_kaliedo_get_images( $attrs ) : null;
 
 	if ( ! $images ) {
 		return $content;
@@ -39,10 +51,12 @@ function wp_kaliedo_render_block_image( $content, $block ) {
 		$srcset[] = "{$images[ $width ]} {$width}w";
 	}
 
+	// There is no loading or decoding attribute on purpose: WordPress adds them to images in
+	// content, and leaves the first ones eager, which a block at the top of a page needs.
 	$is_radial = 'radial' === $attrs['pattern'];
 	$class     = 'wp-block-wp-kaliedo-kaliedo__image';
 	$image     = sprintf(
-		'<img class="%1$s %1$s--%2$s" src="%3$s" srcset="%4$s" sizes="%5$s" width="%6$d" height="%7$d" alt="%8$s" loading="lazy" decoding="async">',
+		'<img class="%1$s %1$s--%2$s" src="%3$s" srcset="%4$s" sizes="%5$s" width="%6$d" height="%7$d" alt="%8$s">',
 		esc_attr( $class ),
 		$is_radial ? 'radial' : 'stripes',
 		esc_url( $images[ max( $widths ) ] ),
@@ -66,11 +80,49 @@ function wp_kaliedo_render_block_image( $content, $block ) {
 		$replaced
 	);
 
-	// Keep the CSS version if the markup is not what this expects.
+	// Keep the CSS version if the markup is not what this expects. Developers are told, as
+	// otherwise a change to save.tsx would silently turn the setting off.
 	if ( ! $replaced ) {
+		wp_trigger_error( __FUNCTION__, 'The saved markup of the Kaliedo block has no background to replace. Keeping the CSS version.' );
 		return $content;
 	}
 
 	return $with_image;
 }
 add_filter( 'render_block_wp-kaliedo/kaliedo', 'wp_kaliedo_render_block_image', 10, 2 );
+
+/**
+ * Starts drawing the images of the Kaliedo blocks in a post, so that visitors get them from the first view.
+ *
+ * Only published posts are looked at, and only when "Render image" is on. Posts saved
+ * before it was turned on are drawn when a block is first viewed instead.
+ *
+ * @param int     $post_id Post ID.
+ * @param WP_Post $post    Post that was saved.
+ */
+function wp_kaliedo_queue_post_images( $post_id, $post ) {
+	if ( 'publish' !== $post->post_status || ! get_option( 'wp_kaliedo_render_image' ) || wp_is_post_revision( $post_id ) ) {
+		return;
+	}
+
+	wp_kaliedo_queue_block_images( parse_blocks( $post->post_content ) );
+}
+add_action( 'save_post', 'wp_kaliedo_queue_post_images', 10, 2 );
+
+/**
+ * Queues the images of the Kaliedo blocks in a list of blocks, including nested ones.
+ *
+ * @param array[] $blocks Parsed blocks.
+ */
+function wp_kaliedo_queue_block_images( $blocks ) {
+	foreach ( $blocks as $block ) {
+		$attrs = 'wp-kaliedo/kaliedo' === $block['blockName'] ? wp_kaliedo_get_block_attrs( $block ) : null;
+
+		if ( $attrs ) {
+			// Queues the draw when the files are missing, and does nothing otherwise.
+			wp_kaliedo_get_images( $attrs );
+		}
+
+		wp_kaliedo_queue_block_images( $block['innerBlocks'] );
+	}
+}

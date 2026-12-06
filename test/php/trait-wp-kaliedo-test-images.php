@@ -55,8 +55,12 @@ trait WP_Kaliedo_Test_Images {
 	protected function delete_drawn_files() {
 		$upload = wp_upload_dir();
 
-		foreach ( glob( $upload['basedir'] . '/wp-kaliedo/*' ) as $file ) {
+		foreach ( glob( $upload['basedir'] . '/wp-kaliedo/*/*' ) as $file ) {
 			wp_delete_file( $file );
+		}
+
+		foreach ( glob( $upload['basedir'] . '/wp-kaliedo/*', GLOB_ONLYDIR ) as $dir ) {
+			rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Test cleanup in uploads.
 		}
 	}
 

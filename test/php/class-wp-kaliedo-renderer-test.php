@@ -21,7 +21,8 @@ class WP_Kaliedo_Renderer_Test extends WP_UnitTestCase {
 	private function get_attrs( $attrs = array() ) {
 		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'wp-kaliedo/kaliedo' );
 
-		return $block_type->prepare_attributes_for_render( $attrs );
+		// Blocks use an image unless they say otherwise, which is what gets drawn.
+		return $block_type->prepare_attributes_for_render( $attrs + array( 'backdrop' => 'image' ) );
 	}
 
 	/**
@@ -141,7 +142,7 @@ class WP_Kaliedo_Renderer_Test extends WP_UnitTestCase {
 		$this->assertNotSame( $radial['hash'], $tinted['hash'] );
 		$this->assertSame( $radial['hash'], $alt['hash'], 'The alternative text does not change the picture.' );
 		$this->assertSame( wp_kaliedo_image_widths(), array_keys( $radial['paths'] ) );
-		$this->assertStringContainsString( '/wp-kaliedo/' . $radial['hash'] . '-480.jpg', $radial['urls'][480] );
+		$this->assertStringContainsString( "/wp-kaliedo/$id/" . $radial['hash'] . '-480.' . wp_kaliedo_image_extension(), $radial['urls'][480] );
 	}
 
 	/**
@@ -188,6 +189,109 @@ class WP_Kaliedo_Renderer_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 96, imagesx( $image ) );
 		$this->assertSame( wp_kaliedo_image_height( $attrs, 96 ), imagesy( $image ) );
+	}
+
+	/**
+	 * Every attribute in block.json is either drawn or deliberately not. A new attribute fails
+	 * this test until it is sorted, so it cannot be left out of the hash by accident.
+	 */
+	public function test_every_block_attribute_is_sorted_into_drawn_or_not() {
+		$block_json = wp_json_file_decode( dirname( __DIR__, 2 ) . '/packages/kaliedo-blocks/src/kaliedo/block.json', array( 'associative' => true ) );
+		$attributes = array_keys( $block_json['attributes'] );
+
+		// The picture does not depend on these: the image comes from mediaId, and the rest is not drawn.
+		$not_drawn = array( 'backdrop', 'url', 'alt', 'glassStrength' );
+		$drawn     = wp_kaliedo_picture_attr_names();
+
+		$this->assertSame( array(), array_values( array_diff( $attributes, $drawn, $not_drawn ) ), 'These attributes are in neither list.' );
+		$this->assertSame( array(), array_values( array_diff( $drawn, $attributes ) ), 'These drawn attributes are not in block.json.' );
+	}
+
+	/**
+	 * Files from an older renderer are never reused, because the version follows the renderer file.
+	 */
+	public function test_renderer_version_follows_the_renderer_file() {
+		$this->assertSame( md5_file( dirname( __DIR__, 2 ) . '/includes/renderer.php' ), wp_kaliedo_renderer_version() );
+	}
+
+	/**
+	 * The built-in patterns are CSS gradients, so they are never replaced by a photo, even if the block still has an image.
+	 */
+	public function test_pattern_backdrops_are_not_drawn() {
+		$this->require_gd();
+
+		$id = $this->create_image_attachment();
+
+		foreach ( array( 'aurora', 'ripples', 'rings', 'dots', 'checks' ) as $backdrop ) {
+			$this->assertNull(
+				wp_kaliedo_get_images(
+					$this->get_attrs(
+						array(
+							'backdrop' => $backdrop,
+							'mediaId'  => $id,
+						)
+					)
+				),
+				$backdrop
+			);
+		}
+
+		$this->assertSame( 0, $this->count_draw_events() );
+	}
+
+	/**
+	 * The files of an image are in a folder of their own, which is removed with the image.
+	 */
+	public function test_drawn_files_are_removed_with_the_image() {
+		$this->require_gd();
+
+		$id    = $this->create_image_attachment();
+		$attrs = $this->get_attrs(
+			array(
+				'mediaId' => $id,
+				'pattern' => 'vertical',
+			)
+		);
+
+		wp_kaliedo_get_images( $attrs );
+		wp_kaliedo_run_draw_job( wp_kaliedo_picture_attrs( $attrs ) );
+
+		$dir = wp_kaliedo_get_directory( $id );
+		$this->assertCount( 3, glob( "$dir/*" ) );
+
+		wp_delete_attachment( $id, true );
+
+		$this->assertDirectoryDoesNotExist( $dir );
+	}
+
+	/**
+	 * Every pattern has more than one color. This catches an empty or flat picture, such as an inverted slice or stripe index, that a size check would not.
+	 *
+	 * @dataProvider provide_patterns
+	 *
+	 * @param string $pattern  Pattern.
+	 * @param bool   $mirrored Whether stripes are mirrored.
+	 */
+	public function test_draw_is_not_flat( $pattern, $mirrored ) {
+		$this->require_gd();
+
+		$attrs  = $this->get_attrs(
+			array(
+				'pattern'  => $pattern,
+				'mirrored' => $mirrored,
+			)
+		);
+		$image  = wp_kaliedo_draw( $this->make_gradient_image(), $attrs, 96 );
+		$height = imagesy( $image );
+		$colors = array();
+
+		for ( $y = 0; $y < $height; $y += 4 ) {
+			for ( $x = 0; $x < 96; $x += 4 ) {
+				$colors[ imagecolorat( $image, $x, $y ) ] = true;
+			}
+		}
+
+		$this->assertGreaterThan( 20, count( $colors ) );
 	}
 
 	/**
@@ -349,7 +453,10 @@ class WP_Kaliedo_Renderer_Test extends WP_UnitTestCase {
 		$this->assertSame( array(), glob( dirname( $target['paths'][480] ) . '/*.tmp' ) );
 
 		foreach ( $target['paths'] as $width => $path ) {
-			$this->assertSame( $width, getimagesize( $path )[0], "The $width px file is a JPEG of that width." );
+			$info = getimagesize( $path );
+
+			$this->assertSame( $width, $info[0], "The $width px file has that width." );
+			$this->assertSame( 'webp' === wp_kaliedo_image_extension() ? 'image/webp' : 'image/jpeg', $info['mime'] );
 		}
 	}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Draws the Kaliedo effect into JPEG files with GD.
+ * Draws the Kaliedo effect into image files (WebP, or JPEG without WebP support) with GD.
  *
  * This is a close approximation of style.scss, not a pixel copy: it draws the
  * facets or stripes, the tints, the diamond lines, the saturation and contrast,
@@ -41,18 +41,54 @@ const WP_KALIEDO_DRAW_HOOK = 'wp_kaliedo_draw_image';
 const WP_KALIEDO_MAX_SOURCE_PIXELS = 16000000;
 
 /**
+ * Lists the block attributes that change the picture. A test checks every attribute
+ * in block.json against this list, so a new one cannot be forgotten.
+ *
+ * @return string[] Attribute names.
+ */
+function wp_kaliedo_picture_attr_names() {
+	return array( 'mediaId', 'pattern', 'mirrored', 'ripple', 'focalPoint', 'diamondSize', 'tint1', 'tint2', 'tint3', 'tint4' );
+}
+
+/**
  * Picks the block attributes that change the picture.
  *
  * @param array $attrs Block attributes.
  * @return array The attributes that are used to draw.
  */
 function wp_kaliedo_picture_attrs( $attrs ) {
-	$keys = array( 'mediaId', 'pattern', 'mirrored', 'ripple', 'focalPoint', 'diamondSize', 'tint1', 'tint2', 'tint3', 'tint4' );
-	return array_intersect_key( $attrs, array_flip( $keys ) );
+	return array_intersect_key( $attrs, array_flip( wp_kaliedo_picture_attr_names() ) );
 }
 
 /**
- * Works out where the files of a block are.
+ * Identifies this version of the renderer, so that files drawn by an older one are
+ * never reused. It is a hash of this file, so it changes with every edit and nobody
+ * has to remember to bump a number.
+ *
+ * @return string Hash.
+ */
+function wp_kaliedo_renderer_version() {
+	static $version = null;
+
+	if ( null === $version ) {
+		$version = md5_file( __FILE__ );
+	}
+
+	return $version;
+}
+
+/**
+ * Gets the file type to draw: WebP, which is smaller, or JPEG if GD cannot write WebP.
+ *
+ * @return string "webp" or "jpg".
+ */
+function wp_kaliedo_image_extension() {
+	return function_exists( 'imagewebp' ) ? 'webp' : 'jpg';
+}
+
+/**
+ * Works out where the files of a block are. Each image of the media library has its
+ * own folder, so the files go with it when the image is deleted.
  *
  * Everything that changes the picture is in the hash, so old files are never reused.
  *
@@ -66,23 +102,54 @@ function wp_kaliedo_get_target( $attrs ) {
 		return null;
 	}
 
-	$upload = wp_upload_dir();
-	$dir    = $upload['basedir'] . '/wp-kaliedo';
-	$url    = $upload['baseurl'] . '/wp-kaliedo';
-	$hash   = md5( wp_json_encode( array( 2, $file, filemtime( $file ), wp_kaliedo_picture_attrs( $attrs ) ) ) );
-	$target = array(
+	$upload    = wp_upload_dir();
+	$dir       = wp_kaliedo_get_directory( $attrs['mediaId'] );
+	$url       = $upload['baseurl'] . '/wp-kaliedo/' . (int) $attrs['mediaId'];
+	$extension = wp_kaliedo_image_extension();
+	$hash      = md5( wp_json_encode( array( wp_kaliedo_renderer_version(), $file, filemtime( $file ), wp_kaliedo_picture_attrs( $attrs ) ) ) );
+	$target    = array(
 		'hash'  => $hash,
 		'paths' => array(),
 		'urls'  => array(),
 	);
 
 	foreach ( wp_kaliedo_image_widths() as $width ) {
-		$target['paths'][ $width ] = "$dir/$hash-$width.jpg";
-		$target['urls'][ $width ]  = "$url/$hash-$width.jpg";
+		$target['paths'][ $width ] = "$dir/$hash-$width.$extension";
+		$target['urls'][ $width ]  = "$url/$hash-$width.$extension";
 	}
 
 	return $target;
 }
+
+/**
+ * Gets the folder that holds the files drawn from an image of the media library.
+ *
+ * @param int $id Attachment ID.
+ * @return string Path of the folder.
+ */
+function wp_kaliedo_get_directory( $id ) {
+	$upload = wp_upload_dir();
+
+	return $upload['basedir'] . '/wp-kaliedo/' . (int) $id;
+}
+
+/**
+ * Deletes the drawn files of an image when it is deleted from the media library.
+ *
+ * @param int $id Attachment ID.
+ */
+function wp_kaliedo_delete_drawn_files( $id ) {
+	$dir = wp_kaliedo_get_directory( $id );
+
+	foreach ( glob( "$dir/*" ) as $file ) {
+		wp_delete_file( $file );
+	}
+
+	if ( is_dir( $dir ) ) {
+		rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Removes the empty folder in uploads that this plugin made.
+	}
+}
+add_action( 'delete_attachment', 'wp_kaliedo_delete_drawn_files' );
 
 /**
  * Returns the files for a block if they have been drawn.
@@ -92,11 +159,14 @@ function wp_kaliedo_get_target( $attrs ) {
  * A transient makes sure the event is queued once, and that a failed draw is not
  * tried again for an hour.
  *
+ * Only blocks that use an image are drawn. The built-in patterns are CSS gradients
+ * that the renderer does not know, so they always stay CSS.
+ *
  * @param array $attrs Block attributes, with defaults filled in.
  * @return array|null Widths mapped to URLs, plus "height". Null if the files are not ready.
  */
 function wp_kaliedo_get_images( $attrs ) {
-	$target = function_exists( 'imagecreatetruecolor' ) ? wp_kaliedo_get_target( $attrs ) : null;
+	$target = function_exists( 'imagecreatetruecolor' ) && 'image' === $attrs['backdrop'] ? wp_kaliedo_get_target( $attrs ) : null;
 
 	if ( ! $target ) {
 		return null;
@@ -130,6 +200,11 @@ function wp_kaliedo_run_draw_job( $attrs ) {
 	// Marked as failed up front, so a crash (such as running out of memory) is not repeated every few minutes.
 	$state = 'wp_kaliedo_' . $target['hash'];
 	set_transient( $state, 'failed', HOUR_IN_SECONDS );
+
+	// Drawing can take longer than the usual limit on slow servers. Hosts that forbid this keep their limit.
+	if ( function_exists( 'set_time_limit' ) ) {
+		set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Drawing runs in the background and can be slow.
+	}
 
 	$source = wp_kaliedo_get_source_file( $attrs['mediaId'] );
 	if ( $source && wp_kaliedo_draw_files( $source, $attrs, $target ) ) {
@@ -202,7 +277,7 @@ function wp_kaliedo_draw_files( $file, $attrs, $target ) {
 		$saved = $saved && $image && wp_kaliedo_save_atomically(
 			$path,
 			static function ( $temp_path ) use ( $image ) {
-				return imagejpeg( $image, $temp_path, 82 );
+				return 'webp' === wp_kaliedo_image_extension() ? imagewebp( $image, $temp_path, 80 ) : imagejpeg( $image, $temp_path, 82 );
 			}
 		);
 	}

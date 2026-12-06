@@ -91,19 +91,29 @@ When it is on, the front end swaps the CSS layers of each Kaliedo block for a re
 `<img>` with `srcset` (480, 960 and 1440 px), which is lighter for low-end devices. The
 editor and the saved markup still use CSS.
 
-- `includes/renderer.php` draws the effect with GD into `uploads/wp-kaliedo/`. Drawing
-  takes seconds, so it never happens while a visitor waits: the first view queues a
-  WP-Cron event and serves the CSS version, and later views get the JPEG files. Each
-  file is written under a temporary name and renamed, so half a file is never served.
-  A failed draw is not retried for an hour.
-- The file names hold a hash of the image and settings, so changes draw new files. Old
-  files are not deleted.
+- `includes/renderer.php` draws the effect with GD (WebP, or JPEG if GD cannot write
+  WebP) into `uploads/wp-kaliedo/<attachment id>/`. Drawing takes seconds, so it never
+  happens while a visitor waits. It is queued as a WP-Cron event when a published post
+  with the block is saved, or else when a block is first viewed, and until the files
+  exist the block uses CSS. Each file is written under a temporary name and renamed,
+  so half a file is never served. A failed draw is not retried for an hour.
+- The file names hold a hash of the image, the settings and the renderer file, so
+  changes draw new files. The files go when the image is deleted from the media
+  library. Other old files are not deleted.
 - While the image loads, the block shows tint 4, its base color.
+- The image has no `loading` attribute: WordPress adds them, and leaves the first
+  images eager with `fetchpriority="high"`.
 - Images over 16 megapixels are drawn from a resized copy, to stay within PHP's memory limit.
 - It is an approximation of `style.scss`: glass lights, sharpening and glints are left
   out, stripe patterns are drawn 16:9 and cropped to the block, and the diamond size and
   ripple scale with the width of the block instead of staying fixed in pixels.
-- Blocks without an image from the media library, and servers without GD, keep using CSS.
+- Only blocks that use an image from the media library are drawn. Built-in patterns
+  (aurora, ripples and so on), images from other sites, and servers without GD keep using CSS.
+- `includes/frontend.php` finds the background in the saved markup with a regular
+  expression. `save.test.tsx` checks that markup, so a change to `save.tsx` that breaks
+  it fails a test, and in debug mode the front end raises a notice.
+- When you add a block attribute, list it in `wp_kaliedo_picture_attr_names()` if it
+  changes the picture. A PHP test fails until every attribute in `block.json` is sorted.
 
 ## Adding a block
 
