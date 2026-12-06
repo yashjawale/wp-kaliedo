@@ -5,10 +5,15 @@
 	"title": "Kaliedo",
 	"category": "media",
 	"icon": "art",
-	"description": "A kaleidoscope effect built from an image. Use it as an image, or as a background for other blocks.",
+	"description": "A kaleidoscope effect built from an image or a built-in pattern. Use it as an image, or as a background for other blocks.",
 	"keywords": [ "kaleidoscope", "background", "image", "pattern" ],
 	"textdomain": "wp-kaliedo",
 	"attributes": {
+		"backdrop": {
+			"type": "string",
+			"enum": [ "image", "aurora", "waves", "scales", "dots", "checks" ],
+			"default": "aurora"
+		},
 		"mediaId": { "type": "number" },
 		"url": { "type": "string" },
 		"alt": { "type": "string", "default": "" },

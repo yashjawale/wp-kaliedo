@@ -16,6 +16,7 @@ import {
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
 import {
+	Button,
 	FocalPointPicker,
 	PanelBody,
 	RangeControl,
@@ -28,9 +29,10 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { PATTERN_BACKDROPS } from './backdrops';
 import Background from './background';
 import GlassFilter from './glass-filter';
-import type { Attributes, Pattern } from './types';
+import type { Attributes, Backdrop, Pattern } from './types';
 import { BLOCK_CLASS, PATTERNS, TINTS, getStyle } from './utils';
 
 /**
@@ -50,8 +52,17 @@ export default function Edit( {
 	attributes,
 	setAttributes,
 }: BlockEditProps< Attributes > ) {
-	const { url, mediaId, alt, focalPoint, pattern, mirrored, ripple } =
-		attributes;
+	const {
+		backdrop,
+		url,
+		mediaId,
+		alt,
+		focalPoint,
+		pattern,
+		mirrored,
+		ripple,
+	} = attributes;
+	const isImage = backdrop === 'image';
 	const isRadial = pattern === 'radial';
 
 	const blockProps = useBlockProps( { style: getStyle( attributes ) } );
@@ -75,8 +86,8 @@ export default function Edit( {
 		} );
 	};
 
-	// Without an image there is nothing to show, so ask for one first.
-	if ( ! url ) {
+	// Without an image there is nothing to show, so ask for one, or for a pattern.
+	if ( isImage && ! url ) {
 		return (
 			<div { ...blockProps }>
 				<MediaPlaceholder
@@ -84,32 +95,68 @@ export default function Edit( {
 					labels={ {
 						title: __( 'Kaliedo', 'wp-kaliedo' ),
 						instructions: __(
-							'Choose an image to turn into a kaleidoscope.',
+							'Choose an image to turn into a kaleidoscope, or use a pattern.',
 							'wp-kaliedo'
 						),
 					} }
 					accept="image/*"
 					allowedTypes={ [ 'image' ] }
 					onSelect={ onSelectMedia }
-				/>
+				>
+					{ PATTERN_BACKDROPS.map( ( { value, label } ) => (
+						<Button
+							key={ value }
+							variant="secondary"
+							onClick={ () =>
+								setAttributes( { backdrop: value } )
+							}
+						>
+							{ label }
+						</Button>
+					) ) }
+				</MediaPlaceholder>
 			</div>
 		);
 	}
 
 	return (
 		<>
-			<BlockControls group="other">
-				<MediaReplaceFlow
-					mediaId={ mediaId }
-					mediaURL={ url }
-					name={ __( 'Replace image', 'wp-kaliedo' ) }
-					accept="image/*"
-					allowedTypes={ [ 'image' ] }
-					onSelect={ onSelectMedia }
-				/>
-			</BlockControls>
+			{ isImage && (
+				<BlockControls group="other">
+					<MediaReplaceFlow
+						mediaId={ mediaId }
+						mediaURL={ url }
+						name={ __( 'Replace image', 'wp-kaliedo' ) }
+						accept="image/*"
+						allowedTypes={ [ 'image' ] }
+						onSelect={ onSelectMedia }
+					/>
+				</BlockControls>
+			) }
 
 			<InspectorControls>
+				<PanelBody title={ __( 'Source', 'wp-kaliedo' ) }>
+					<SelectControl
+						label={ __( 'Made from', 'wp-kaliedo' ) }
+						value={ backdrop }
+						options={ [
+							{
+								value: 'image',
+								label: __( 'Image', 'wp-kaliedo' ),
+							},
+							...PATTERN_BACKDROPS,
+						] }
+						onChange={ ( value ) =>
+							setAttributes( { backdrop: value as Backdrop } )
+						}
+						help={ __(
+							'Patterns use the tint colors below.',
+							'wp-kaliedo'
+						) }
+						__next40pxDefaultSize
+					/>
+				</PanelBody>
+
 				<PanelBody title={ __( 'Pattern', 'wp-kaliedo' ) }>
 					<SelectControl
 						label={ __( 'Direction', 'wp-kaliedo' ) }
@@ -147,27 +194,29 @@ export default function Edit( {
 					) }
 				</PanelBody>
 
-				<PanelBody title={ __( 'Image', 'wp-kaliedo' ) }>
-					<FocalPointPicker
-						label={ __( 'Focal point', 'wp-kaliedo' ) }
-						url={ url }
-						value={ focalPoint }
-						onChange={ ( value ) =>
-							setAttributes( { focalPoint: value } )
-						}
-					/>
-					<TextareaControl
-						label={ __( 'Alternative text', 'wp-kaliedo' ) }
-						help={ __(
-							'Leave empty if the image is only decoration.',
-							'wp-kaliedo'
-						) }
-						value={ alt }
-						onChange={ ( value ) =>
-							setAttributes( { alt: value } )
-						}
-					/>
-				</PanelBody>
+				{ isImage && (
+					<PanelBody title={ __( 'Image', 'wp-kaliedo' ) }>
+						<FocalPointPicker
+							label={ __( 'Focal point', 'wp-kaliedo' ) }
+							url={ url ?? '' }
+							value={ focalPoint }
+							onChange={ ( value ) =>
+								setAttributes( { focalPoint: value } )
+							}
+						/>
+						<TextareaControl
+							label={ __( 'Alternative text', 'wp-kaliedo' ) }
+							help={ __(
+								'Leave empty if the image is only decoration.',
+								'wp-kaliedo'
+							) }
+							value={ alt }
+							onChange={ ( value ) =>
+								setAttributes( { alt: value } )
+							}
+						/>
+					</PanelBody>
+				) }
 
 				<PanelBody
 					title={ __( 'Glass effect', 'wp-kaliedo' ) }
@@ -176,7 +225,7 @@ export default function Edit( {
 					<ToggleControl
 						label={ __( 'Rippled glass', 'wp-kaliedo' ) }
 						help={ __(
-							'Distorts the image slightly. Turn off for a flatter look.',
+							'Distorts the kaleidoscope slightly. Turn off for a flatter look.',
 							'wp-kaliedo'
 						) }
 						checked={ ripple }

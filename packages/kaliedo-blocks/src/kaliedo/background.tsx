@@ -20,7 +20,7 @@ export default function Background( {
 }: {
 	attributes: Attributes;
 } ) {
-	const { pattern, mirrored, ripple, alt } = attributes;
+	const { backdrop, pattern, mirrored, ripple, alt } = attributes;
 	const isRadial = pattern === 'radial';
 	const classes = [
 		`${ BLOCK_CLASS }__background`,
@@ -28,10 +28,11 @@ export default function Background( {
 		ripple ? `${ BLOCK_CLASS }__background--rippled` : '',
 	];
 
-	// The image is decorative unless the author describes it.
-	const accessibility = alt
-		? { role: 'img', 'aria-label': alt }
-		: { 'aria-hidden': true };
+	// The image is decorative unless the author describes it. Patterns always are.
+	const accessibility =
+		backdrop === 'image' && alt
+			? { role: 'img', 'aria-label': alt }
+			: { 'aria-hidden': true };
 
 	return (
 		<div

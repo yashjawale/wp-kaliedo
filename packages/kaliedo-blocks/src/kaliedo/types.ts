@@ -8,9 +8,16 @@
 export type Pattern = 'radial' | 'vertical' | 'horizontal' | 'slanted';
 
 /**
+ * What the kaleidoscope is made from: the chosen image, or a built-in pattern.
+ */
+export type Backdrop =
+	'image' | 'aurora' | 'waves' | 'scales' | 'dots' | 'checks';
+
+/**
  * Block attributes. Keep in step with block.json.
  */
 export type Attributes = {
+	backdrop: Backdrop;
 	mediaId?: number;
 	url?: string;
 	alt: string;

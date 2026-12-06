@@ -10,6 +10,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { getPatternSource, type Source } from './backdrops';
 import type { Attributes, Pattern } from './types';
 
 /**
@@ -69,16 +70,31 @@ export const PATTERNS: { value: Pattern; label: string }[] = [
  * @return Inline style for the block wrapper.
  */
 export function getStyle( attributes: Attributes ): React.CSSProperties {
-	const { url, focalPoint, glassStrength, diamondSize } = attributes;
+	const { backdrop, url, focalPoint, glassStrength, diamondSize } =
+		attributes;
 	const style: Record< string, string | number > = {
 		'--kaliedo-position': `${ focalPoint.x * 100 }% ${ focalPoint.y * 100 }%`,
 		'--kaliedo-glass-strength': glassStrength,
 		'--kaliedo-diamond-size': `${ diamondSize }px`,
 	};
 
-	if ( url ) {
+	let source: Source | undefined;
+	if ( backdrop !== 'image' ) {
+		const colors = TINTS.map(
+			( { attribute, fallback } ) => attributes[ attribute ] || fallback
+		) as [ string, string, string, string ];
+		source = getPatternSource( backdrop, colors );
+	} else if ( url ) {
 		// Quotes are encoded so that the URL cannot end the url() early.
-		style[ '--kaliedo-source' ] = `url("${ url.replace( /"/g, '%22' ) }")`;
+		source = {
+			image: `url("${ url.replace( /"/g, '%22' ) }")`,
+			size: 'cover',
+		};
+	}
+
+	if ( source ) {
+		style[ '--kaliedo-source' ] = source.image;
+		style[ '--kaliedo-source-size' ] = source.size;
 	}
 
 	// Unset tints keep the defaults from style.scss.

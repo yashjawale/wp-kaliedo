@@ -67,13 +67,15 @@ package's and register a broken style dependency.
 
 ## Kaliedo block
 
-`wp-kaliedo/kaliedo` turns an image into a kaleidoscope, ported from
+`wp-kaliedo/kaliedo` turns an image, or a built-in pattern, into a kaleidoscope, ported from
 [kaliedo-css](https://github.com/yashjawale/kaliedo-css). It is a static block (no PHP
 rendering): add content inside it to use it as a background, or leave it empty and set
 a height or aspect ratio to use it as an image. Controls:
 
+- Source: a built-in pattern (the default for new blocks) or an image. Patterns are drawn with SVG (aurora, waves, scales) or CSS
+  (dots, checkerboard) in the tint colors.
 - Pattern: radial, vertical, horizontal or slanted; mirrored stripes; diamond size (radial).
-- Image: replace, focal point, alternative text.
+- Image (when the source is an image): replace, focal point, alternative text.
 - Glass effect: rippled glass on or off, glass strength.
 - Four tint colors.
 - Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
