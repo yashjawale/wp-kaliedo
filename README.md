@@ -90,12 +90,19 @@ When it is on, the front end swaps the CSS layers of each Kaliedo block for a re
 `<img>` with `srcset` (480, 960 and 1440 px), which is lighter for low-end devices. The
 editor and the saved markup still use CSS.
 
-- `includes/renderer.php` draws the effect with GD into `uploads/wp-kaliedo/`. The first
-  view of a block draws it (a few seconds); later views use the cached JPEG files. The
-  file names hold a hash of the image and settings, so changes draw new files. Old files
-  are not deleted.
+- `includes/renderer.php` draws the effect with GD into `uploads/wp-kaliedo/`. Drawing
+  takes seconds, so it never happens while a visitor waits: the first view queues a
+  WP-Cron event and serves the CSS version, and later views get the JPEG files. Each
+  file is written under a temporary name and renamed, so half a file is never served.
+  A failed draw is not retried for an hour.
+- The file names hold a hash of the image and settings, so changes draw new files. Old
+  files are not deleted.
+- While the image loads, the block shows the average color of the image (set as
+  `--kaliedo-placeholder`; without it the block uses tint 4).
+- Images over 16 megapixels are drawn from a resized copy, to stay within PHP's memory limit.
 - It is an approximation of `style.scss`: glass lights, sharpening and glints are left
-  out, and stripe patterns are drawn 16:9 and cropped to the block.
+  out, stripe patterns are drawn 16:9 and cropped to the block, and the diamond size and
+  ripple scale with the width of the block instead of staying fixed in pixels.
 - Blocks without an image from the media library, and servers without GD, keep using CSS.
 
 ## Adding a block
