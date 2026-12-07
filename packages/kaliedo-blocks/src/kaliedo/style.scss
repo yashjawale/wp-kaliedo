@@ -196,7 +196,7 @@ $stripe-size: 8%;
 		@include facet;
 	}
 
-	// The rendered image that replaces the background (see includes/frontend.php).
+	// The rendered image that replaces the background (see visual.tsx).
 	// It is placed like the CSS version, so both look alike.
 	&__image {
 		position: absolute;

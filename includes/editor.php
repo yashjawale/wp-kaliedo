@@ -1,7 +1,6 @@
 <?php
 /**
- * What the scripts that make the images need from PHP, in the block editor and on the
- * settings page.
+ * What the script that makes the images needs from PHP.
  *
  * @package wp-kaliedo
  */
@@ -11,8 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tells the script where the block's stylesheet is. The images are made from it, and
- * neither page has it in a place the script can read.
+ * Tells the script where the block's stylesheet is. Images are made from it, and the
+ * editor does not have it in a place the script can read.
  */
 function wp_kaliedo_set_style_url() {
 	$style = wp_styles()->query( 'wp-kaliedo-kaliedo-blocks' );

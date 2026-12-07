@@ -1,5 +1,5 @@
 /**
- * @file Unit tests for the SVG that the images are made from. Drawing it needs a real
+ * @file Unit tests for the SVG that the image is made from. Drawing it needs a real
  * browser, so the end-to-end tests cover that.
  */
 
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import { getCaptureSvg, renderImages } from './capture';
+import { getCaptureSvg, renderImage } from './capture';
 
 const block: Attributes = {
 	backdrop: 'image',
@@ -63,7 +63,7 @@ describe( 'getCaptureSvg', () => {
 				?.getAttribute( 'style' )
 		).toContain( 'url("data:image/webp;base64,AAAA")' );
 
-		// Stripes are 16:9, as the server expects.
+		// Stripes are 16:9.
 		const stripes = parse(
 			getCaptureSvg( { ...block, pattern: 'vertical' }, '' )
 		).documentElement;
@@ -85,9 +85,9 @@ describe( 'getCaptureSvg', () => {
 	} );
 } );
 
-describe( 'renderImages', () => {
+describe( 'renderImage', () => {
 	it( 'refuses to draw in Safari', async () => {
 		// jsdom says it is made by Apple, as Safari does.
-		await expect( renderImages( block ) ).rejects.toThrow( 'Safari' );
+		await expect( renderImage( block ) ).rejects.toThrow( 'Safari' );
 	} );
 } );

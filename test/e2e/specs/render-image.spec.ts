@@ -1,180 +1,67 @@
 /**
- * @file End-to-end tests for making the images when a post is saved. They are drawn by
- * the browser, so this needs a real one.
+ * @file End-to-end test for rendering a block into an image. The browser draws it, so
+ * this needs a real one.
  */
 
 /**
  * External dependencies
  */
 import path from 'node:path';
-import {
-	expect,
-	test,
-	type Admin,
-	type Editor,
-} from '@wordpress/e2e-test-utils-playwright';
-import type { Locator, Page } from '@playwright/test';
-
-/**
- * Internal dependencies
- */
-import { saveRenderImage } from '../render-image-setting';
+import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 const IMAGE = path.resolve( import.meta.dirname, '../assets/kaliedo-test.jpg' );
 
-/**
- * Tells whether a request or response is for saving images, not for the status.
- *
- * @param url Address of the request.
- * @return Whether it is the save call.
- */
-function isSave( url: string ) {
-	const decoded = decodeURIComponent( url );
-	return (
-		decoded.includes( '/wp-kaliedo/v1/images' ) &&
-		! decoded.includes( '/images/status' )
-	);
-}
-
-/**
- * Waits for the editor to say the images are ready. Until then it asks before the page
- * is left, which would stop the test from going elsewhere.
- *
- * @param page The editor page.
- */
-async function waitForImages( page: Page ) {
-	await expect(
-		page
-			.getByTestId( 'snackbar' )
-			.filter( { hasText: 'Kaliedo images are ready.' } )
-	).toBeVisible();
-}
-
-/**
- * Tries to leave the page, as a browser would.
- *
- * @param page The editor page.
- * @return Whether the browser would ask first.
- */
-function asksBeforeLeaving( page: Page ) {
-	return page.evaluate(
-		() =>
-			! window.dispatchEvent(
-				new Event( 'beforeunload', { cancelable: true } )
-			)
-	);
-}
-
-/**
- * Waits for an image on the page to load.
- *
- * @param image The image element.
- */
-async function waitForLoad( image: Locator ) {
-	await expect
-		.poll( () =>
-			image.evaluate( ( element: HTMLImageElement ) =>
-				element.complete ? element.naturalWidth : 0
-			)
-		)
-		.toBeGreaterThan( 0 );
-}
-
-/**
- * An uploaded image.
- */
-type Media = { id: number; source_url: string };
-
-/**
- * Inserts a Kaliedo block that uses an uploaded image into a new post.
- *
- * @param admin  Admin helpers.
- * @param editor Editor helpers.
- * @param media  The uploaded image.
- */
-async function insertImageBlock( admin: Admin, editor: Editor, media: Media ) {
-	await admin.createNewPost();
-	await editor.insertBlock( {
-		name: 'wp-kaliedo/kaliedo',
-		attributes: {
-			backdrop: 'image',
-			mediaId: media.id,
-			url: media.source_url,
-		},
-	} );
-}
-
-test.describe( 'Rendering images on save', () => {
-	test.afterEach( async ( { page, admin, requestUtils } ) => {
-		await saveRenderImage( page, admin, false );
+test.describe( 'Rendered image', () => {
+	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
 		await requestUtils.deleteAllMedia();
 	} );
 
-	test( 'draws the image in the browser and shows it on the front end', async ( {
+	test( 'is made from the inspector and shown instead of the CSS effect', async ( {
 		page,
 		admin,
 		editor,
 		requestUtils,
 	} ) => {
-		await saveRenderImage( page, admin, true );
 		const media = await requestUtils.uploadMedia( IMAGE );
-		await insertImageBlock( admin, editor, media );
-
-		// Hold the upload back, to look at the editor while the images are not saved.
-		/**
-		 * Lets the upload go on. Replaced by the function that does so, below.
-		 */
-		let release = () => {};
-		const held = new Promise< void >( ( resolve ) => {
-			release = resolve;
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'wp-kaliedo/kaliedo',
+			attributes: {
+				backdrop: 'image',
+				mediaId: media.id,
+				url: media.source_url,
+			},
 		} );
-		await page.route(
-			( url ) => isSave( url.href ),
-			async ( route ) => {
-				await held;
-				await route.continue();
-			}
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'button', { name: 'Render image' } ).click();
+
+		const inEditor = editor.canvas.locator(
+			'.wp-block-wp-kaliedo-kaliedo__image'
 		);
-		const saved = page.waitForResponse( ( response ) =>
-			isSave( response.url() )
-		);
+		await expect( inEditor ).toHaveAttribute( 'src', /\.webp$/ );
 		const postId = await editor.publishPost();
-
-		// The editor says what it is doing, and asks before the page is left.
-		await expect(
-			page
-				.getByTestId( 'snackbar' )
-				.filter( { hasText: 'Preparing Kaliedo images.' } )
-		).toBeVisible();
-		expect( await asksBeforeLeaving( page ) ).toBe( true );
-
-		release();
-		expect( ( await saved ).status() ).toBe( 200 );
-		await waitForImages( page );
-		expect( await asksBeforeLeaving( page ) ).toBe( false );
 
 		// An upright phone screen, where the image is shown wider than the screen.
 		await page.setViewportSize( { width: 390, height: 844 } );
 		await page.goto( `/?p=${ postId }` );
 
-		// The CSS layers are gone, and the image has every size.
+		// The CSS layers are gone, and WordPress offers the smaller sizes too.
 		const image = page.locator( '.wp-block-wp-kaliedo-kaliedo__image' );
 		await expect(
 			page.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
 		).toHaveCount( 0 );
-		await expect( image ).toHaveAttribute(
-			'srcset',
-			/-480\.webp 480w, .+-960\.webp 960w, .+-1440\.webp 1440w/
-		);
+		await expect( image ).toHaveAttribute( 'srcset', /768w/ );
+		await expect( image ).toHaveAttribute( 'sizes', /max\(120vw, 120vh\)/ );
 
-		// The browser can load it, and it is a picture, not a flat color.
-		await waitForLoad( image );
-		expect(
-			await image.evaluate(
-				( element: HTMLImageElement ) => element.currentSrc
+		// Shown about 1000px wide, so the 1024px file is picked. It is a picture, not a flat color.
+		await expect
+			.poll( () =>
+				image.evaluate( ( element: HTMLImageElement ) =>
+					element.complete ? element.currentSrc : ''
+				)
 			)
-		).toMatch( /-1440\.webp$/ );
+			.toMatch( /-1024x1024\.webp$/ );
 		const colors = await image.evaluate( ( element: HTMLImageElement ) => {
 			const canvas = document.createElement( 'canvas' );
 			canvas.width = element.naturalWidth;
@@ -191,42 +78,33 @@ test.describe( 'Rendering images on save', () => {
 			return found.size;
 		} );
 		expect( colors ).toBeGreaterThan( 50 );
-	} );
 
-	test( 'renders the images of existing posts from the settings page', async ( {
-		page,
-		admin,
-		editor,
-		requestUtils,
-	} ) => {
-		// Published while the setting is off, so it has no images.
-		const media = await requestUtils.uploadMedia( IMAGE );
-		await insertImageBlock( admin, editor, media );
-		const postId = await editor.publishPost();
-		await saveRenderImage( page, admin, true );
+		// Changing how the block looks removes the image, which would be out of date.
+		await page.setViewportSize( { width: 1280, height: 800 } );
+		await admin.editPost( postId! );
+		await editor.selectBlocks(
+			editor.canvas.locator( '[data-type="wp-kaliedo/kaliedo"]' )
+		);
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.getByRole( 'combobox', { name: 'Direction' } )
+			.selectOption( 'vertical' );
+		await expect( inEditor ).toHaveCount( 0 );
+		// The button is back. Once the new image is saved, the old one is deleted.
+		await page.getByRole( 'button', { name: 'Render image' } ).click();
+		await expect( inEditor ).toHaveAttribute( 'src', /vertical.*\.webp$/ );
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
 
-		const button = page.getByRole( 'button', {
-			name: 'Render existing images',
-		} );
-		await button.click();
-		await expect(
-			page
-				.locator( '.components-notice' )
-				.filter( { hasText: 'Rendered images for 1 block.' } )
-		).toBeVisible();
-		expect( await asksBeforeLeaving( page ) ).toBe( false );
-
-		// Nothing is left the second time.
-		await button.click();
-		await expect(
-			page
-				.locator( '.components-notice' )
-				.filter( { hasText: 'Rendered images for 0 blocks.' } )
-		).toBeVisible();
-
-		await page.goto( `/?p=${ postId }` );
-		await expect(
-			page.locator( '.wp-block-wp-kaliedo-kaliedo__image' )
-		).toHaveCount( 1 );
+		await expect
+			.poll( async () => {
+				const files = await requestUtils.rest< { slug: string }[] >( {
+					path: '/wp/v2/media',
+				} );
+				return files.map( ( file ) => file.slug ).sort();
+			} )
+			.toEqual( [ 'kaliedo-image-vertical', 'kaliedo-test' ] );
 	} );
 } );

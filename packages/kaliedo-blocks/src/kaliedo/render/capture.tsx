@@ -1,7 +1,7 @@
 /**
- * @file Makes the images of a block out of the block itself. Its own markup and
- * stylesheet are put inside an SVG, which the browser draws onto a canvas. So the images
- * look like the CSS version, and nothing here has to copy the effect.
+ * @file Makes the image of a block out of the block itself. Its own markup and
+ * stylesheet are put inside an SVG, which the browser draws onto a canvas. So the image
+ * looks like the CSS version, and nothing here has to copy the effect.
  */
 
 /**
@@ -15,8 +15,8 @@ import { __ } from '@wordpress/i18n';
  */
 import Background from '../background';
 import GlassFilter from '../glass-filter';
-import type { Attributes, Pattern } from '../types';
-import { BLOCK_CLASS, TINTS, getStyle } from '../utils';
+import type { Attributes } from '../types';
+import { BLOCK_CLASS, TINTS, getImageSize, getStyle } from '../utils';
 
 declare global {
 	interface Window {
@@ -26,31 +26,7 @@ declare global {
 }
 
 /**
- * WebP images in base64, by width, ready to send to the server.
- */
-export type RenderedImages = Record< number, string >;
-
-/**
- * Widths of the files. Keep in step with wp_kaliedo_image_widths() in PHP.
- */
-export const IMAGE_WIDTHS = [ 480, 960, 1440 ];
-
-const LARGEST_WIDTH = Math.max( ...IMAGE_WIDTHS );
-
-/**
- * Gets the height of an image. Radial images are square, the others 16:9.
- * Keep in step with wp_kaliedo_image_height() in PHP.
- *
- * @param pattern Arrangement of the kaleidoscope.
- * @param width   Width in pixels.
- * @return Height in pixels.
- */
-export function getImageHeight( pattern: Pattern, width: number ) {
-	return pattern === 'radial' ? width : Math.round( ( width * 9 ) / 16 );
-}
-
-/**
- * Writes an SVG that shows a block's background, in the size of the largest image.
+ * Writes an SVG that shows a block's background, in the size of the image.
  *
  * Nothing outside the SVG can be reached from inside it, so the stylesheet is part of
  * it, and the block's image has to be a data URL.
@@ -64,7 +40,8 @@ export function getCaptureSvg( attributes: Attributes, css: string ) {
 	// About the width the picture is shown at, as the diamonds, the ripple and the
 	// built-in patterns have sizes in pixels.
 	const width = pattern === 'radial' ? 1080 : 720;
-	const height = getImageHeight( pattern, width );
+	const size = getImageSize( pattern );
+	const height = ( width * size.height ) / size.width;
 	const settings = { ...attributes };
 
 	// A var() color comes from the theme, which cannot be reached either. One would
@@ -93,10 +70,7 @@ export function getCaptureSvg( attributes: Attributes, css: string ) {
 	wrapper.prepend( style );
 
 	// XMLSerializer writes the HTML as XML, which an SVG needs.
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${ LARGEST_WIDTH }" height="${ getImageHeight(
-		pattern,
-		LARGEST_WIDTH
-	) }" viewBox="0 0 ${ width } ${ height }"><foreignObject width="${ width }" height="${ height }">${ new XMLSerializer().serializeToString(
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${ size.width }" height="${ size.height }" viewBox="0 0 ${ width } ${ height }"><foreignObject width="${ width }" height="${ height }">${ new XMLSerializer().serializeToString(
 		wrapper
 	) }</foreignObject></svg>`;
 }
@@ -142,8 +116,8 @@ function drawOnCanvas(
  * It fails if the image comes from another site, as the browser then keeps its pixels.
  *
  * @param url    Address of the image.
- * @param width  Width of the largest file.
- * @param height Height of the largest file.
+ * @param width  Width of the picture.
+ * @param height Height of the picture.
  * @return The data URL.
  */
 async function toDataUrl( url: string, width: number, height: number ) {
@@ -161,42 +135,12 @@ async function toDataUrl( url: string, width: number, height: number ) {
 }
 
 /**
- * Encodes a canvas as WebP, in base64. Unlike toDataURL(), toBlob() lets the page
- * carry on while it works.
- *
- * @param canvas The canvas.
- * @return Base64 data.
- */
-async function toBase64WebP( canvas: HTMLCanvasElement ) {
-	const blob = await new Promise< Blob | null >( ( resolve ) =>
-		canvas.toBlob( resolve, 'image/webp', 0.8 )
-	);
-
-	return new Promise< string >( ( resolve, reject ) => {
-		const reader = new FileReader();
-		/**
-		 * Passes on the data, without the "data:image/webp;base64," before it.
-		 */
-		reader.onload = () =>
-			resolve( String( reader.result ).split( ',' )[ 1 ] );
-		/**
-		 * Gives up if the file cannot be read.
-		 */
-		reader.onerror = () => reject( reader.error );
-		reader.readAsDataURL( blob! );
-	} );
-}
-
-/**
- * Makes the images of a block. The largest is drawn, and the others are scaled down
- * from it.
+ * Makes the image of a block.
  *
  * @param attributes Block attributes.
- * @return The images, ready to send.
+ * @return The image, as WebP.
  */
-export async function renderImages(
-	attributes: Attributes
-): Promise< RenderedImages > {
+export async function renderImage( attributes: Attributes ) {
 	// Safari, and every browser on iOS, can draw the SVG black or at the wrong size.
 	if ( window.navigator.vendor.startsWith( 'Apple' ) ) {
 		throw new Error(
@@ -208,7 +152,7 @@ export async function renderImages(
 	}
 
 	const { backdrop, pattern, url } = attributes;
-	const height = getImageHeight( pattern, LARGEST_WIDTH );
+	const { width, height } = getImageSize( pattern );
 	const response = await window.fetch( window.wpKaliedoStyleUrl! );
 
 	if ( ! response.ok ) {
@@ -219,10 +163,7 @@ export async function renderImages(
 
 	const svg = getCaptureSvg(
 		backdrop === 'image'
-			? {
-					...attributes,
-					url: await toDataUrl( url!, LARGEST_WIDTH, height ),
-				}
+			? { ...attributes, url: await toDataUrl( url!, width, height ) }
 			: attributes,
 		await response.text()
 	);
@@ -230,16 +171,10 @@ export async function renderImages(
 	const picture = await loadImage(
 		`data:image/svg+xml;charset=utf-8,${ encodeURIComponent( svg ) }`
 	);
-	const large = drawOnCanvas( picture, LARGEST_WIDTH, height );
-	const images: RenderedImages = {};
+	const canvas = drawOnCanvas( picture, width, height );
 
-	for ( const width of IMAGE_WIDTHS ) {
-		images[ width ] = await toBase64WebP(
-			width === LARGEST_WIDTH
-				? large
-				: drawOnCanvas( large, width, getImageHeight( pattern, width ) )
-		);
-	}
-
-	return images;
+	// Unlike toDataURL(), toBlob() lets the page carry on while it encodes.
+	return new Promise< Blob >( ( resolve ) =>
+		canvas.toBlob( ( blob ) => resolve( blob! ), 'image/webp', 0.8 )
+	);
 }

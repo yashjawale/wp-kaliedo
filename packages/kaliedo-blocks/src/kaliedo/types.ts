@@ -31,4 +31,7 @@ export type Attributes = {
 	tint2?: string;
 	tint3?: string;
 	tint4?: string;
+	/** Media Library image that replaces the CSS effect, once rendered. */
+	renderedId?: number;
+	renderedUrl?: string;
 };

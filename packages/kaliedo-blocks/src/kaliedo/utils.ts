@@ -104,3 +104,15 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 
 	return style as React.CSSProperties;
 }
+
+/**
+ * Gets the size of the rendered image. Radial images are square, the others 16:9.
+ *
+ * @param pattern Arrangement of the kaleidoscope.
+ * @return Width and height in pixels.
+ */
+export function getImageSize( pattern: Pattern ) {
+	const width = 1440;
+
+	return { width, height: pattern === 'radial' ? width : ( width * 9 ) / 16 };
+}

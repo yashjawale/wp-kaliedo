@@ -47,17 +47,16 @@ npm test             # all of the above
   development site on port 8888, and it is started automatically by `test:e2e`.
   To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
   Docker.
-- PHP tests are in `test/php/`: settings, storing the images, the REST API and the front
-  end swap (some use GD to make test images, and skip without it). End-to-end tests are in `test/e2e/specs/`. The end-to-end
-  tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
+- PHP tests are in `test/php/`, and end-to-end tests in `test/e2e/specs/`. The
+  end-to-end tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`,
+  `editor`).
 - Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
   go to `artifacts/`.
 
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php`, registers the blocks and loads `includes/`.
-- `includes/` – PHP for the settings page, storing the rendered images, the REST API, the
-  editor and the front end.
+- `includes/` – the PHP for rendered images: in the editor, on the front end and cleaning up.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
@@ -85,61 +84,34 @@ a height or aspect ratio to use it as an image. Controls:
 - Four tint colors.
 - Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
 
-### Render image
+### Rendered image
 
-Appearance → Kaliedo has a **Render image** checkbox (option `wp_kaliedo_render_image`).
-When it is on, the front end swaps the CSS layers of each Kaliedo block for a regular
-`<img>` with `srcset` (480, 960 and 1440 px), which is lighter for low-end devices. The
-editor and the saved markup still use CSS.
+The **Render image** button in the block inspector turns the effect into a regular image,
+which is easier on low-end devices. The image goes to the Media Library, and the block
+saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
 
-The images are made **in the browser**, so the server needs no image library:
-
-1. The editor shows the CSS version as before. When a save has finished,
-   `render/index.tsx` finds the Kaliedo blocks and asks the server
-   (`POST /wp-kaliedo/v1/images/status`) which ones are missing images. While it makes
-   them, a notice says so and the browser asks before the page is left
-   (`render/progress.ts`).
-2. For each of those, `render/capture.tsx` puts the block's own markup and stylesheet
-   inside an SVG, has the browser draw it onto a canvas, and encodes every size as WebP.
-   Nothing copies the effect, so the images follow `style.scss`. This runs on the page,
-   which can pause the editor for a moment, or for seconds without a GPU.
-3. It sends the images (`POST /wp-kaliedo/v1/images`, base64 in JSON). `includes/rest.php`
-   checks the user (`upload_files`), that the setting is on, and that each image is the
-   right type and size, then `includes/images.php` stores them.
-4. The files go to `uploads/wp-kaliedo/<attachment id>/<hash>-<width>.webp`, and are
-   removed when the image is deleted from the media library. Built-in patterns go to
-   `uploads/wp-kaliedo/patterns/`, where identical blocks share files. Files are never
-   overwritten. The front end (`includes/frontend.php`) uses them when all sizes exist,
-   and the CSS otherwise.
-
-- The hash covers the image and the attributes that change the picture, not the code.
-  After changing how the effect looks, delete `uploads/wp-kaliedo/` and render again.
-- **Safari, and every browser on iOS, makes no images**, as it can draw the SVG black or
-  at the wrong size. A notice says so, and the blocks keep using CSS until someone saves
-  or renders them in another browser.
-- Content saved before the setting was turned on, or saved without the post editor, has
-  no images and keeps using CSS. **Render existing images** on the settings page draws
-  them: `GET /wp-kaliedo/v1/images/missing` (administrators only) searches posts, pages,
-  templates, patterns and block widgets, ten posts at a time, and `render/existing.ts`
-  draws what it finds. Blocks that are only in theme files are not searched. Other old
-  files are not deleted.
-- While the image loads, the block shows tint 4, its base color. The image has no
-  `loading` attribute: WordPress adds them, and leaves the first images eager.
-- A picture has one shape and one size: stripe patterns are 16:9 and cropped to the
-  block, and the diamonds, ripple and built-in patterns are sized for the width a picture
-  is usually shown at (1080 px radial, 720 px stripes), so they look smaller or larger
-  than the CSS in much narrower or wider blocks.
+- `render/capture.tsx` puts the block's own markup and stylesheet inside an SVG, has the
+  browser draw it onto a canvas and encodes it as WebP: 1440 px square for radial, 16:9
+  for stripes. Nothing copies the effect, so the image follows `style.scss`.
+- `render/controls.tsx` uploads it. WordPress makes the smaller sizes and adds `srcset`
+  by itself; `includes/frontend.php` only sets `sizes`.
+- Changing how the block looks removes the image from the block, as it would be out of
+  date, and the button is back.
+- Rendered images that nothing shows any more are deleted when the post is saved or
+  deleted for good (`includes/cleanup.php`). Other files are never touched. Revisions do
+  not count, so restoring an old one can show a missing image, as can undoing past a save.
+- Deleting the image from the Media Library leaves the block with a broken image. Choose
+  **Use CSS effect** in the inspector, then render again.
+- **Safari, and every browser on iOS, cannot render**, as it can draw the SVG black or at
+  the wrong size.
+- A picture has one shape: stripes are cropped to the block, and the diamonds, ripple and
+  built-in patterns are sized for the width a picture is usually shown at (1080 px radial,
+  720 px stripes), so they look smaller or larger than the CSS in much narrower or wider
+  blocks.
 - Tints can be any CSS color, except `var()`: the SVG cannot reach the theme's
   variables, so the image uses the default tint instead.
-- Images from outside the media library are not drawn and keep using CSS. The browser has
-  to be able to read the image's pixels, so images served from another origin without
-  CORS headers cannot be drawn: the editor shows a notice.
-- `includes/frontend.php` finds the background in the saved markup with a regular
-  expression. `save.test.tsx` checks that markup, so a change to `save.tsx` that breaks
-  it fails a test, and in debug mode the front end raises a notice.
-- When you add a block attribute, list it in `wp_kaliedo_picture_attr_names()` if it
-  changes the picture. A PHP test fails until every attribute in `block.json` is sorted.
-  `IMAGE_WIDTHS` in `capture.tsx` and `wp_kaliedo_image_widths()` have to match, which a test checks.
+- The browser has to be able to read the source image's pixels, so images served from
+  another origin without CORS headers cannot be rendered.
 
 ## Adding a block
 
