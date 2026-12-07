@@ -11,7 +11,7 @@ import apiFetch from '@wordpress/api-fetch';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import type { RenderedImages } from './browser';
+import type { RenderedImages } from './encode';
 
 /**
  * What the server says about the images of a block.

@@ -86,11 +86,35 @@ test.describe( 'Rendering images on save', () => {
 		const media = await requestUtils.uploadMedia( IMAGE );
 		await insertImageBlock( admin, editor, media );
 
+		// Count the files encoded on the page, which should be none: that is the worker's job.
+		await page.evaluate( () => {
+			const { toBlob } = HTMLCanvasElement.prototype;
+			document.body.dataset.pageEncodes = '0';
+			/**
+			 * Counts the call, then encodes as usual.
+			 *
+			 * @param {Parameters<HTMLCanvasElement['toBlob']>} args Arguments of toBlob.
+			 */
+			HTMLCanvasElement.prototype.toBlob = function ( ...args ) {
+				document.body.dataset.pageEncodes = String(
+					Number( document.body.dataset.pageEncodes ) + 1
+				);
+				toBlob.apply( this, args );
+			};
+		} );
+		const worker = page.waitForEvent( 'worker', ( started ) =>
+			started.url().includes( 'render-worker' )
+		);
 		const saved = page.waitForResponse( ( response ) =>
 			isSave( response.url() )
 		);
 		const postId = await editor.publishPost();
+		await worker;
 		expect( ( await saved ).status() ).toBe( 200 );
+		await expect( page.locator( 'body' ) ).toHaveAttribute(
+			'data-page-encodes',
+			'0'
+		);
 
 		await page.goto( `/?p=${ postId }` );
 
@@ -137,6 +161,26 @@ test.describe( 'Rendering images on save', () => {
 				? 'image/webp'
 				: 'image/jpeg',
 		} );
+	} );
+
+	test( 'draws on the page when the worker cannot be used', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		await saveRenderImage( page, admin, true );
+		const media = await requestUtils.uploadMedia( IMAGE );
+		await insertImageBlock( admin, editor, media );
+		await page.evaluate( () => {
+			window.wpKaliedoRenderWorkerUrl = '/no-such-worker.js';
+		} );
+
+		const saved = page.waitForResponse( ( response ) =>
+			isSave( response.url() )
+		);
+		await editor.publishPost();
+		expect( ( await saved ).status() ).toBe( 200 );
 	} );
 
 	test( 'does not draw anything when Render image is off', async ( {

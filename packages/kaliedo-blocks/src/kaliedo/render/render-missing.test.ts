@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import type { RenderedImages } from './browser';
+import type { RenderedImages } from './encode';
 import { renderMissingImages, type Dependencies } from './render-missing';
 
 const block = {

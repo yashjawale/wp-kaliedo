@@ -6,14 +6,14 @@
  * lights, the sharpening and the glints of the SVG filter.
  *
  * It only works on arrays of pixels, so it needs no canvas and can be tested without
- * a browser. browser.ts connects it to images and canvases.
+ * a browser. encode.ts turns the result into image files.
  */
 
 /**
  * Internal dependencies
  */
+import { TINT_DEFAULTS } from '../tints';
 import type { Attributes, Pattern } from '../types';
-import { TINTS } from '../utils';
 
 /**
  * Pixels in the layout of ImageData: four bytes (red, green, blue, alpha) per pixel.
@@ -98,9 +98,13 @@ function parseHex( color?: string ): Rgb | null {
  * @return Four colors.
  */
 export function getTints( settings: DrawSettings ): Rgb[] {
-	return TINTS.map(
-		( { attribute, fallback } ) =>
-			parseHex( settings[ attribute ] ) ?? parseHex( fallback )!
+	const names = Object.keys( TINT_DEFAULTS ) as Array<
+		keyof typeof TINT_DEFAULTS
+	>;
+
+	return names.map(
+		( name ) =>
+			parseHex( settings[ name ] ) ?? parseHex( TINT_DEFAULTS[ name ] )!
 	);
 }
 

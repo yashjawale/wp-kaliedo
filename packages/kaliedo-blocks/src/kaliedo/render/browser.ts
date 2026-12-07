@@ -1,22 +1,26 @@
 /**
- * @file Draws the Kaliedo images in the browser: loads the image, draws the effect
- * with draw.ts, scales it to every size and encodes it as WebP (or JPEG).
+ * @file Draws the Kaliedo images in the browser: loads the image on the page, then
+ * draws and encodes it in a worker (or on the page, if a worker cannot be used).
  */
 
 /**
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import { IMAGE_WIDTHS, drawKaliedo, getImageHeight } from './draw';
+import { IMAGE_WIDTHS, getImageHeight } from './draw';
+import {
+	encodeImages,
+	type Canvas,
+	type RenderedImages,
+	type WorkerRequest,
+} from './encode';
 
-/**
- * Images ready to send to the server.
- */
-export type RenderedImages = {
-	format: 'webp' | 'jpg';
-	/** Base64 image data by width. */
-	images: Record< number, string >;
-};
+declare global {
+	interface Window {
+		/** Address of the built worker.ts, set by includes/editor.php. */
+		wpKaliedoRenderWorkerUrl?: string;
+	}
+}
 
 /**
  * A size in pixels.
@@ -71,69 +75,85 @@ async function loadImage( url: string ) {
 }
 
 /**
- * Makes a canvas.
+ * Makes a canvas on the page.
  *
  * @param width  Width in pixels.
  * @param height Height in pixels.
- * @return The canvas and its 2D context.
+ * @return The canvas.
  */
-function createCanvas( width: number, height: number ) {
-	const canvas = document.createElement( 'canvas' );
-	canvas.width = width;
-	canvas.height = height;
+function createCanvas( width: number, height: number ): Canvas {
+	const element = document.createElement( 'canvas' );
+	element.width = width;
+	element.height = height;
 
-	const context = canvas.getContext( '2d' )!;
-	context.imageSmoothingQuality = 'high';
-
-	return { canvas, context };
+	return {
+		element,
+		context: element.getContext( '2d' )!,
+		/**
+		 * Encodes the canvas as an image file.
+		 *
+		 * @param type    MIME type to ask for.
+		 * @param quality Quality from 0 to 1.
+		 * @return The file.
+		 */
+		encode: ( type, quality ) =>
+			new Promise( ( resolve, reject ) =>
+				element.toBlob(
+					( blob ) =>
+						blob
+							? resolve( blob )
+							: reject( new Error( 'No image data.' ) ),
+					type,
+					quality
+				)
+			),
+	};
 }
 
 /**
- * Encodes a canvas as an image file.
+ * Draws and encodes the images in a worker, so the editor stays usable.
  *
- * @param canvas  Canvas to encode.
- * @param type    MIME type to ask for.
- * @param quality Quality from 0 to 1.
- * @return The file. Its type is not the asked one if the browser cannot make it.
+ * @param url     Address of the worker.
+ * @param request What to draw.
+ * @return The images.
  */
-function toBlob( canvas: HTMLCanvasElement, type: string, quality: number ) {
-	return new Promise< Blob >( ( resolve, reject ) =>
-		canvas.toBlob(
-			( blob ) =>
-				blob
-					? resolve( blob )
-					: reject( new Error( 'No image data.' ) ),
-			type,
-			quality
-		)
-	);
-}
+function encodeInWorker( url: string, request: WorkerRequest ) {
+	return new Promise< RenderedImages >( ( resolve, reject ) => {
+		const worker = new Worker( url, { type: 'module' } );
 
-/**
- * Turns a file into base64 text.
- *
- * @param blob File to read.
- * @return Base64 data.
- */
-async function toBase64( blob: Blob ) {
-	const bytes = new Uint8Array( await blob.arrayBuffer() );
-	let binary = '';
+		/**
+		 * Stops the worker and passes on what it made.
+		 *
+		 * @param rendered The images, or null if there are none.
+		 */
+		const finish = ( rendered: RenderedImages | null ) => {
+			worker.terminate();
 
-	// In chunks, as a long list of arguments would overflow the stack.
-	for ( let start = 0; start < bytes.length; start += 0x8000 ) {
-		binary += String.fromCharCode(
-			...bytes.subarray( start, start + 0x8000 )
-		);
-	}
+			if ( rendered ) {
+				resolve( rendered );
+			} else {
+				reject( new Error( 'The worker could not draw the image.' ) );
+			}
+		};
 
-	return btoa( binary );
+		/**
+		 * Takes the answer of the worker.
+		 *
+		 * @param event      Message from the worker.
+		 * @param event.data The images, or null.
+		 */
+		worker.onmessage = ( { data } ) => finish( data );
+
+		/**
+		 * Gives up when the worker does not start or crashes.
+		 */
+		worker.onerror = () => finish( null );
+		worker.postMessage( request );
+	} );
 }
 
 /**
  * Draws the images of a block.
- *
- * The largest size is drawn from the image, and the others are scaled down from it.
- * Everything is WebP, or JPEG if the browser cannot encode WebP (Safari cannot).
  *
  * @param attributes Block attributes. The image is read from `url`.
  * @return The images, ready to send.
@@ -152,6 +172,7 @@ export async function renderImages(
 		{ width, height },
 		attributes.focalPoint
 	);
+	cover.context.imageSmoothingQuality = 'high';
 	cover.context.drawImage(
 		source,
 		rect.x,
@@ -164,48 +185,24 @@ export async function renderImages(
 		height
 	);
 
-	// Draw the effect. This throws if the image comes from another site without CORS.
-	const drawn = drawKaliedo(
-		{
+	// Reading the pixels throws if the image comes from another site without CORS.
+	const request: WorkerRequest = {
+		source: {
 			width,
 			height,
 			data: cover.context.getImageData( 0, 0, width, height ).data,
 		},
-		attributes
-	);
-	const large = createCanvas( width, height );
-	large.context.putImageData(
-		new ImageData(
-			drawn.data as Uint8ClampedArray< ArrayBuffer >,
-			width,
-			height
-		),
-		0,
-		0
-	);
+		settings: attributes,
+	};
+	const workerUrl = window.wpKaliedoRenderWorkerUrl;
 
-	const largeBlob = await toBlob( large.canvas, 'image/webp', 0.8 );
-	const format = largeBlob.type === 'image/webp' ? 'webp' : 'jpg';
-	const type = format === 'webp' ? 'image/webp' : 'image/jpeg';
-	const quality = format === 'webp' ? 0.8 : 0.82;
-	const images: Record< number, string > = {};
-
-	for ( const imageWidth of IMAGE_WIDTHS ) {
-		const scaled = createCanvas(
-			imageWidth,
-			getImageHeight( attributes.pattern, imageWidth )
-		);
-		scaled.context.drawImage(
-			large.canvas,
-			0,
-			0,
-			scaled.canvas.width,
-			scaled.canvas.height
-		);
-		images[ imageWidth ] = await toBase64(
-			await toBlob( scaled.canvas, type, quality )
-		);
+	if ( workerUrl && typeof OffscreenCanvas !== 'undefined' ) {
+		try {
+			return await encodeInWorker( workerUrl, request );
+		} catch {
+			// Such as a security policy that blocks workers. Draw on the page instead.
+		}
 	}
 
-	return { format, images };
+	return encodeImages( request, createCanvas );
 }

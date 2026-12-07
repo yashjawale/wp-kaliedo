@@ -56,7 +56,8 @@ npm test             # all of the above
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php`, registers the blocks and loads `includes/`.
-- `includes/` – PHP for the settings page, storing the rendered images, the REST API and the front end.
+- `includes/` – PHP for the settings page, storing the rendered images, the REST API, the
+  editor and the front end.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
@@ -96,9 +97,12 @@ The images are drawn **in the browser**, so the server needs no image library:
 1. The editor shows the CSS version as before. When a save has finished,
    `render/index.tsx` finds the blocks that use an image and asks the server
    (`POST /wp-kaliedo/v1/images/status`) which ones are missing images.
-2. For each of those, `render/browser.ts` draws the effect (`render/draw.ts`, on plain
-   pixel arrays, so it is unit tested without a browser), scales it to every size and
-   encodes it as WebP, or JPEG where the browser cannot (Safari).
+2. For each of those, `render/browser.ts` loads the image and hands its pixels to a
+   worker (`render/worker.ts`), so the editor does not freeze. There `render/encode.ts`
+   draws the effect (`render/draw.ts`, on plain pixel arrays, so it is unit tested
+   without a browser), scales it to every size and encodes it as WebP, or JPEG where the
+   browser cannot (Safari). Without a usable worker, such as when a security policy
+   blocks it, the same code runs on the page.
 3. It sends the images (`POST /wp-kaliedo/v1/images`, base64 in JSON). `includes/rest.php`
    checks the user (`upload_files`), that the setting is on, and that each image is the
    right type and size, then `includes/images.php` stores them.
@@ -126,6 +130,9 @@ The images are drawn **in the browser**, so the server needs no image library:
 - When you add a block attribute, list it in `wp_kaliedo_picture_attr_names()` if it
   changes the picture. A PHP test fails until every attribute in `block.json` is sorted.
   `IMAGE_WIDTHS` in `draw.ts` and `wp_kaliedo_image_widths()` have to match, which a test checks.
+- The worker is built on its own as `build/modules/kaliedo-blocks/render-worker.min.js`
+  (`wpScriptModuleExports` in the package's `package.json`), and `includes/editor.php`
+  tells the editor where it is. It cannot use `@wordpress/*` packages.
 
 ## Adding a block
 

@@ -38,6 +38,7 @@ require_once __DIR__ . '/includes/settings.php';
 require_once __DIR__ . '/includes/images.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/frontend.php';
+require_once __DIR__ . '/includes/editor.php';
 
 /**
  * Registers every built block. wp-build does not generate block registration yet.
