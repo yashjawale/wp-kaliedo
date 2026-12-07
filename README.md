@@ -96,7 +96,9 @@ The images are drawn **in the browser**, so the server needs no image library:
 
 1. The editor shows the CSS version as before. When a save has finished,
    `render/index.tsx` finds the blocks that use an image and asks the server
-   (`POST /wp-kaliedo/v1/images/status`) which ones are missing images.
+   (`POST /wp-kaliedo/v1/images/status`) which ones are missing images. While it draws
+   them, a notice says so and the browser asks before the page is left
+   (`render/progress.ts`).
 2. For each of those, `render/browser.ts` loads the image and hands its pixels to a
    worker (`render/worker.ts`), so the editor does not freeze. There `render/encode.ts`
    draws the effect (`render/draw.ts`, on plain pixel arrays, so it is unit tested

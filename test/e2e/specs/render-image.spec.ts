@@ -13,6 +13,7 @@ import {
 	type Admin,
 	type Editor,
 } from '@wordpress/e2e-test-utils-playwright';
+import type { Page } from '@playwright/test';
 
 /**
  * Internal dependencies
@@ -43,6 +44,35 @@ function isSave( url: string ) {
  */
 function isStatus( url: string ) {
 	return decodeURIComponent( url ).includes( '/wp-kaliedo/v1/images/status' );
+}
+
+/**
+ * Waits for the editor to say the images are ready. Until then it asks before the page
+ * is left, which would stop the test from going elsewhere.
+ *
+ * @param page The editor page.
+ */
+async function waitForImages( page: Page ) {
+	await expect(
+		page
+			.getByTestId( 'snackbar' )
+			.filter( { hasText: 'Kaliedo images are ready.' } )
+	).toBeVisible();
+}
+
+/**
+ * Tries to leave the page, as a browser would.
+ *
+ * @param page The editor page.
+ * @return Whether the browser would ask first.
+ */
+function asksBeforeLeaving( page: Page ) {
+	return page.evaluate(
+		() =>
+			! window.dispatchEvent(
+				new Event( 'beforeunload', { cancelable: true } )
+			)
+	);
 }
 
 /**
@@ -105,12 +135,39 @@ test.describe( 'Rendering images on save', () => {
 		const worker = page.waitForEvent( 'worker', ( started ) =>
 			started.url().includes( 'render-worker' )
 		);
+		// Hold the upload back, to look at the editor while the images are not saved.
+		/**
+		 * Lets the upload go on. Replaced by the function that does so, below.
+		 */
+		let release = () => {};
+		const held = new Promise< void >( ( resolve ) => {
+			release = resolve;
+		} );
+		await page.route(
+			( url ) => isSave( url.href ),
+			async ( route ) => {
+				await held;
+				await route.continue();
+			}
+		);
 		const saved = page.waitForResponse( ( response ) =>
 			isSave( response.url() )
 		);
 		const postId = await editor.publishPost();
 		await worker;
+
+		// The editor says what it is doing, and asks before the page is left.
+		await expect(
+			page
+				.getByTestId( 'snackbar' )
+				.filter( { hasText: 'Preparing Kaliedo images.' } )
+		).toBeVisible();
+		expect( await asksBeforeLeaving( page ) ).toBe( true );
+
+		release();
 		expect( ( await saved ).status() ).toBe( 200 );
+		await waitForImages( page );
+		expect( await asksBeforeLeaving( page ) ).toBe( false );
 		await expect( page.locator( 'body' ) ).toHaveAttribute(
 			'data-page-encodes',
 			'0'
@@ -181,6 +238,7 @@ test.describe( 'Rendering images on save', () => {
 		);
 		await editor.publishPost();
 		expect( ( await saved ).status() ).toBe( 200 );
+		await waitForImages( page );
 	} );
 
 	test( 'does not draw anything when Render image is off', async ( {

@@ -19,22 +19,8 @@ import { registerPlugin } from '@wordpress/plugins';
 import { getStatus, saveImages } from './api';
 import { renderImages } from './browser';
 import { findImageBlocks, type EditorBlock } from './find-blocks';
-import { renderMissingImages } from './render-missing';
-
-/**
- * Shows a warning in the editor, as a snackbar.
- *
- * @param registry Data registry of the editor.
- * @param message  What to say.
- */
-function showWarning(
-	registry: ReturnType< typeof useRegistry >,
-	message: string
-) {
-	registry
-		.dispatch( 'core/notices' )
-		.createNotice( 'warning', message, { type: 'snackbar' } );
-}
+import { showFinish, showStart, showWarning, type Notices } from './progress';
+import { queueMissingImages } from './render-missing';
 
 /**
  * Renders nothing. It waits for a save to finish, and then draws the images.
@@ -71,11 +57,15 @@ function RenderOnSave() {
 			}
 		 ).getBlocks();
 
-		renderMissingImages( findImageBlocks( blocks ), {
+		const notices = registry.dispatch( 'core/notices' ) as Notices;
+
+		queueMissingImages( findImageBlocks( blocks ), {
 			getStatus,
 			render: renderImages,
 			save: saveImages,
-			warn: showWarning.bind( null, registry ),
+			warn: showWarning.bind( null, notices ),
+			start: showStart.bind( null, notices ),
+			finish: showFinish.bind( null, notices ),
 		} );
 	}, [ isSaving, registry ] );
 

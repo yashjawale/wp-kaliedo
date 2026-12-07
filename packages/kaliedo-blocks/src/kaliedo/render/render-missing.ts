@@ -25,6 +25,10 @@ export type Dependencies = {
 		rendered: RenderedImages
 	) => Promise< void >;
 	warn: ( message: string ) => void;
+	/** Called before the first drawing, if there is anything to draw. */
+	start: () => void;
+	/** Called after the last drawing, with whether all of them were saved. */
+	finish: ( complete: boolean ) => void;
 };
 
 /**
@@ -43,6 +47,7 @@ export async function renderMissingImages(
 ) {
 	const done = new Set< string >();
 	let count = 0;
+	let drawing = 0;
 
 	for ( const attributes of blocks ) {
 		const key = JSON.stringify( attributes );
@@ -58,6 +63,10 @@ export async function renderMissingImages(
 			// Turned off, or drawn already.
 			if ( ! status.enabled || status.rendered ) {
 				continue;
+			}
+
+			if ( drawing++ === 0 ) {
+				deps.start();
 			}
 
 			await deps.save( attributes, await deps.render( attributes ) );
@@ -76,5 +85,29 @@ export async function renderMissingImages(
 		}
 	}
 
+	if ( drawing ) {
+		deps.finish( count === drawing );
+	}
+
 	return count;
+}
+
+/**
+ * The last run that was asked for.
+ */
+let queue: Promise< unknown > = Promise.resolve();
+
+/**
+ * Runs renderMissingImages() after the runs before it. A post can be saved again while
+ * images are still being drawn, and the next run should find them done.
+ *
+ * @param blocks Attributes of the blocks to check.
+ * @param deps   Server calls and drawing.
+ * @return How many blocks were drawn and saved.
+ */
+export function queueMissingImages( blocks: Attributes[], deps: Dependencies ) {
+	const run = queue.then( () => renderMissingImages( blocks, deps ) );
+	// A run that breaks must not stop the ones after it.
+	queue = run.catch( () => {} );
+	return run;
 }

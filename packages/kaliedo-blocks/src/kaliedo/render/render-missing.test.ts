@@ -12,7 +12,11 @@ import { describe, expect, it, vi } from 'vitest';
  */
 import type { Attributes } from '../types';
 import type { RenderedImages } from './encode';
-import { renderMissingImages, type Dependencies } from './render-missing';
+import {
+	queueMissingImages,
+	renderMissingImages,
+	type Dependencies,
+} from './render-missing';
 
 const block = {
 	backdrop: 'image',
@@ -43,6 +47,8 @@ function makeDeps( overrides: Partial< Dependencies > = {} ) {
 		render: vi.fn().mockResolvedValue( rendered ),
 		save: vi.fn().mockResolvedValue( undefined ),
 		warn: vi.fn(),
+		start: vi.fn(),
+		finish: vi.fn(),
 	};
 
 	// The mocks keep their type, so tests can read their calls.
@@ -121,5 +127,72 @@ describe( 'renderMissingImages', () => {
 		await renderMissingImages( [ block ], deps );
 
 		expect( deps.warn.mock.calls[ 0 ][ 0 ] ).toContain( 'Not allowed' );
+	} );
+
+	it( 'reports the start and the end once for all the blocks it draws', async () => {
+		const deps = makeDeps();
+
+		await renderMissingImages( [ block, { ...block, mediaId: 8 } ], deps );
+
+		expect( deps.start ).toHaveBeenCalledTimes( 1 );
+		expect( deps.finish ).toHaveBeenCalledTimes( 1 );
+		expect( deps.finish ).toHaveBeenCalledWith( true );
+		expect( deps.start.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+			deps.render.mock.invocationCallOrder[ 0 ]
+		);
+		expect( deps.finish.mock.invocationCallOrder[ 0 ] ).toBeGreaterThan(
+			deps.save.mock.invocationCallOrder[ 1 ]
+		);
+	} );
+
+	it( 'reports no progress when there is nothing to draw', async () => {
+		const deps = makeDeps( {
+			getStatus: vi
+				.fn()
+				.mockResolvedValue( { enabled: true, rendered: true } ),
+		} );
+
+		await renderMissingImages( [ block ], deps );
+
+		expect( deps.start ).not.toHaveBeenCalled();
+		expect( deps.finish ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reports an incomplete end when a block fails', async () => {
+		const deps = makeDeps( {
+			save: vi
+				.fn()
+				.mockRejectedValueOnce( new Error( 'Offline' ) )
+				.mockResolvedValue( undefined ),
+		} );
+
+		await renderMissingImages( [ block, { ...block, mediaId: 8 } ], deps );
+
+		expect( deps.finish ).toHaveBeenCalledWith( false );
+	} );
+} );
+
+describe( 'queueMissingImages', () => {
+	it( 'waits for the run before it, so the same images are not drawn twice', async () => {
+		// The server has the images once they are saved.
+		let saved = false;
+		const deps = makeDeps( {
+			getStatus: vi.fn( async () => ( {
+				enabled: true,
+				rendered: saved,
+				widths: [],
+			} ) ),
+			save: vi.fn( async () => {
+				saved = true;
+			} ),
+		} );
+
+		const counts = await Promise.all( [
+			queueMissingImages( [ block ], deps ),
+			queueMissingImages( [ block ], deps ),
+		] );
+
+		expect( counts ).toEqual( [ 1, 0 ] );
+		expect( deps.render ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
