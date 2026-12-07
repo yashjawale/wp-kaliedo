@@ -114,9 +114,13 @@ The images are drawn **in the browser**, so the server needs no image library:
 
 - The hash covers the image, the attributes that change the picture and
   `WP_KALIEDO_RENDER_VERSION`. **Bump that constant when a change to `render/` changes
-  the picture**, or sites keep serving old images. Posts then need saving again.
-- Posts saved before the setting was turned on, or saved without the editor, have no
-  images and keep using CSS until they are saved in the editor. Other old files are not deleted.
+  the picture**, or sites keep serving old images. The images then need rendering again.
+- Content saved before the setting was turned on, or saved without the post editor, has
+  no images and keeps using CSS. **Render existing images** on the settings page draws
+  them: `GET /wp-kaliedo/v1/images/missing` (administrators only) searches posts, pages,
+  templates, patterns and block widgets, ten posts at a time, and `render/existing.ts`
+  draws what it finds. Blocks that are only in theme files are not searched. Other old
+  files are not deleted.
 - While the image loads, the block shows tint 4, its base color. The image has no
   `loading` attribute: WordPress adds them, and leaves the first images eager.
 - It is an approximation of `style.scss`: glass lights, sharpening and glints are left

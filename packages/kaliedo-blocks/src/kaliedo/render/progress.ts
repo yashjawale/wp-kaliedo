@@ -41,12 +41,25 @@ function askBeforeLeaving( event: BeforeUnloadEvent ) {
 }
 
 /**
+ * Turns the question before leaving the page on or off.
+ *
+ * @param on Whether the browser should ask.
+ */
+export function setLeaveGuard( on: boolean ) {
+	if ( on ) {
+		window.addEventListener( 'beforeunload', askBeforeLeaving );
+	} else {
+		window.removeEventListener( 'beforeunload', askBeforeLeaving );
+	}
+}
+
+/**
  * Shows that drawing has started, and guards against leaving the page.
  *
  * @param notices Notice actions of the editor.
  */
 export function showStart( notices: Notices ) {
-	window.addEventListener( 'beforeunload', askBeforeLeaving );
+	setLeaveGuard( true );
 	notices.createNotice(
 		'info',
 		__(
@@ -65,7 +78,7 @@ export function showStart( notices: Notices ) {
  * @param complete Whether every image was saved. Failures have warnings of their own.
  */
 export function showFinish( notices: Notices, complete: boolean ) {
-	window.removeEventListener( 'beforeunload', askBeforeLeaving );
+	setLeaveGuard( false );
 	notices.removeNotice( NOTICE_ID );
 
 	if ( complete ) {

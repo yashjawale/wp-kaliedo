@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Identifies the drawing code in the block editor. Files drawn by an older version are
  * never reused, so bump this whenever a change to the drawing code changes the picture.
- * Posts then need to be saved again to get new images.
+ * New images then come from saving a post, or from the settings page.
  */
 const WP_KALIEDO_RENDER_VERSION = 1;
 

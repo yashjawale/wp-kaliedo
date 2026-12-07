@@ -3,3 +3,4 @@
  */
 import './kaliedo';
 import './kaliedo/render';
+import './kaliedo/render/existing-tool';

@@ -241,6 +241,43 @@ test.describe( 'Rendering images on save', () => {
 		await waitForImages( page );
 	} );
 
+	test( 'renders the images of existing posts from the settings page', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		// Published while the setting is off, so it has no images.
+		const media = await requestUtils.uploadMedia( IMAGE );
+		await insertImageBlock( admin, editor, media );
+		const postId = await editor.publishPost();
+		await saveRenderImage( page, admin, true );
+
+		const button = page.getByRole( 'button', {
+			name: 'Render existing images',
+		} );
+		await button.click();
+		await expect(
+			page
+				.locator( '.components-notice' )
+				.filter( { hasText: 'Rendered images for 1 block.' } )
+		).toBeVisible();
+		expect( await asksBeforeLeaving( page ) ).toBe( false );
+
+		// Nothing is left the second time.
+		await button.click();
+		await expect(
+			page
+				.locator( '.components-notice' )
+				.filter( { hasText: 'Rendered images for 0 blocks.' } )
+		).toBeVisible();
+
+		await page.goto( `/?p=${ postId }` );
+		await expect(
+			page.locator( '.wp-block-wp-kaliedo-kaliedo__image' )
+		).toHaveCount( 1 );
+	} );
+
 	test( 'does not draw anything when Render image is off', async ( {
 		page,
 		admin,

@@ -24,6 +24,27 @@ export type Status = {
 };
 
 /**
+ * A block in existing content that has no images.
+ */
+export type MissingBlock = {
+	/** Where the block is, such as the title of its post. */
+	title: string;
+	attributes: Attributes;
+};
+
+/**
+ * Lists blocks without images, from one page of posts.
+ *
+ * @param page Page number, from 1.
+ * @return The blocks, and how many pages there are.
+ */
+export function getMissing( page: number ) {
+	return apiFetch< { blocks: MissingBlock[]; pages: number } >( {
+		path: `/wp-kaliedo/v1/images/missing?page=${ page }`,
+	} );
+}
+
+/**
  * Asks whether the images of a block have to be drawn.
  *
  * @param attributes Block attributes.

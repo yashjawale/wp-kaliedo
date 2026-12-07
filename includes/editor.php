@@ -1,6 +1,7 @@
 <?php
 /**
- * What the block editor needs from PHP.
+ * What the scripts that draw images need from PHP, in the block editor and on the
+ * settings page.
  *
  * @package wp-kaliedo
  */
@@ -10,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tells the editor script where the worker that draws the images is. A worker is
+ * Tells the script where the worker that draws the images is. A worker is
  * started from its address, so it cannot be a dependency of the script.
  */
 function wp_kaliedo_set_render_worker_url() {

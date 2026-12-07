@@ -68,13 +68,151 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Both routes exist.
+	 * Lists the blocks without images, as the settings page does.
+	 *
+	 * @param int $page Page of posts.
+	 * @return WP_REST_Response The response.
+	 */
+	private function get_missing( $page = 1 ) {
+		$request = new WP_REST_Request( 'GET', '/wp-kaliedo/v1/images/missing' );
+		$request->set_param( 'page', $page );
+
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * Writes the markup of a block, with its attributes in the comment as WordPress saves them.
+	 *
+	 * @param array $attributes Block attributes.
+	 * @return string Block markup.
+	 */
+	private function block_markup( $attributes ) {
+		return get_comment_delimited_block_content( 'wp-kaliedo/kaliedo', $attributes, '<div></div>' );
+	}
+
+	/**
+	 * Blocks without images are found in drafts, synced patterns, nested blocks and widgets. Others are left out.
+	 */
+	public function test_missing_lists_the_blocks_without_images() {
+		$id    = $this->create_image_attachment();
+		$block = array(
+			'backdrop' => 'image',
+			'mediaId'  => $id,
+			'url'      => 'https://old.example.com/moved.jpg',
+		);
+		$done  = $block + array( 'pattern' => 'vertical' );
+		$this->fake_drawn_files( $this->get_attrs( $done ) );
+
+		self::factory()->post->create(
+			array(
+				'post_title'   => 'Draft',
+				'post_status'  => 'draft',
+				'post_content' => '<!-- wp:group --><div>' . $this->block_markup( $block ) . '</div><!-- /wp:group -->',
+			)
+		);
+		self::factory()->post->create(
+			array(
+				'post_title'   => 'Pattern',
+				'post_type'    => 'wp_block',
+				'post_content' => $this->block_markup( $block ),
+			)
+		);
+		// None of these has anything to draw.
+		self::factory()->post->create( array( 'post_content' => $this->block_markup( $done ) ) );
+		self::factory()->post->create( array( 'post_content' => $this->block_markup( array( 'backdrop' => 'dots' ) ) ) );
+		self::factory()->post->create(
+			array(
+				'post_status'  => 'trash',
+				'post_content' => $this->block_markup( $block ),
+			)
+		);
+		update_option(
+			'widget_block',
+			array(
+				2              => array( 'content' => $this->block_markup( $block ) ),
+				'_multiwidget' => 1,
+			)
+		);
+
+		$data = $this->get_missing()->get_data();
+
+		$this->assertSame( array( 'Draft', 'Pattern', 'Widget' ), wp_list_pluck( $data['blocks'], 'title' ) );
+		$this->assertSame( 1, $data['pages'] );
+		// The image's current address, not the one saved in the block.
+		$this->assertSame( wp_get_attachment_url( $id ), $data['blocks'][0]['attributes']['url'] );
+		$this->assertSame( 'radial', $data['blocks'][0]['attributes']['pattern'] );
+
+		delete_option( 'widget_block' );
+	}
+
+	/**
+	 * What the list returns can be sent back to save the images, after which it is not listed.
+	 */
+	public function test_a_listed_block_is_gone_once_its_images_are_saved() {
+		self::factory()->post->create(
+			array(
+				'post_content' => $this->block_markup(
+					array(
+						'backdrop' => 'image',
+						'mediaId'  => $this->create_image_attachment(),
+					)
+				),
+			)
+		);
+		$attributes = $this->get_missing()->get_data()['blocks'][0]['attributes'];
+
+		$response = $this->post(
+			'/images',
+			array(
+				'attributes' => $attributes,
+				'format'     => 'webp',
+				'images'     => $this->make_encoded_images( $attributes ),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array(), $this->get_missing()->get_data()['blocks'] );
+	}
+
+	/**
+	 * Posts are searched a few at a time.
+	 */
+	public function test_missing_searches_posts_in_pages() {
+		$markup = $this->block_markup(
+			array(
+				'backdrop' => 'image',
+				'mediaId'  => $this->create_image_attachment(),
+			)
+		);
+		self::factory()->post->create_many( WP_KALIEDO_POSTS_PER_PAGE + 1, array( 'post_content' => $markup ) );
+
+		$first = $this->get_missing()->get_data();
+
+		$this->assertSame( 2, $first['pages'] );
+		$this->assertCount( WP_KALIEDO_POSTS_PER_PAGE, $first['blocks'] );
+		$this->assertCount( 1, $this->get_missing( 2 )->get_data()['blocks'] );
+	}
+
+	/**
+	 * The list covers everyone's posts, so only administrators get it.
+	 */
+	public function test_only_administrators_can_list_missing_images() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( 403, $this->get_missing()->get_status() );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( 401, $this->get_missing()->get_status() );
+	}
+
+	/**
+	 * The routes exist.
 	 */
 	public function test_routes_are_registered() {
 		$routes = rest_get_server()->get_routes();
 
 		$this->assertArrayHasKey( '/wp-kaliedo/v1/images', $routes );
 		$this->assertArrayHasKey( '/wp-kaliedo/v1/images/status', $routes );
+		$this->assertArrayHasKey( '/wp-kaliedo/v1/images/missing', $routes );
 	}
 
 	/**
