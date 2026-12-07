@@ -233,7 +233,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 				'/images',
 				array(
 					'attributes' => $attributes,
-					'format'     => 'webp',
 					'images'     => $images,
 				)
 			),
@@ -255,43 +254,25 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 			'/images',
 			array(
 				'attributes' => $attributes,
-				'format'     => 'webp',
 				'images'     => $this->make_encoded_images( $attributes ),
 			)
 		);
 
 		$this->assertSame( 200, $response->get_status() );
 		// The pretend files are empty, and stay so.
-		$this->assertSame( 0, filesize( wp_kaliedo_get_target( $attributes, 'webp' )['paths'][1440] ) );
-	}
-
-	/**
-	 * Provides the format the browser draws.
-	 *
-	 * @return array[] Format.
-	 */
-	public function provide_formats() {
-		return array(
-			'webp' => array( 'webp' ),
-			'jpeg' => array( 'jpg' ),
-		);
+		$this->assertSame( 0, filesize( wp_kaliedo_get_target( $attributes )['paths'][1440] ) );
 	}
 
 	/**
 	 * The images are stored, and the front end finds them with the attributes of the saved block.
-	 *
-	 * @dataProvider provide_formats
-	 *
-	 * @param string $format Format of the images.
 	 */
-	public function test_saving_stores_the_images( $format ) {
+	public function test_saving_stores_the_images() {
 		$attributes = $this->get_editor_attributes( array( 'pattern' => 'vertical' ) );
 		$response   = $this->post(
 			'/images',
 			array(
 				'attributes' => $attributes,
-				'format'     => $format,
-				'images'     => $this->make_encoded_images( $attributes, $format ),
+				'images'     => $this->make_encoded_images( $attributes ),
 			)
 		);
 
@@ -311,7 +292,7 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 		$images = wp_kaliedo_get_images( $saved );
 
 		$this->assertNotNull( $images );
-		$this->assertStringEndsWith( "-480.$format", $images[480] );
+		$this->assertStringEndsWith( '-480.webp', $images[480] );
 		$this->assertSame( 810, $images['height'] );
 	}
 
@@ -326,7 +307,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 			'/images',
 			array(
 				'attributes' => $attributes,
-				'format'     => 'webp',
 				'images'     => $this->make_encoded_images( $attributes ),
 			)
 		);
@@ -402,7 +382,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 			'/images',
 			array(
 				'attributes' => $attributes,
-				'format'     => 'webp',
 				'images'     => $change( $this->make_encoded_images( $attributes ) ),
 			)
 		);

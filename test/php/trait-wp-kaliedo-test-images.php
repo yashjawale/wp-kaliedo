@@ -51,14 +51,13 @@ trait WP_Kaliedo_Test_Images {
 	/**
 	 * Makes images like the ones the editor draws, as base64 text by width.
 	 *
-	 * @param array  $attrs  Block attributes, with defaults filled in.
-	 * @param string $format "webp" or "jpg".
+	 * @param array $attrs Block attributes, with defaults filled in.
 	 * @return string[] Base64 image data by width.
 	 */
-	protected function make_encoded_images( $attrs, $format = 'webp' ) {
+	protected function make_encoded_images( $attrs ) {
 		$this->require_gd();
 
-		if ( 'webp' === $format && ! function_exists( 'imagewebp' ) ) {
+		if ( ! function_exists( 'imagewebp' ) ) {
 			$this->markTestSkipped( 'GD cannot write WebP.' );
 		}
 
@@ -69,7 +68,7 @@ trait WP_Kaliedo_Test_Images {
 			imagefill( $image, 0, 0, imagecolorallocate( $image, 20, 120, 200 ) );
 
 			ob_start();
-			'webp' === $format ? imagewebp( $image ) : imagejpeg( $image );
+			imagewebp( $image );
 			$images[ $width ] = base64_encode( ob_get_clean() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Builds the data the editor sends.
 		}
 
@@ -79,11 +78,10 @@ trait WP_Kaliedo_Test_Images {
 	/**
 	 * Pretends the files of a block have been stored.
 	 *
-	 * @param array  $attrs     Block attributes, with defaults filled in.
-	 * @param string $extension "webp" or "jpg".
+	 * @param array $attrs Block attributes, with defaults filled in.
 	 */
-	protected function fake_drawn_files( $attrs, $extension = 'webp' ) {
-		$target = wp_kaliedo_get_target( $attrs, $extension );
+	protected function fake_drawn_files( $attrs ) {
+		$target = wp_kaliedo_get_target( $attrs );
 
 		wp_mkdir_p( dirname( $target['paths'][480] ) );
 		foreach ( $target['paths'] as $path ) {

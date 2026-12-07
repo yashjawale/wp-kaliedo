@@ -12,7 +12,7 @@ import { __, sprintf } from '@wordpress/i18n';
  */
 import type { Attributes } from '../types';
 import type { Status } from './api';
-import type { RenderedImages } from './encode';
+import type { RenderedImages } from './capture';
 
 /**
  * What this needs from the rest of the plugin, so it can be tested on its own.

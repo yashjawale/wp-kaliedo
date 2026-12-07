@@ -13,7 +13,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { getMissing, getStatus, saveImages } from './api';
-import { renderImages } from './browser';
+import { renderImages } from './capture';
 import { renderExistingImages, type Progress } from './existing';
 import { setLeaveGuard } from './progress';
 

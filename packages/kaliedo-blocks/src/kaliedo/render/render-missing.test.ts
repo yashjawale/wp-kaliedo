@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import type { RenderedImages } from './encode';
+import type { RenderedImages } from './capture';
 import {
 	queueMissingImages,
 	renderMissingImages,
@@ -31,7 +31,7 @@ const block = {
 	diamondSize: 96,
 } as Attributes;
 
-const rendered: RenderedImages = { format: 'webp', images: { 480: 'a' } };
+const rendered: RenderedImages = { 480: 'a' };
 
 /**
  * Makes the server calls and drawing, as mocks.

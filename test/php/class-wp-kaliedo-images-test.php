@@ -49,12 +49,12 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The editor draws these widths: draw.ts has the same list.
+	 * The editor draws these widths: capture.tsx has the same list.
 	 */
 	public function test_image_widths_match_the_editor() {
-		$draw_ts = file_get_contents( dirname( __DIR__, 2 ) . '/packages/kaliedo-blocks/src/kaliedo/render/draw.ts' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file.
+		$capture = file_get_contents( dirname( __DIR__, 2 ) . '/packages/kaliedo-blocks/src/kaliedo/render/capture.tsx' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file.
 
-		$this->assertSame( 1, preg_match( '/IMAGE_WIDTHS = \[\s*([\d,\s]+)\]/', $draw_ts, $matches ) );
+		$this->assertSame( 1, preg_match( '/IMAGE_WIDTHS = \[\s*([\d,\s]+)\]/', $capture, $matches ) );
 		$this->assertSame( wp_kaliedo_image_widths(), array_map( 'intval', array_filter( array_map( 'trim', explode( ',', $matches[1] ) ) ) ) );
 	}
 
@@ -95,7 +95,7 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 		$attributes = array_keys( $block_json['attributes'] );
 
 		// The picture does not depend on these: the image comes from mediaId, and the rest is not drawn.
-		$not_drawn = array( 'url', 'alt', 'glassStrength' );
+		$not_drawn = array( 'url', 'alt' );
 		$drawn     = wp_kaliedo_picture_attr_names();
 
 		$this->assertSame( array(), array_values( array_diff( $attributes, $drawn, $not_drawn ) ), 'These attributes are in neither list.' );
@@ -107,16 +107,15 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	 */
 	public function test_target_changes_with_the_picture() {
 		$id     = $this->create_image_attachment();
-		$radial = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ), 'webp' );
-		$same   = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ), 'webp' );
+		$radial = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ) );
+		$same   = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ) );
 		$tinted = wp_kaliedo_get_target(
 			$this->get_attrs(
 				array(
 					'mediaId' => $id,
 					'tint1'   => '#abcdef',
 				)
-			),
-			'webp'
+			)
 		);
 		$alt    = wp_kaliedo_get_target(
 			$this->get_attrs(
@@ -124,18 +123,14 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 					'mediaId' => $id,
 					'alt'     => 'Another description',
 				)
-			),
-			'webp'
+			)
 		);
-		$jpg    = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ), 'jpg' );
 
 		$this->assertSame( $radial['hash'], $same['hash'] );
 		$this->assertNotSame( $radial['hash'], $tinted['hash'] );
 		$this->assertSame( $radial['hash'], $alt['hash'], 'The alternative text does not change the picture.' );
-		$this->assertSame( $radial['hash'], $jpg['hash'], 'The file type is not part of the hash.' );
 		$this->assertSame( wp_kaliedo_image_widths(), array_keys( $radial['paths'] ) );
 		$this->assertStringContainsString( "/wp-kaliedo/$id/" . $radial['hash'] . '-480.webp', $radial['urls'][480] );
-		$this->assertStringEndsWith( '-480.jpg', $jpg['paths'][480] );
 	}
 
 	/**
@@ -144,9 +139,9 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	public function test_images_need_a_media_library_image() {
 		$missing = $this->get_attrs( array( 'mediaId' => 999999 ) );
 
-		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs(), 'webp' ) );
+		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs() ) );
 		$this->assertNull( wp_kaliedo_get_images( $missing ) );
-		$this->assertFalse( wp_kaliedo_save_images( $missing, 'webp', array() ) );
+		$this->assertFalse( wp_kaliedo_save_images( $missing, array() ) );
 	}
 
 	/**
@@ -156,7 +151,7 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 		$hashes = array();
 
 		foreach ( array( 'aurora', 'ripples', 'rings', 'dots', 'checks' ) as $backdrop ) {
-			$target = wp_kaliedo_get_target( $this->get_attrs( array( 'backdrop' => $backdrop ) ), 'webp' );
+			$target = wp_kaliedo_get_target( $this->get_attrs( array( 'backdrop' => $backdrop ) ) );
 
 			$this->assertStringContainsString( '/wp-kaliedo/patterns/', $target['urls'][480] );
 			$hashes[] = $target['hash'];
@@ -168,7 +163,7 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 				'tint1'    => '#ffffff',
 			)
 		);
-		$hashes[] = wp_kaliedo_get_target( $tinted, 'webp' )['hash'];
+		$hashes[] = wp_kaliedo_get_target( $tinted )['hash'];
 
 		$this->assertSame( $hashes, array_values( array_unique( $hashes ) ) );
 	}
@@ -184,31 +179,27 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 				'mediaId'  => $this->create_image_attachment(),
 			)
 		);
-		$expected = wp_kaliedo_get_target( $plain, 'webp' );
+		$expected = wp_kaliedo_get_target( $plain );
 
-		$this->assertSame( $expected, wp_kaliedo_get_target( $left, 'webp' ) );
+		$this->assertSame( $expected, wp_kaliedo_get_target( $left ) );
 	}
 
 	/**
-	 * Images are found as WebP, or as JPEG if the browser made those. A set with a file missing is not used.
+	 * Images are used once every size is there.
 	 */
-	public function test_get_images_finds_a_complete_set_of_either_type() {
+	public function test_get_images_needs_a_complete_set() {
 		$attrs = $this->get_attrs( array( 'mediaId' => $this->create_image_attachment() ) );
 
 		$this->assertNull( wp_kaliedo_get_images( $attrs ) );
 
-		$this->fake_drawn_files( $attrs, 'jpg' );
+		$this->fake_drawn_files( $attrs );
 		$images = wp_kaliedo_get_images( $attrs );
 
-		$this->assertStringEndsWith( '-1440.jpg', $images[1440] );
+		$this->assertStringEndsWith( '-1440.webp', $images[1440] );
 		$this->assertSame( 1440, $images['height'] );
 
-		$this->fake_drawn_files( $attrs, 'webp' );
-		$this->assertStringEndsWith( '-1440.webp', wp_kaliedo_get_images( $attrs )[1440] );
-
-		$target = wp_kaliedo_get_target( $attrs, 'webp' );
-		wp_delete_file( $target['paths'][960] );
-		$this->assertStringEndsWith( '-1440.jpg', wp_kaliedo_get_images( $attrs )[1440], 'The incomplete WebP set is skipped.' );
+		wp_delete_file( wp_kaliedo_get_target( $attrs )['paths'][960] );
+		$this->assertNull( wp_kaliedo_get_images( $attrs ), 'An incomplete set is not used.' );
 	}
 
 	/**
@@ -222,9 +213,9 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 			1440 => 'large',
 		);
 
-		$this->assertTrue( wp_kaliedo_save_images( $attrs, 'webp', $images ) );
+		$this->assertTrue( wp_kaliedo_save_images( $attrs, $images ) );
 
-		$target = wp_kaliedo_get_target( $attrs, 'webp' );
+		$target = wp_kaliedo_get_target( $attrs );
 		foreach ( $images as $width => $data ) {
 			$this->assertSame( $data, file_get_contents( $target['paths'][ $width ] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file.
 		}

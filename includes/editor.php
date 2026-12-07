@@ -1,6 +1,6 @@
 <?php
 /**
- * What the scripts that draw images need from PHP, in the block editor and on the
+ * What the scripts that make the images need from PHP, in the block editor and on the
  * settings page.
  *
  * @package wp-kaliedo
@@ -11,18 +11,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tells the script where the worker that draws the images is. A worker is
- * started from its address, so it cannot be a dependency of the script.
+ * Tells the script where the block's stylesheet is. The images are made from it, and
+ * neither page has it in a place the script can read.
  */
-function wp_kaliedo_set_render_worker_url() {
-	$path  = 'build/modules/kaliedo-blocks/render-worker.min';
-	$asset = require dirname( __DIR__ ) . "/{$path}.asset.php";
-	$url   = add_query_arg( 'ver', $asset['version'], plugins_url( "{$path}.js", __DIR__ ) );
+function wp_kaliedo_set_style_url() {
+	$style = wp_styles()->query( 'wp-kaliedo-kaliedo-blocks' );
 
 	wp_add_inline_script(
 		'wp-kaliedo-kaliedo-blocks',
-		'window.wpKaliedoRenderWorkerUrl = ' . wp_json_encode( $url ) . ';',
+		'window.wpKaliedoStyleUrl = ' . wp_json_encode( add_query_arg( 'ver', $style->ver, $style->src ) ) . ';',
 		'before'
 	);
 }
-add_action( 'enqueue_block_editor_assets', 'wp_kaliedo_set_render_worker_url' );
+add_action( 'enqueue_block_editor_assets', 'wp_kaliedo_set_style_url' );

@@ -43,7 +43,7 @@ function makeDeps( overrides: Partial< ExistingDependencies > = {} ) {
 		getStatus: vi
 			.fn()
 			.mockResolvedValue( { enabled: true, rendered: false } ),
-		render: vi.fn().mockResolvedValue( { format: 'webp', images: {} } ),
+		render: vi.fn().mockResolvedValue( {} ),
 		save: vi.fn().mockResolvedValue( undefined ),
 	};
 
@@ -74,7 +74,7 @@ describe( 'renderExistingImages', () => {
 			render: vi
 				.fn()
 				.mockRejectedValueOnce( new Error( 'Tainted canvas' ) )
-				.mockResolvedValue( { format: 'webp', images: {} } ),
+				.mockResolvedValue( {} ),
 		} );
 
 		const { rendered, failures } = await renderExistingImages(

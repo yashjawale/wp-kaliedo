@@ -17,7 +17,7 @@ import { registerPlugin } from '@wordpress/plugins';
  * Internal dependencies
  */
 import { getStatus, saveImages } from './api';
-import { renderImages } from './browser';
+import { renderImages } from './capture';
 import { findDrawableBlocks, type EditorBlock } from './find-blocks';
 import { showFinish, showStart, showWarning, type Notices } from './progress';
 import { queueMissingImages } from './render-missing';

@@ -1,6 +1,6 @@
 /**
- * @file End-to-end tests for drawing the images when a post is saved. The drawing runs
- * in the browser, so this needs a real one.
+ * @file End-to-end tests for making the images when a post is saved. They are drawn by
+ * the browser, so this needs a real one.
  */
 
 /**
@@ -122,25 +122,6 @@ test.describe( 'Rendering images on save', () => {
 		const media = await requestUtils.uploadMedia( IMAGE );
 		await insertImageBlock( admin, editor, media );
 
-		// Count the files encoded on the page, which should be none: that is the worker's job.
-		await page.evaluate( () => {
-			const { toBlob } = HTMLCanvasElement.prototype;
-			document.body.dataset.pageEncodes = '0';
-			/**
-			 * Counts the call, then encodes as usual.
-			 *
-			 * @param {Parameters<HTMLCanvasElement['toBlob']>} args Arguments of toBlob.
-			 */
-			HTMLCanvasElement.prototype.toBlob = function ( ...args ) {
-				document.body.dataset.pageEncodes = String(
-					Number( document.body.dataset.pageEncodes ) + 1
-				);
-				toBlob.apply( this, args );
-			};
-		} );
-		const worker = page.waitForEvent( 'worker', ( started ) =>
-			started.url().includes( 'render-worker' )
-		);
 		// Hold the upload back, to look at the editor while the images are not saved.
 		/**
 		 * Lets the upload go on. Replaced by the function that does so, below.
@@ -160,7 +141,6 @@ test.describe( 'Rendering images on save', () => {
 			isSave( response.url() )
 		);
 		const postId = await editor.publishPost();
-		await worker;
 
 		// The editor says what it is doing, and asks before the page is left.
 		await expect(
@@ -174,10 +154,6 @@ test.describe( 'Rendering images on save', () => {
 		expect( ( await saved ).status() ).toBe( 200 );
 		await waitForImages( page );
 		expect( await asksBeforeLeaving( page ) ).toBe( false );
-		await expect( page.locator( 'body' ) ).toHaveAttribute(
-			'data-page-encodes',
-			'0'
-		);
 
 		// An upright phone screen, where the image is shown wider than the screen.
 		await page.setViewportSize( { width: 390, height: 844 } );
@@ -190,7 +166,7 @@ test.describe( 'Rendering images on save', () => {
 		).toHaveCount( 0 );
 		await expect( image ).toHaveAttribute(
 			'srcset',
-			/-480\.(webp|jpg) 480w, .+-960\.(webp|jpg) 960w, .+-1440\.(webp|jpg) 1440w/
+			/-480\.webp 480w, .+-960\.webp 960w, .+-1440\.webp 1440w/
 		);
 
 		// The browser can load it, and it is a picture, not a flat color.
@@ -199,7 +175,7 @@ test.describe( 'Rendering images on save', () => {
 			await image.evaluate(
 				( element: HTMLImageElement ) => element.currentSrc
 			)
-		).toMatch( /-1440\.(webp|jpg)$/ );
+		).toMatch( /-1440\.webp$/ );
 		const colors = await image.evaluate( ( element: HTMLImageElement ) => {
 			const canvas = document.createElement( 'canvas' );
 			canvas.width = element.naturalWidth;
@@ -216,27 +192,6 @@ test.describe( 'Rendering images on save', () => {
 			return found.size;
 		} );
 		expect( colors ).toBeGreaterThan( 50 );
-	} );
-
-	test( 'draws on the page when the worker cannot be used', async ( {
-		page,
-		admin,
-		editor,
-		requestUtils,
-	} ) => {
-		await saveRenderImage( page, admin, true );
-		const media = await requestUtils.uploadMedia( IMAGE );
-		await insertImageBlock( admin, editor, media );
-		await page.evaluate( () => {
-			window.wpKaliedoRenderWorkerUrl = '/no-such-worker.js';
-		} );
-
-		const saved = page.waitForResponse( ( response ) =>
-			isSave( response.url() )
-		);
-		await editor.publishPost();
-		expect( ( await saved ).status() ).toBe( 200 );
-		await waitForImages( page );
 	} );
 
 	test( 'renders the images of existing posts from the settings page', async ( {

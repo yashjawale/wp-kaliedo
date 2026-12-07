@@ -93,8 +93,8 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 		// WordPress adds these, and leaves the first images of a page eager.
 		$this->assertNull( $tags->get_attribute( 'loading' ) );
 		$this->assertNull( $tags->get_attribute( 'decoding' ) );
-		$this->assertMatchesRegularExpression( '#/wp-kaliedo/\d+/\w+-1440\.(webp|jpg)$#', $tags->get_attribute( 'src' ) );
-		$this->assertMatchesRegularExpression( '#-480\.(webp|jpg) 480w, .+-960\.(webp|jpg) 960w, .+-1440\.(webp|jpg) 1440w$#', $tags->get_attribute( 'srcset' ) );
+		$this->assertMatchesRegularExpression( '#/wp-kaliedo/\d+/\w+-1440\.webp$#', $tags->get_attribute( 'src' ) );
+		$this->assertMatchesRegularExpression( '#-480\.webp 480w, .+-960\.webp 960w, .+-1440\.webp 1440w$#', $tags->get_attribute( 'srcset' ) );
 	}
 
 	/**

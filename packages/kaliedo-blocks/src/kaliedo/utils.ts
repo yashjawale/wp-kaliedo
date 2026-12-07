@@ -11,7 +11,6 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { PATTERN_SOURCES, type Source } from './backdrops';
-import { TINT_DEFAULTS } from './tints';
 import type { Attributes, Pattern } from './types';
 
 /**
@@ -35,22 +34,22 @@ export const TINTS = [
 	{
 		attribute: 'tint1',
 		label: __( 'Tint 1', 'wp-kaliedo' ),
-		fallback: TINT_DEFAULTS.tint1,
+		fallback: '#e52218',
 	},
 	{
 		attribute: 'tint2',
 		label: __( 'Tint 2', 'wp-kaliedo' ),
-		fallback: TINT_DEFAULTS.tint2,
+		fallback: '#ff6a00',
 	},
 	{
 		attribute: 'tint3',
 		label: __( 'Tint 3', 'wp-kaliedo' ),
-		fallback: TINT_DEFAULTS.tint3,
+		fallback: '#ffd42a',
 	},
 	{
 		attribute: 'tint4',
 		label: __( 'Tint 4 and base', 'wp-kaliedo' ),
-		fallback: TINT_DEFAULTS.tint4,
+		fallback: '#100604',
 	},
 ] as const;
 

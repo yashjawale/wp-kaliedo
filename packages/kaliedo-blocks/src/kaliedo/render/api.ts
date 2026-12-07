@@ -11,7 +11,7 @@ import apiFetch from '@wordpress/api-fetch';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import type { RenderedImages } from './encode';
+import type { RenderedImages } from './capture';
 
 /**
  * What the server says about the images of a block.
@@ -71,6 +71,6 @@ export async function saveImages(
 	await apiFetch( {
 		path: '/wp-kaliedo/v1/images',
 		method: 'POST',
-		data: { attributes, ...rendered },
+		data: { attributes, images: rendered },
 	} );
 }

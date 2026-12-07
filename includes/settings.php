@@ -49,7 +49,7 @@ function wp_kaliedo_render_image_field() {
 		<?php esc_html_e( 'The site shows a ready-made image instead of building the effect with CSS. This is lighter for low-end devices.', 'wp-kaliedo' ); ?>
 	</p>
 	<p class="description">
-		<?php esc_html_e( 'Images are made when you save a post. For posts saved earlier, turn this on, save, and then use "Render existing images" below.', 'wp-kaliedo' ); ?>
+		<?php esc_html_e( 'Images are made when you save a post, in any browser except Safari. For posts saved earlier, turn this on, save, and then use "Render existing images" below.', 'wp-kaliedo' ); ?>
 	</p>
 	<p class="description">
 		<?php esc_html_e( 'CSS is still used for blocks that have no image yet, or that use a picture from outside the media library.', 'wp-kaliedo' ); ?>
@@ -83,7 +83,7 @@ function wp_kaliedo_enqueue_settings_assets( $hook_suffix ) {
 
 	wp_enqueue_script( 'wp-kaliedo-kaliedo-blocks' );
 	wp_enqueue_style( 'wp-components' );
-	wp_kaliedo_set_render_worker_url();
+	wp_kaliedo_set_style_url();
 }
 add_action( 'admin_enqueue_scripts', 'wp_kaliedo_enqueue_settings_assets' );
 

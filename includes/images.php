@@ -2,7 +2,7 @@
 /**
  * Where the rendered Kaliedo images are stored, and how they are found.
  *
- * The images are drawn in the browser: the block editor draws them when a post is
+ * The images are made in the browser: the block editor makes them when a post is
  * saved (packages/kaliedo-blocks/src/kaliedo/render) and sends them to the REST API
  * (rest.php). The server only stores and serves them, so it needs no image library.
  *
@@ -14,14 +14,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Identifies the drawing code in the block editor. Files drawn by an older version are
- * never reused, so bump this whenever a change to the drawing code changes the picture.
- * New images then come from saving a post, or from the settings page.
+ * Identifies the look of the images. Files made by an older version are never reused, so
+ * bump this whenever a change to the block's styles or markup, or to render/capture.tsx,
+ * changes the picture. New images then come from saving a post, or from the settings page.
  */
-const WP_KALIEDO_RENDER_VERSION = 1;
+const WP_KALIEDO_RENDER_VERSION = 2;
 
 /**
- * Widths of the files in the srcset. Keep in step with IMAGE_WIDTHS in render/draw.ts.
+ * Widths of the files in the srcset. Keep in step with IMAGE_WIDTHS in render/capture.tsx.
  *
  * @return int[] Widths in pixels, ascending.
  */
@@ -31,7 +31,7 @@ function wp_kaliedo_image_widths() {
 
 /**
  * Gets the height of a drawn image. Radial images are square, the others 16:9.
- * Keep in step with getImageHeight() in render/draw.ts.
+ * Keep in step with getImageHeight() in render/capture.tsx.
  *
  * @param array $attrs Block attributes.
  * @param int   $width Width in pixels.
@@ -48,7 +48,7 @@ function wp_kaliedo_image_height( $attrs, $width ) {
  * @return string[] Attribute names.
  */
 function wp_kaliedo_picture_attr_names() {
-	return array( 'backdrop', 'mediaId', 'pattern', 'mirrored', 'ripple', 'focalPoint', 'diamondSize', 'tint1', 'tint2', 'tint3', 'tint4' );
+	return array( 'backdrop', 'mediaId', 'pattern', 'mirrored', 'ripple', 'focalPoint', 'glassStrength', 'diamondSize', 'tint1', 'tint2', 'tint3', 'tint4' );
 }
 
 /**
@@ -109,11 +109,10 @@ function wp_kaliedo_get_directory( $name ) {
  *
  * Everything that changes the picture is in the hash, so old files are never reused.
  *
- * @param array  $attrs     Block attributes, with defaults filled in.
- * @param string $extension File type: "webp", or "jpg" for browsers that cannot make WebP.
+ * @param array $attrs Block attributes, with defaults filled in.
  * @return array|null The hash, and the paths and URLs by width. Null if the block uses an image that is not in the media library.
  */
-function wp_kaliedo_get_target( $attrs, $extension ) {
+function wp_kaliedo_get_target( $attrs ) {
 	$picture = wp_kaliedo_picture_attrs( $attrs );
 
 	if ( 'image' === $attrs['backdrop'] ) {
@@ -143,8 +142,8 @@ function wp_kaliedo_get_target( $attrs, $extension ) {
 	);
 
 	foreach ( wp_kaliedo_image_widths() as $width ) {
-		$target['paths'][ $width ] = "$dir/$hash-$width.$extension";
-		$target['urls'][ $width ]  = "$url/$hash-$width.$extension";
+		$target['paths'][ $width ] = "$dir/$hash-$width.webp";
+		$target['urls'][ $width ]  = "$url/$hash-$width.webp";
 	}
 
 	return $target;
@@ -157,16 +156,14 @@ function wp_kaliedo_get_target( $attrs, $extension ) {
  * @return array|null Widths mapped to URLs, plus "height". Null if there are no files, and the CSS stays.
  */
 function wp_kaliedo_get_images( $attrs ) {
-	foreach ( array( 'webp', 'jpg' ) as $extension ) {
-		$target = wp_kaliedo_get_target( $attrs, $extension );
+	$target = wp_kaliedo_get_target( $attrs );
 
-		if ( $target && count( array_filter( $target['paths'], 'file_exists' ) ) === count( $target['paths'] ) ) {
-			// The + keeps the widths as keys, which array_merge() would renumber.
-			return $target['urls'] + array( 'height' => wp_kaliedo_image_height( $attrs, max( wp_kaliedo_image_widths() ) ) );
-		}
+	if ( ! $target || count( array_filter( $target['paths'], 'file_exists' ) ) !== count( $target['paths'] ) ) {
+		return null;
 	}
 
-	return null;
+	// The + keeps the widths as keys, which array_merge() would renumber.
+	return $target['urls'] + array( 'height' => wp_kaliedo_image_height( $attrs, max( wp_kaliedo_image_widths() ) ) );
 }
 
 /**
@@ -175,13 +172,12 @@ function wp_kaliedo_get_images( $attrs ) {
  * Every file is written under a temporary name and then renamed, so a visitor never
  * gets half a file. The largest image goes last, so the set is complete when it exists.
  *
- * @param array  $attrs     Block attributes, with defaults filled in.
- * @param string $extension File type of the images.
- * @param array  $images    Image data by width.
+ * @param array $attrs  Block attributes, with defaults filled in.
+ * @param array $images WebP image data by width.
  * @return bool Whether all files were written. False too if the block has no image to draw.
  */
-function wp_kaliedo_save_images( $attrs, $extension, $images ) {
-	$target = wp_kaliedo_get_target( $attrs, $extension );
+function wp_kaliedo_save_images( $attrs, $images ) {
+	$target = wp_kaliedo_get_target( $attrs );
 
 	if ( ! $target || ! wp_mkdir_p( dirname( reset( $target['paths'] ) ) ) ) {
 		return false;

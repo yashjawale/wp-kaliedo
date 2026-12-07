@@ -1,7 +1,7 @@
 <?php
 /**
  * REST API that the browser uses to find the blocks that need images and to save the
- * images it draws.
+ * images it makes.
  *
  * @package wp-kaliedo
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Largest image the API accepts, in bytes. The images are WebP or JPEG of 1440 px at most.
+ * Largest image the API accepts, in bytes. The images are WebP of 1440 px at most.
  */
 const WP_KALIEDO_MAX_IMAGE_BYTES = 2097152;
 
@@ -66,11 +66,6 @@ function wp_kaliedo_register_routes() {
 			'permission_callback' => 'wp_kaliedo_rest_can_save_images',
 			'args'                => array(
 				'attributes' => $attributes,
-				'format'     => array(
-					'type'     => 'string',
-					'enum'     => array( 'webp', 'jpg' ),
-					'required' => true,
-				),
 				'images'     => array(
 					'type'     => 'object',
 					'required' => true,
@@ -158,7 +153,7 @@ function wp_kaliedo_find_blocks_without_images( $blocks, $title ) {
 		if ( 'wp-kaliedo/kaliedo' === $block['blockName'] ) {
 			$attrs = wp_kaliedo_get_block_attrs( $block );
 
-			if ( $attrs && wp_kaliedo_get_target( $attrs, 'webp' ) && ! wp_kaliedo_get_images( $attrs ) ) {
+			if ( $attrs && wp_kaliedo_get_target( $attrs ) && ! wp_kaliedo_get_images( $attrs ) ) {
 				// The saved address can be out of date, such as after the site has moved.
 				if ( 'image' === $attrs['backdrop'] ) {
 					$attrs['url'] = wp_get_attachment_url( $attrs['mediaId'] );
@@ -186,7 +181,7 @@ function wp_kaliedo_find_blocks_without_images( $blocks, $title ) {
 function wp_kaliedo_rest_get_status( $request ) {
 	$attrs = wp_kaliedo_get_block_attrs( array( 'attrs' => $request['attributes'] ) );
 
-	if ( ! $attrs || ! wp_kaliedo_get_target( $attrs, 'webp' ) ) {
+	if ( ! $attrs || ! wp_kaliedo_get_target( $attrs ) ) {
 		return new WP_Error( 'wp_kaliedo_no_image', __( 'This block uses an image that is not in the media library, so it cannot be rendered.', 'wp-kaliedo' ), array( 'status' => 400 ) );
 	}
 
@@ -200,7 +195,7 @@ function wp_kaliedo_rest_get_status( $request ) {
 /**
  * Saves the images the editor has drawn for a block.
  *
- * @param WP_REST_Request $request Request with the block "attributes", the "format" and the "images": base64 data by width.
+ * @param WP_REST_Request $request Request with the block "attributes" and the "images": base64 WebP data by width.
  * @return array|WP_Error "rendered" on success.
  */
 function wp_kaliedo_rest_save_images( $request ) {
@@ -210,7 +205,7 @@ function wp_kaliedo_rest_save_images( $request ) {
 		return new WP_Error( 'wp_kaliedo_disabled', __( 'Render image is turned off.', 'wp-kaliedo' ), array( 'status' => 403 ) );
 	}
 
-	if ( ! $attrs || ! wp_kaliedo_get_target( $attrs, $request['format'] ) ) {
+	if ( ! $attrs || ! wp_kaliedo_get_target( $attrs ) ) {
 		return new WP_Error( 'wp_kaliedo_no_image', __( 'This block uses an image that is not in the media library, so it cannot be rendered.', 'wp-kaliedo' ), array( 'status' => 400 ) );
 	}
 
@@ -219,13 +214,13 @@ function wp_kaliedo_rest_save_images( $request ) {
 		return array( 'rendered' => true );
 	}
 
-	$images = wp_kaliedo_decode_images( $request['images'], $request['format'], $attrs );
+	$images = wp_kaliedo_decode_images( $request['images'], $attrs );
 
 	if ( is_wp_error( $images ) ) {
 		return $images;
 	}
 
-	if ( ! wp_kaliedo_save_images( $attrs, $request['format'], $images ) ) {
+	if ( ! wp_kaliedo_save_images( $attrs, $images ) ) {
 		return new WP_Error( 'wp_kaliedo_not_saved', __( 'The images could not be saved.', 'wp-kaliedo' ), array( 'status' => 500 ) );
 	}
 
@@ -235,21 +230,19 @@ function wp_kaliedo_rest_save_images( $request ) {
 /**
  * Decodes the images of a request, and checks that they are what the server expects.
  *
- * @param array  $encoded   Base64 image data by width.
- * @param string $extension File type: "webp" or "jpg".
- * @param array  $attrs     Block attributes, with defaults filled in.
+ * @param array $encoded Base64 image data by width.
+ * @param array $attrs   Block attributes, with defaults filled in.
  * @return array|WP_Error Image data by width, or an error if one is missing, too big or not the right image.
  */
-function wp_kaliedo_decode_images( $encoded, $extension, $attrs ) {
+function wp_kaliedo_decode_images( $encoded, $attrs ) {
 	$images = array();
-	$mime   = 'webp' === $extension ? 'image/webp' : 'image/jpeg';
 
 	foreach ( wp_kaliedo_image_widths() as $width ) {
 		$data = isset( $encoded[ $width ] ) && is_string( $encoded[ $width ] ) ? base64_decode( $encoded[ $width ], true ) : false; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decodes image data that the editor sends, and checks it below.
 		// Data shorter than an image header makes getimagesizefromstring() raise a notice, so it is not read.
 		$info = $data && strlen( $data ) >= 32 && strlen( $data ) <= WP_KALIEDO_MAX_IMAGE_BYTES ? getimagesizefromstring( $data ) : false;
 
-		if ( ! $info || $mime !== $info['mime'] || $width !== $info[0] || wp_kaliedo_image_height( $attrs, $width ) !== $info[1] ) {
+		if ( ! $info || 'image/webp' !== $info['mime'] || $width !== $info[0] || wp_kaliedo_image_height( $attrs, $width ) !== $info[1] ) {
 			return new WP_Error(
 				'wp_kaliedo_invalid_image',
 				/* translators: %d: width of the image in pixels. */
