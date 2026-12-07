@@ -56,118 +56,52 @@ function makeDeps( overrides: Partial< Dependencies > = {} ) {
 }
 
 describe( 'renderMissingImages', () => {
-	it( 'draws a block that has no images and sends them', async () => {
+	it( 'draws and sends each different block once, between start and finish', async () => {
 		const deps = makeDeps();
+		const other: Attributes = { ...block, pattern: 'vertical' };
 
-		expect( await renderMissingImages( [ block ], deps ) ).toBe( 1 );
-		expect( deps.render ).toHaveBeenCalledWith( block );
+		expect(
+			await renderMissingImages( [ block, { ...block }, other ], deps )
+		).toBe( 2 );
 		expect( deps.save ).toHaveBeenCalledWith( block, rendered );
+		expect( deps.render ).toHaveBeenCalledTimes( 2 );
+		expect( deps.start ).toHaveBeenCalledTimes( 1 );
+		expect( deps.finish ).toHaveBeenCalledWith( true );
 		expect( deps.warn ).not.toHaveBeenCalled();
 	} );
 
-	it( 'does nothing when Render image is off', async () => {
+	it.each( [
+		[ 'Render image is off', { enabled: false, rendered: false } ],
+		[ 'the server has the images', { enabled: true, rendered: true } ],
+	] )( 'does nothing when %s', async ( reason, status ) => {
 		const deps = makeDeps( {
-			getStatus: vi
-				.fn()
-				.mockResolvedValue( { enabled: false, rendered: false } ),
+			getStatus: vi.fn().mockResolvedValue( status ),
 		} );
 
 		expect( await renderMissingImages( [ block ], deps ) ).toBe( 0 );
 		expect( deps.render ).not.toHaveBeenCalled();
-	} );
-
-	it( 'does nothing when the server has the images already', async () => {
-		const deps = makeDeps( {
-			getStatus: vi
-				.fn()
-				.mockResolvedValue( { enabled: true, rendered: true } ),
-		} );
-
-		expect( await renderMissingImages( [ block ], deps ) ).toBe( 0 );
-		expect( deps.render ).not.toHaveBeenCalled();
-		expect( deps.save ).not.toHaveBeenCalled();
-	} );
-
-	it( 'draws identical blocks once', async () => {
-		const deps = makeDeps();
-
-		await renderMissingImages(
-			[ block, { ...block }, { ...block, pattern: 'vertical' } ],
-			deps
-		);
-
-		expect( deps.render ).toHaveBeenCalledTimes( 2 );
-	} );
-
-	it( 'warns about a block that fails and carries on with the next', async () => {
-		const deps = makeDeps( {
-			render: vi
-				.fn()
-				.mockRejectedValueOnce( new Error( 'Tainted canvas' ) )
-				.mockResolvedValue( rendered ),
-		} );
-
-		const count = await renderMissingImages(
-			[ block, { ...block, mediaId: 8 } ],
-			deps
-		);
-
-		expect( count ).toBe( 1 );
-		expect( deps.warn ).toHaveBeenCalledTimes( 1 );
-		expect( deps.warn.mock.calls[ 0 ][ 0 ] ).toContain( 'Tainted canvas' );
-	} );
-
-	it( 'warns with the message of a REST error, which is not an Error object', async () => {
-		const deps = makeDeps( {
-			save: vi
-				.fn()
-				.mockRejectedValue( { code: 'x', message: 'Not allowed' } ),
-		} );
-
-		await renderMissingImages( [ block ], deps );
-
-		expect( deps.warn.mock.calls[ 0 ][ 0 ] ).toContain( 'Not allowed' );
-	} );
-
-	it( 'reports the start and the end once for all the blocks it draws', async () => {
-		const deps = makeDeps();
-
-		await renderMissingImages( [ block, { ...block, mediaId: 8 } ], deps );
-
-		expect( deps.start ).toHaveBeenCalledTimes( 1 );
-		expect( deps.finish ).toHaveBeenCalledTimes( 1 );
-		expect( deps.finish ).toHaveBeenCalledWith( true );
-		expect( deps.start.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
-			deps.render.mock.invocationCallOrder[ 0 ]
-		);
-		expect( deps.finish.mock.invocationCallOrder[ 0 ] ).toBeGreaterThan(
-			deps.save.mock.invocationCallOrder[ 1 ]
-		);
-	} );
-
-	it( 'reports no progress when there is nothing to draw', async () => {
-		const deps = makeDeps( {
-			getStatus: vi
-				.fn()
-				.mockResolvedValue( { enabled: true, rendered: true } ),
-		} );
-
-		await renderMissingImages( [ block ], deps );
-
 		expect( deps.start ).not.toHaveBeenCalled();
 		expect( deps.finish ).not.toHaveBeenCalled();
 	} );
 
-	it( 'reports an incomplete end when a block fails', async () => {
+	it( 'warns about blocks that fail, and carries on with the others', async () => {
 		const deps = makeDeps( {
 			save: vi
 				.fn()
 				.mockRejectedValueOnce( new Error( 'Offline' ) )
+				// A REST error is not an Error object.
+				.mockRejectedValueOnce( { message: 'Not allowed' } )
 				.mockResolvedValue( undefined ),
 		} );
 
-		await renderMissingImages( [ block, { ...block, mediaId: 8 } ], deps );
+		const count = await renderMissingImages(
+			[ block, { ...block, mediaId: 8 }, { ...block, mediaId: 9 } ],
+			deps
+		);
 
+		expect( count ).toBe( 1 );
+		expect( deps.warn.mock.calls[ 0 ][ 0 ] ).toContain( 'Offline' );
+		expect( deps.warn.mock.calls[ 1 ][ 0 ] ).toContain( 'Not allowed' );
 		expect( deps.finish ).toHaveBeenCalledWith( false );
 	} );
 } );

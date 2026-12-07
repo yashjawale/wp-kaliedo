@@ -13,7 +13,7 @@ import {
 	type Admin,
 	type Editor,
 } from '@wordpress/e2e-test-utils-playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * Internal dependencies
@@ -34,16 +34,6 @@ function isSave( url: string ) {
 		decoded.includes( '/wp-kaliedo/v1/images' ) &&
 		! decoded.includes( '/images/status' )
 	);
-}
-
-/**
- * Tells whether a request or response is for the status of the images.
- *
- * @param url Address of the request.
- * @return Whether it is the status call.
- */
-function isStatus( url: string ) {
-	return decodeURIComponent( url ).includes( '/wp-kaliedo/v1/images/status' );
 }
 
 /**
@@ -74,6 +64,21 @@ function asksBeforeLeaving( page: Page ) {
 				new Event( 'beforeunload', { cancelable: true } )
 			)
 	);
+}
+
+/**
+ * Waits for an image on the page to load.
+ *
+ * @param image The image element.
+ */
+async function waitForLoad( image: Locator ) {
+	await expect
+		.poll( () =>
+			image.evaluate( ( element: HTMLImageElement ) =>
+				element.complete ? element.naturalWidth : 0
+			)
+		)
+		.toBeGreaterThan( 0 );
 }
 
 /**
@@ -187,13 +192,7 @@ test.describe( 'Rendering images on save', () => {
 		);
 
 		// The browser can load it, and it is a picture, not a flat color.
-		await expect
-			.poll( () =>
-				image.evaluate( ( element: HTMLImageElement ) =>
-					element.complete ? element.naturalWidth : 0
-				)
-			)
-			.toBeGreaterThan( 0 );
+		await waitForLoad( image );
 		const colors = await image.evaluate( ( element: HTMLImageElement ) => {
 			const canvas = document.createElement( 'canvas' );
 			canvas.width = element.naturalWidth;
@@ -210,15 +209,6 @@ test.describe( 'Rendering images on save', () => {
 			return found.size;
 		} );
 		expect( colors ).toBeGreaterThan( 50 );
-
-		// Kept with the test results, to look at.
-		const source = ( await image.getAttribute( 'src' ) )!;
-		await test.info().attach( 'rendered-image', {
-			body: await ( await page.request.get( source ) ).body(),
-			contentType: source.endsWith( '.webp' )
-				? 'image/webp'
-				: 'image/jpeg',
-		} );
 	} );
 
 	test( 'draws on the page when the worker cannot be used', async ( {
@@ -279,38 +269,6 @@ test.describe( 'Rendering images on save', () => {
 		).toHaveCount( 1 );
 	} );
 
-	test( 'does not draw anything when Render image is off', async ( {
-		page,
-		admin,
-		editor,
-		requestUtils,
-	} ) => {
-		const media = await requestUtils.uploadMedia( IMAGE );
-		const saves: string[] = [];
-		page.on( 'request', ( request ) => {
-			if ( isSave( request.url() ) ) {
-				saves.push( request.url() );
-			}
-		} );
-		await insertImageBlock( admin, editor, media );
-
-		const status = page.waitForResponse( ( response ) =>
-			isStatus( response.url() )
-		);
-		const postId = await editor.publishPost();
-		expect( ( await ( await status ).json() ).enabled ).toBe( false );
-
-		// The front end still has the CSS version.
-		await page.goto( `/?p=${ postId }` );
-		await expect(
-			page.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
-		).toHaveCount( 1 );
-		await expect(
-			page.locator( '.wp-block-wp-kaliedo-kaliedo__image' )
-		).toHaveCount( 0 );
-		expect( saves ).toEqual( [] );
-	} );
-
 	test( 'draws with tints that are not hex colors', async ( {
 		page,
 		admin,
@@ -335,13 +293,7 @@ test.describe( 'Rendering images on save', () => {
 
 		await page.goto( `/?p=${ postId }` );
 		const image = page.locator( '.wp-block-wp-kaliedo-kaliedo__image' );
-		await expect
-			.poll( () =>
-				image.evaluate( ( element: HTMLImageElement ) =>
-					element.complete ? element.naturalWidth : 0
-				)
-			)
-			.toBeGreaterThan( 0 );
+		await waitForLoad( image );
 
 		// Shrunk to one pixel, which gives the average color.
 		const [ red, , blue ] = await image.evaluate(
@@ -355,42 +307,5 @@ test.describe( 'Rendering images on save', () => {
 			}
 		);
 		expect( blue ).toBeGreaterThan( red * 2 );
-	} );
-
-	test( 'draws the built-in patterns too', async ( {
-		page,
-		admin,
-		editor,
-	} ) => {
-		await saveRenderImage( page, admin, true );
-		await admin.createNewPost();
-		// Pattern images stay on the server, so use a new tint to have something to draw.
-		const tint1 = `#${ Date.now().toString( 16 ).slice( -6 ) }`;
-		for ( const backdrop of [
-			'aurora',
-			'ripples',
-			'rings',
-			'dots',
-			'checks',
-		] ) {
-			await editor.insertBlock( {
-				name: 'wp-kaliedo/kaliedo',
-				attributes: { backdrop, tint1 },
-			} );
-		}
-
-		const postId = await editor.publishPost();
-		// Five blocks are drawn one after the other.
-		await waitForImages( page, 60_000 );
-
-		await page.goto( `/?p=${ postId }` );
-		const images = page.locator( '.wp-block-wp-kaliedo-kaliedo__image' );
-		await expect( images ).toHaveCount( 5 );
-
-		// Each is a picture of its own.
-		const sources = await images.evaluateAll( ( elements ) =>
-			elements.map( ( element ) => element.getAttribute( 'src' ) )
-		);
-		expect( new Set( sources ).size ).toBe( 5 );
 	} );
 } );

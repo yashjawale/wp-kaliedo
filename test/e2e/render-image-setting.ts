@@ -11,8 +11,7 @@ import type { Page } from '@playwright/test';
 /**
  * Label of the checkbox on the settings page.
  */
-export const CHECKBOX_LABEL =
-	'Show the Kaliedo effect as an image on the front end';
+const CHECKBOX_LABEL = 'Show the Kaliedo effect as an image on the front end';
 
 /**
  * Opens the settings page, sets the Render image checkbox and saves.

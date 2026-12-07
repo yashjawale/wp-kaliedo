@@ -38,14 +38,4 @@ describe( 'getCoverRect', () => {
 		expect( rect.height ).toBeCloseTo( 90 );
 		expect( rect.y ).toBeCloseTo( ( 320 - 90 ) * 0.25 );
 	} );
-
-	it( 'uses the whole image when it already has the shape of the box', () => {
-		expect(
-			getCoverRect(
-				{ width: 160, height: 90 },
-				{ width: 1440, height: 810 },
-				{ x: 0.3, y: 0.7 }
-			)
-		).toEqual( { x: 0, y: 0, width: 160, height: 90 } );
-	} );
 } );

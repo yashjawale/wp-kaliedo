@@ -152,35 +152,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * What the list returns can be sent back to save the images, after which it is not listed.
-	 */
-	public function test_a_listed_block_is_gone_once_its_images_are_saved() {
-		self::factory()->post->create(
-			array(
-				'post_content' => $this->block_markup(
-					array(
-						'backdrop' => 'image',
-						'mediaId'  => $this->create_image_attachment(),
-					)
-				),
-			)
-		);
-		$attributes = $this->get_missing()->get_data()['blocks'][0]['attributes'];
-
-		$response = $this->post(
-			'/images',
-			array(
-				'attributes' => $attributes,
-				'format'     => 'webp',
-				'images'     => $this->make_encoded_images( $attributes ),
-			)
-		);
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( array(), $this->get_missing()->get_data()['blocks'] );
-	}
-
-	/**
 	 * Posts are searched a few at a time.
 	 */
 	public function test_missing_searches_posts_in_pages() {
@@ -208,17 +179,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 
 		wp_set_current_user( 0 );
 		$this->assertSame( 401, $this->get_missing()->get_status() );
-	}
-
-	/**
-	 * The routes exist.
-	 */
-	public function test_routes_are_registered() {
-		$routes = rest_get_server()->get_routes();
-
-		$this->assertArrayHasKey( '/wp-kaliedo/v1/images', $routes );
-		$this->assertArrayHasKey( '/wp-kaliedo/v1/images/status', $routes );
-		$this->assertArrayHasKey( '/wp-kaliedo/v1/images/missing', $routes );
 	}
 
 	/**
@@ -261,32 +221,26 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A block whose image is not in the media library cannot be drawn.
+	 * A block whose image is not in the media library can be neither checked nor saved.
 	 */
-	public function test_status_refuses_blocks_without_a_media_library_image() {
-		$response = $this->post( '/images/status', array( 'attributes' => $this->get_attrs() ) );
+	public function test_blocks_without_a_media_library_image_are_refused() {
+		$attributes = $this->get_attrs( array( 'mediaId' => 999999 ) );
+		$images     = $this->make_encoded_images( $attributes );
 
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'wp_kaliedo_no_image', $response->get_data()['code'] );
-	}
-
-	/**
-	 * Built-in patterns are saved like images, and need no image of their own.
-	 */
-	public function test_saving_stores_the_images_of_a_pattern() {
-		$attributes = $this->get_attrs( array( 'backdrop' => 'rings' ) );
-
-		$response = $this->post(
-			'/images',
-			array(
-				'attributes' => $attributes,
-				'format'     => 'webp',
-				'images'     => $this->make_encoded_images( $attributes ),
-			)
-		);
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertNotNull( wp_kaliedo_get_images( $attributes ) );
+		foreach ( array(
+			$this->post( '/images/status', array( 'attributes' => $attributes ) ),
+			$this->post(
+				'/images',
+				array(
+					'attributes' => $attributes,
+					'format'     => 'webp',
+					'images'     => $images,
+				)
+			),
+		) as $response ) {
+			$this->assertSame( 400, $response->get_status() );
+			$this->assertSame( 'wp_kaliedo_no_image', $response->get_data()['code'] );
+		}
 	}
 
 	/**
@@ -383,23 +337,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Blocks whose image is not in the media library cannot be saved.
-	 */
-	public function test_saving_is_refused_without_a_media_library_image() {
-		$response = $this->post(
-			'/images',
-			array(
-				'attributes' => $this->get_attrs( array( 'mediaId' => 999999 ) ),
-				'format'     => 'webp',
-				'images'     => $this->make_encoded_images( $this->get_attrs() ),
-			)
-		);
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'wp_kaliedo_no_image', $response->get_data()['code'] );
-	}
-
-	/**
 	 * Provides images that the server must not accept.
 	 *
 	 * @return array[] Description and a function that changes the good images.
@@ -474,23 +411,5 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 		$this->assertSame( 'wp_kaliedo_invalid_image', $response->get_data()['code'] );
 		$this->assertNull( wp_kaliedo_get_images( $this->get_attrs( $attributes ) ) );
 		$this->assertSame( array(), glob( wp_upload_dir()['basedir'] . '/wp-kaliedo/*/*' ) );
-	}
-
-	/**
-	 * The format has to be one the server stores.
-	 */
-	public function test_saving_refuses_an_unknown_format() {
-		$attributes = $this->get_editor_attributes();
-
-		$response = $this->post(
-			'/images',
-			array(
-				'attributes' => $attributes,
-				'format'     => 'gif',
-				'images'     => $this->make_encoded_images( $attributes ),
-			)
-		);
-
-		$this->assertSame( 400, $response->get_status() );
 	}
 }

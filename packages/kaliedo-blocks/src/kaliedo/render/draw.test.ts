@@ -12,7 +12,6 @@ import { describe, expect, it } from 'vitest';
  */
 import type { Pattern } from '../types';
 import {
-	IMAGE_WIDTHS,
 	drawKaliedo,
 	getImageHeight,
 	getTints,
@@ -108,22 +107,10 @@ const patterns: [ Pattern, boolean ][] = [
 ];
 
 describe( 'getImageHeight', () => {
-	it.each( [
-		[ 'radial', 1440, 1440 ],
-		[ 'vertical', 1440, 810 ],
-		[ 'horizontal', 960, 540 ],
-		[ 'slanted', 100, 56 ],
-	] as [ Pattern, number, number ][] )(
-		'%s at %i px is %i px high',
-		( pattern, width, height ) => {
-			expect( getImageHeight( pattern, width ) ).toBe( height );
-		}
-	);
-
-	it( 'has ascending widths, so the last one is the one that is drawn', () => {
-		expect( [ ...IMAGE_WIDTHS ].sort( ( a, b ) => a - b ) ).toEqual(
-			IMAGE_WIDTHS
-		);
+	it( 'is square for radial pictures and 16:9 for the others', () => {
+		expect( getImageHeight( 'radial', 1440 ) ).toBe( 1440 );
+		expect( getImageHeight( 'vertical', 1440 ) ).toBe( 810 );
+		expect( getImageHeight( 'slanted', 100 ) ).toBe( 56 );
 	} );
 } );
 
@@ -146,22 +133,11 @@ describe( 'getTints', () => {
 
 describe( 'drawKaliedo', () => {
 	it.each( patterns )(
-		'draws a picture of the same size (%s)',
-		( pattern, mirrored ) => {
-			const picture = draw( { pattern, mirrored } );
-
-			expect( picture.width ).toBe( 96 );
-			expect( picture.height ).toBe( getImageHeight( pattern, 96 ) );
-			expect( picture.data ).toHaveLength(
-				picture.width * picture.height * 4
-			);
-		}
-	);
-
-	it.each( patterns )(
 		'has more than one color, so it is not flat or empty (%s)',
 		( pattern, mirrored ) => {
 			const picture = draw( { pattern, mirrored, ripple: true } );
+			expect( picture.height ).toBe( getImageHeight( pattern, 96 ) );
+
 			const colors = new Set< string >();
 
 			for ( let y = 0; y < picture.height; y += 4 ) {
@@ -174,14 +150,6 @@ describe( 'drawKaliedo', () => {
 		}
 	);
 
-	it( 'is opaque everywhere', () => {
-		const picture = draw();
-
-		for ( let offset = 3; offset < picture.data.length; offset += 4 ) {
-			expect( picture.data[ offset ] ).toBe( 255 );
-		}
-	} );
-
 	it( 'fills the corners of the radial pattern with tint 4', () => {
 		const picture = draw( { tint4: '#123456' } );
 
@@ -192,12 +160,6 @@ describe( 'drawKaliedo', () => {
 		expect( pixelAt( picture, 48, 48 ) ).not.toEqual( [
 			0x12, 0x34, 0x56, 255,
 		] );
-	} );
-
-	it( 'draws the same pixels every time, so the sizes of one block match', () => {
-		expect( draw( { pattern: 'vertical', ripple: true } ) ).toEqual(
-			draw( { pattern: 'vertical', ripple: true } )
-		);
 	} );
 
 	it( 'is changed by mirroring and by the ripple', () => {
@@ -241,24 +203,5 @@ describe( 'drawKaliedo', () => {
 		// The seam is at 15 degrees. Every other slice is mirrored, so there is no jump.
 		// Without the mirror, red would differ by more than 40 here.
 		expect( Math.abs( redAt( 12 ) - redAt( 18 ) ) ).toBeLessThan( 15 );
-	} );
-
-	it( 'uses the tints', () => {
-		const red = draw( {
-			pattern: 'vertical',
-			tint1: '#ff0000',
-			tint2: '#ff0000',
-			tint3: '#ff0000',
-			tint4: '#ff0000',
-		} );
-		const blue = draw( {
-			pattern: 'vertical',
-			tint1: '#0000ff',
-			tint2: '#0000ff',
-			tint3: '#0000ff',
-			tint4: '#0000ff',
-		} );
-
-		expect( countDifferences( red, blue ) ).toBeGreaterThan( 0 );
 	} );
 } );

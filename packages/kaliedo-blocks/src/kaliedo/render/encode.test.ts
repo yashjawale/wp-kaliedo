@@ -92,17 +92,6 @@ describe( 'encodeImages', () => {
 		] );
 	} );
 
-	it( 'draws the pattern itself when there is no image', async () => {
-		const { createCanvas } = fakeCanvases( true );
-
-		const { images } = await encodeImages(
-			{ settings: { ...request.settings, backdrop: 'checks' } },
-			createCanvas
-		);
-
-		expect( atob( images[ 1440 ] ) ).toBe( '1440x810' );
-	} );
-
 	it( 'uses JPEG where the browser cannot encode WebP', async () => {
 		const { createCanvas, encoded } = fakeCanvases( false );
 

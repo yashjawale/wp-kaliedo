@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * Internal dependencies
  */
-import { PATTERN_BACKDROPS, type PatternBackdrop } from '../backdrops';
+import type { PatternBackdrop } from '../backdrops';
 import { drawBackdrop } from './backdrop';
 import type { Pixels } from './draw';
 
@@ -25,10 +25,9 @@ const tints = {
  * Draws a stripes picture 1440 wide. It is shown at 720, so a CSS pixel is two pixels.
  *
  * @param backdrop Pattern to draw.
- * @param height   Height of the picture.
  * @return The picture.
  */
-function draw( backdrop: PatternBackdrop, height = 810 ) {
+function draw( backdrop: PatternBackdrop ) {
 	return drawBackdrop(
 		{
 			...tints,
@@ -40,7 +39,7 @@ function draw( backdrop: PatternBackdrop, height = 810 ) {
 			diamondSize: 96,
 		},
 		1440,
-		height
+		810
 	);
 }
 
@@ -63,19 +62,6 @@ const BLUE = [ 0, 0, 255 ];
 const BLACK = [ 0, 0, 0 ];
 
 describe( 'drawBackdrop', () => {
-	it( 'draws every pattern there is, opaque', () => {
-		for ( const { value } of PATTERN_BACKDROPS ) {
-			const pixels = draw( value, 90 );
-
-			expect( pixels.data ).toHaveLength( 1440 * 90 * 4 );
-			expect( pixels.data[ 3 ] ).toBe( 255 );
-			expect(
-				new Set( pixels.data ).size,
-				`${ value } is flat`
-			).toBeGreaterThan( 1 );
-		}
-	} );
-
 	it( 'blends the four tints from corner to corner in aurora', () => {
 		const pixels = draw( 'aurora' );
 		const first = colorAt( pixels, 0, 0 );

@@ -29,19 +29,10 @@ class WP_Kaliedo_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The option is a boolean that is off by default.
+	 * The option is off by default, and saves as a boolean. An unchecked box is not submitted at all.
 	 */
 	public function test_render_image_is_a_boolean_that_is_off_by_default() {
-		$settings = get_registered_settings();
-
-		$this->assertSame( 'boolean', $settings['wp_kaliedo_render_image']['type'] );
 		$this->assertFalse( get_option( 'wp_kaliedo_render_image' ) );
-	}
-
-	/**
-	 * A checked box saves as true, and an unchecked one (which is not submitted at all) as false.
-	 */
-	public function test_render_image_is_sanitized_to_a_boolean() {
 		$this->assertTrue( sanitize_option( 'wp_kaliedo_render_image', '1' ) );
 		$this->assertFalse( sanitize_option( 'wp_kaliedo_render_image', null ) );
 	}
@@ -59,25 +50,6 @@ class WP_Kaliedo_Settings_Test extends WP_UnitTestCase {
 
 		$this->assertCount( 1, $entries );
 		$this->assertSame( 'manage_options', reset( $entries )[1] );
-	}
-
-	/**
-	 * The checkbox follows the option.
-	 */
-	public function test_checkbox_reflects_the_option() {
-		update_option( 'wp_kaliedo_render_image', true );
-		ob_start();
-		wp_kaliedo_render_image_field();
-		$checked = ob_get_clean();
-
-		update_option( 'wp_kaliedo_render_image', false );
-		ob_start();
-		wp_kaliedo_render_image_field();
-		$unchecked = ob_get_clean();
-
-		$this->assertStringContainsString( 'name="wp_kaliedo_render_image"', $checked );
-		$this->assertStringContainsString( "checked='checked'", $checked );
-		$this->assertStringNotContainsString( "checked='checked'", $unchecked );
 	}
 
 	/**

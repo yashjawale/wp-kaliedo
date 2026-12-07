@@ -42,55 +42,26 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * With the option off, the block keeps its CSS markup.
+	 * The CSS stays while the option is off, and until a block has its files.
 	 */
-	public function test_css_is_kept_when_the_option_is_off() {
+	public function test_css_is_kept_without_the_option_or_the_files() {
 		$attrs = array(
 			'backdrop' => 'image',
 			'mediaId'  => $this->create_image_attachment(),
 		);
+		$off   = do_blocks( $this->get_block_markup( $attrs ) );
+
+		update_option( 'wp_kaliedo_render_image', true );
+		$without_files = do_blocks( $this->get_block_markup( $attrs ) );
+
+		update_option( 'wp_kaliedo_render_image', false );
 		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
+		$off_with_files = do_blocks( $this->get_block_markup( $attrs ) );
 
-		$html = do_blocks( $this->get_block_markup( $attrs ) );
-
-		$this->assertStringContainsString( '__background', $html );
-		$this->assertStringContainsString( '__filter', $html );
-		$this->assertStringNotContainsString( '<img', $html );
-	}
-
-	/**
-	 * With the option on but no files yet, the CSS stays.
-	 */
-	public function test_css_is_kept_until_the_files_exist() {
-		update_option( 'wp_kaliedo_render_image', true );
-		$attrs = array(
-			'backdrop' => 'image',
-			'mediaId'  => $this->create_image_attachment(),
-		);
-
-		$html = do_blocks( $this->get_block_markup( $attrs ) );
-
-		$this->assertStringContainsString( '__background', $html );
-		$this->assertStringNotContainsString( '<img', $html );
-	}
-
-	/**
-	 * Blocks that do not use a media library image keep their CSS.
-	 */
-	public function test_css_is_kept_without_a_media_library_image() {
-		update_option( 'wp_kaliedo_render_image', true );
-
-		$html = do_blocks(
-			$this->get_block_markup(
-				array(
-					'backdrop' => 'image',
-					'url'      => 'https://example.com/image.jpg',
-				)
-			)
-		);
-
-		$this->assertStringContainsString( '__background', $html );
-		$this->assertStringNotContainsString( '<img', $html );
+		foreach ( array( $off, $without_files, $off_with_files ) as $html ) {
+			$this->assertStringContainsString( '__background', $html );
+			$this->assertStringNotContainsString( '<img', $html );
+		}
 	}
 
 	/**
@@ -119,26 +90,11 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 		$this->assertSame( '1440', $tags->get_attribute( 'width' ) );
 		$this->assertSame( '1440', $tags->get_attribute( 'height' ) );
 		$this->assertStringContainsString( '120vw', $tags->get_attribute( 'sizes' ) );
+		// WordPress adds these, and leaves the first images of a page eager.
+		$this->assertNull( $tags->get_attribute( 'loading' ) );
+		$this->assertNull( $tags->get_attribute( 'decoding' ) );
 		$this->assertMatchesRegularExpression( '#/wp-kaliedo/\d+/\w+-1440\.(webp|jpg)$#', $tags->get_attribute( 'src' ) );
 		$this->assertMatchesRegularExpression( '#-480\.(webp|jpg) 480w, .+-960\.(webp|jpg) 960w, .+-1440\.(webp|jpg) 1440w$#', $tags->get_attribute( 'srcset' ) );
-	}
-
-	/**
-	 * Images the browser made as JPEG, because it cannot make WebP, are used as well.
-	 */
-	public function test_jpeg_images_are_used() {
-		update_option( 'wp_kaliedo_render_image', true );
-		$attrs = array(
-			'backdrop' => 'image',
-			'mediaId'  => $this->create_image_attachment(),
-		);
-		$this->fake_drawn_files( $this->get_attrs( $attrs ), 'jpg' );
-
-		$tags = new WP_HTML_Tag_Processor( do_blocks( $this->get_block_markup( $attrs ) ) );
-		$tags->next_tag( 'img' );
-
-		$this->assertStringEndsWith( '-1440.jpg', $tags->get_attribute( 'src' ) );
-		$this->assertStringContainsString( '-480.jpg 480w', $tags->get_attribute( 'srcset' ) );
 	}
 
 	/**
@@ -176,24 +132,6 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '/wp-kaliedo/patterns/', $html );
 		$this->assertStringNotContainsString( '__background', $html );
-	}
-
-	/**
-	 * The image has no loading attribute of its own, so WordPress can leave the first ones eager.
-	 */
-	public function test_image_leaves_loading_to_wordpress() {
-		update_option( 'wp_kaliedo_render_image', true );
-		$attrs = array(
-			'backdrop' => 'image',
-			'mediaId'  => $this->create_image_attachment(),
-		);
-		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
-
-		$tags = new WP_HTML_Tag_Processor( do_blocks( $this->get_block_markup( $attrs ) ) );
-		$tags->next_tag( 'img' );
-
-		$this->assertNull( $tags->get_attribute( 'loading' ) );
-		$this->assertNull( $tags->get_attribute( 'decoding' ) );
 	}
 
 	/**

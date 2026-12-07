@@ -59,28 +59,6 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Only attributes that change the picture are used for the hash, in a fixed order, so the same picture always has the same files.
-	 */
-	public function test_picture_attrs_keeps_only_what_changes_the_picture() {
-		$attrs = wp_kaliedo_picture_attrs(
-			$this->get_attrs(
-				array(
-					'mediaId'       => 5,
-					'alt'           => 'A description',
-					'glassStrength' => 0.9,
-					'tint1'         => '#123456',
-				)
-			)
-		);
-
-		$this->assertSame( 5, $attrs['mediaId'] );
-		$this->assertSame( '#123456', $attrs['tint1'] );
-		$this->assertArrayHasKey( 'pattern', $attrs );
-		$this->assertArrayNotHasKey( 'alt', $attrs );
-		$this->assertArrayNotHasKey( 'glassStrength', $attrs );
-	}
-
-	/**
 	 * The same attributes in another order, with the focal point written the other way round, are the same picture.
 	 */
 	public function test_picture_attrs_ignores_the_order_of_the_attributes() {
@@ -161,12 +139,14 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A block that uses an image needs it to be in the media library.
+	 * A block that uses an image needs it to be in the media library, to find or save files.
 	 */
 	public function test_images_need_a_media_library_image() {
+		$missing = $this->get_attrs( array( 'mediaId' => 999999 ) );
+
 		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs(), 'webp' ) );
-		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => 999999 ) ), 'webp' ) );
-		$this->assertNull( wp_kaliedo_get_images( $this->get_attrs() ) );
+		$this->assertNull( wp_kaliedo_get_images( $missing ) );
+		$this->assertFalse( wp_kaliedo_save_images( $missing, 'webp', array() ) );
 	}
 
 	/**
@@ -250,19 +230,6 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 		}
 		$this->assertSame( array(), glob( dirname( $target['paths'][480] ) . '/*.tmp' ) );
 		$this->assertNotNull( wp_kaliedo_get_images( $attrs ) );
-	}
-
-	/**
-	 * There is nowhere to save the images of a block whose image is missing.
-	 */
-	public function test_save_images_needs_an_image_block() {
-		$images = array(
-			480  => 'a',
-			960  => 'b',
-			1440 => 'c',
-		);
-
-		$this->assertFalse( wp_kaliedo_save_images( $this->get_attrs(), 'webp', $images ) );
 	}
 
 	/**

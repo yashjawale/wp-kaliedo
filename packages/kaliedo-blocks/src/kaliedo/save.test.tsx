@@ -53,38 +53,18 @@ const patterns: Pattern[] = [ 'radial', 'vertical', 'horizontal', 'slanted' ];
 
 describe( 'saved markup that the front end swaps for an image', () => {
 	it.each( patterns )(
-		'has one background and one filter (%s)',
+		'has one filter, and one background without nested divs (%s)',
 		( pattern ) => {
 			const html = getSavedHtml( { pattern, mirrored: true } );
-
-			expect(
-				html.match(
-					new RegExp(
-						`<div class="${ BLOCK_CLASS }__background`,
-						'g'
-					)
-				)
-			).toHaveLength( 1 );
-			expect(
-				html.match(
-					new RegExp( `<svg class="${ BLOCK_CLASS }__filter"`, 'g' )
-				)
-			).toHaveLength( 1 );
-		}
-	);
-
-	it.each( patterns )(
-		'closes the background before the content, without nested divs (%s)',
-		( pattern ) => {
-			const html = getSavedHtml( { pattern, mirrored: true } );
-			const start = html.indexOf(
-				`<div class="${ BLOCK_CLASS }__background`
-			);
+			const background = `<div class="${ BLOCK_CLASS }__background`;
+			const filter = `<svg class="${ BLOCK_CLASS }__filter"`;
+			const start = html.indexOf( background );
 			const end = html.indexOf( '</div>', start );
-			const background = html.slice( start, end );
 
+			expect( html.split( background ) ).toHaveLength( 2 );
+			expect( html.split( filter ) ).toHaveLength( 2 );
 			// The first closing div ends the background, and it comes before the content.
-			expect( background.slice( 1 ) ).not.toContain( '<div' );
+			expect( html.slice( start + 1, end ) ).not.toContain( '<div' );
 			expect( end ).toBeLessThan(
 				html.indexOf( `<div class="${ BLOCK_CLASS }__content` )
 			);

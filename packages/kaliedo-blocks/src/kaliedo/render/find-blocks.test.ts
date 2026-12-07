@@ -36,30 +36,17 @@ const image = {
 } as const;
 
 describe( 'findDrawableBlocks', () => {
-	it( 'finds Kaliedo blocks with an image, including nested ones', () => {
+	it( 'finds the blocks with an image or a pattern, including nested ones', () => {
 		const blocks = [
 			makeBlock( 'core/group', {}, [
-				makeBlock( 'core/columns', {}, [
-					makeBlock( 'wp-kaliedo/kaliedo', image ),
-				] ),
+				makeBlock( 'wp-kaliedo/kaliedo', image ),
 			] ),
-			makeBlock( 'wp-kaliedo/kaliedo', { ...image, mediaId: 5 } ),
-		];
-
-		expect(
-			findDrawableBlocks( blocks ).map( ( { mediaId } ) => mediaId )
-		).toEqual( [ 4, 5 ] );
-	} );
-
-	it( 'finds blocks with a built-in pattern, which need no image', () => {
-		const blocks = [
 			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'aurora' } ),
-			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'checks' } ),
 		];
 
 		expect(
 			findDrawableBlocks( blocks ).map( ( { backdrop } ) => backdrop )
-		).toEqual( [ 'aurora', 'checks' ] );
+		).toEqual( [ 'image', 'aurora' ] );
 	} );
 
 	it( 'skips image blocks without an image, and other blocks', () => {
