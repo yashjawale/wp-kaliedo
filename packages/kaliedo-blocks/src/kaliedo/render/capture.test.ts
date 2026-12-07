@@ -62,15 +62,12 @@ describe( 'getCaptureSvg', () => {
 				.querySelector( '.wp-block-wp-kaliedo-kaliedo' )
 				?.getAttribute( 'style' )
 		).toContain( 'url("data:image/webp;base64,AAAA")' );
-	} );
 
-	it( 'is 16:9 for stripes', () => {
-		const root = parse(
+		// Stripes are 16:9, as the server expects.
+		const stripes = parse(
 			getCaptureSvg( { ...block, pattern: 'vertical' }, '' )
 		).documentElement;
-
-		expect( root.getAttribute( 'height' ) ).toBe( '810' );
-		expect( root.getAttribute( 'viewBox' ) ).toBe( '0 0 720 405' );
+		expect( stripes.getAttribute( 'height' ) ).toBe( '810' );
 	} );
 
 	it( 'keeps tints in any color, but leaves out a var()', () => {

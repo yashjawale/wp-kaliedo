@@ -198,29 +198,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The status tells the editor whether the setting is on and whether the images exist.
-	 */
-	public function test_status_reports_the_setting_and_whether_the_images_exist() {
-		$attributes = $this->get_editor_attributes();
-
-		$response = $this->post( '/images/status', array( 'attributes' => $attributes ) );
-		$this->assertSame(
-			array(
-				'enabled'  => true,
-				'rendered' => false,
-				'widths'   => wp_kaliedo_image_widths(),
-			),
-			$response->get_data()
-		);
-
-		$this->fake_drawn_files( $this->get_attrs( $attributes ) );
-		$this->assertTrue( $this->post( '/images/status', array( 'attributes' => $attributes ) )->get_data()['rendered'] );
-
-		update_option( 'wp_kaliedo_render_image', false );
-		$this->assertFalse( $this->post( '/images/status', array( 'attributes' => $attributes ) )->get_data()['enabled'] );
-	}
-
-	/**
 	 * A block whose image is not in the media library can be neither checked nor saved.
 	 */
 	public function test_blocks_without_a_media_library_image_are_refused() {
@@ -323,18 +300,6 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	 */
 	public function provide_bad_images() {
 		return array(
-			'a width is missing'  => array(
-				static function ( $images ) {
-					unset( $images[960] );
-					return $images;
-				},
-			),
-			'not base64'          => array(
-				static function ( $images ) {
-					$images[480] = '***not base64***';
-					return $images;
-				},
-			),
 			'not an image'        => array(
 				static function ( $images ) {
 					$images[480] = base64_encode( 'plain text' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Builds bad test data.

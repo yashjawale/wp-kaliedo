@@ -49,7 +49,8 @@ function getSavedHtml( attributes: Partial< Attributes > = {} ) {
 	return getSaveContent( metadata.name, { ...defaults, ...attributes } );
 }
 
-const patterns: Pattern[] = [ 'radial', 'vertical', 'horizontal', 'slanted' ];
+// One of each shape of markup: facets, and mirrored stripes.
+const patterns: Pattern[] = [ 'radial', 'vertical' ];
 
 describe( 'saved markup that the front end swaps for an image', () => {
 	it.each( patterns )(

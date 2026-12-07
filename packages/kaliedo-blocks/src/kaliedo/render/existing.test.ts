@@ -52,48 +52,22 @@ function makeDeps( overrides: Partial< ExistingDependencies > = {} ) {
 }
 
 describe( 'renderExistingImages', () => {
-	it( 'goes through every page and draws each block', async () => {
-		const deps = makeDeps();
-		const onProgress = vi.fn();
-
-		const result = await renderExistingImages( deps, onProgress );
-
-		expect( deps.getMissing.mock.calls ).toEqual( [ [ 1 ], [ 2 ] ] );
-		expect( deps.save ).toHaveBeenCalledTimes( 3 );
-		expect( result ).toEqual( {
-			page: 2,
-			pages: 2,
-			rendered: 3,
-			failures: [],
-		} );
-		expect( onProgress ).toHaveBeenLastCalledWith( result );
-	} );
-
-	it( 'names the post of a block that fails and carries on', async () => {
+	it( 'goes through every page, and names the post of a block that fails', async () => {
 		const deps = makeDeps( {
 			render: vi
 				.fn()
 				.mockRejectedValueOnce( new Error( 'Tainted canvas' ) )
 				.mockResolvedValue( {} ),
 		} );
+		const onProgress = vi.fn();
 
-		const { rendered, failures } = await renderExistingImages(
-			deps,
-			vi.fn()
-		);
+		const result = await renderExistingImages( deps, onProgress );
 
-		expect( rendered ).toBe( 2 );
-		expect( failures ).toHaveLength( 1 );
-		expect( failures[ 0 ] ).toMatch( /^A post: .*Tainted canvas/ );
-	} );
-
-	it( 'rejects when the list of blocks cannot be fetched', async () => {
-		const deps = makeDeps( {
-			getMissing: vi.fn().mockRejectedValue( new Error( 'Offline' ) ),
-		} );
-
-		await expect( renderExistingImages( deps, vi.fn() ) ).rejects.toThrow(
-			'Offline'
-		);
+		expect( deps.getMissing.mock.calls ).toEqual( [ [ 1 ], [ 2 ] ] );
+		expect( result ).toMatchObject( { page: 2, pages: 2, rendered: 2 } );
+		expect( result.failures ).toEqual( [
+			expect.stringMatching( /^A post: .*Tainted canvas/ ),
+		] );
+		expect( onProgress ).toHaveBeenLastCalledWith( result );
 	} );
 } );

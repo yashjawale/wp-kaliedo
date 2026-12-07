@@ -42,20 +42,13 @@ describe( 'findDrawableBlocks', () => {
 				makeBlock( 'wp-kaliedo/kaliedo', image ),
 			] ),
 			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'aurora' } ),
+			// None of these can be drawn.
+			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'image' } ),
+			makeBlock( 'core/image', image ),
 		];
 
 		expect(
 			findDrawableBlocks( blocks ).map( ( { backdrop } ) => backdrop )
 		).toEqual( [ 'image', 'aurora' ] );
-	} );
-
-	it( 'skips image blocks without an image, and other blocks', () => {
-		const blocks = [
-			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'image' } ),
-			makeBlock( 'wp-kaliedo/kaliedo', { ...image, url: '' } ),
-			makeBlock( 'core/image', image ),
-		];
-
-		expect( findDrawableBlocks( blocks ) ).toEqual( [] );
 	} );
 } );

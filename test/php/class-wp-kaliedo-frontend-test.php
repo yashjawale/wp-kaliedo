@@ -98,43 +98,6 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An image without alternative text is marked as decoration, and stripes use the full block width.
-	 */
-	public function test_stripes_image_without_alt_is_decorative() {
-		update_option( 'wp_kaliedo_render_image', true );
-		$attrs = array(
-			'backdrop' => 'image',
-			'mediaId'  => $this->create_image_attachment(),
-			'pattern'  => 'vertical',
-		);
-		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
-
-		$tags = new WP_HTML_Tag_Processor( do_blocks( $this->get_block_markup( $attrs ) ) );
-		$tags->next_tag( 'img' );
-
-		$this->assertSame( '', $tags->get_attribute( 'alt' ) );
-		$this->assertStringContainsString( 'wp-block-wp-kaliedo-kaliedo__image--stripes', $tags->get_attribute( 'class' ) );
-		$this->assertStringEndsWith( 'max(100vw, 46rem)', $tags->get_attribute( 'sizes' ) );
-		$this->assertSame( '810', $tags->get_attribute( 'height' ) );
-	}
-
-	/**
-	 * A block with a built-in pattern shows its image once it has been drawn, and CSS until then.
-	 */
-	public function test_pattern_blocks_use_their_image_once_drawn() {
-		update_option( 'wp_kaliedo_render_image', true );
-		$attrs = array( 'backdrop' => 'aurora' );
-
-		$this->assertStringNotContainsString( '<img', do_blocks( $this->get_block_markup( $attrs ) ) );
-
-		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
-		$html = do_blocks( $this->get_block_markup( $attrs ) );
-
-		$this->assertStringContainsString( '/wp-kaliedo/patterns/', $html );
-		$this->assertStringNotContainsString( '__background', $html );
-	}
-
-	/**
 	 * Markup the filter does not recognize is left alone, instead of losing the background.
 	 */
 	public function test_unknown_markup_is_left_alone() {

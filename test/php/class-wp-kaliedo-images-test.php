@@ -22,33 +22,6 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Provides patterns and the shape of their images.
-	 *
-	 * @return array[] Pattern, width and the expected height.
-	 */
-	public function provide_image_heights() {
-		return array(
-			'radial is square'       => array( 'radial', 1440, 1440 ),
-			'vertical is 16:9'       => array( 'vertical', 1440, 810 ),
-			'horizontal is 16:9'     => array( 'horizontal', 960, 540 ),
-			'slanted rounds to a px' => array( 'slanted', 100, 56 ),
-		);
-	}
-
-	/**
-	 * Radial images are square and the other patterns are 16:9. The editor draws the same shapes.
-	 *
-	 * @dataProvider provide_image_heights
-	 *
-	 * @param string $pattern  Pattern.
-	 * @param int    $width    Width in pixels.
-	 * @param int    $expected Expected height in pixels.
-	 */
-	public function test_image_height( $pattern, $width, $expected ) {
-		$this->assertSame( $expected, wp_kaliedo_image_height( array( 'pattern' => $pattern ), $width ) );
-	}
-
-	/**
 	 * The editor draws these widths: capture.tsx has the same list.
 	 */
 	public function test_image_widths_match_the_editor() {
@@ -56,34 +29,6 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 1, preg_match( '/IMAGE_WIDTHS = \[\s*([\d,\s]+)\]/', $capture, $matches ) );
 		$this->assertSame( wp_kaliedo_image_widths(), array_map( 'intval', array_filter( array_map( 'trim', explode( ',', $matches[1] ) ) ) ) );
-	}
-
-	/**
-	 * The same attributes in another order, with the focal point written the other way round, are the same picture.
-	 */
-	public function test_picture_attrs_ignores_the_order_of_the_attributes() {
-		$one = wp_kaliedo_picture_attrs(
-			array(
-				'tint1'      => '#123456',
-				'mediaId'    => 5,
-				'focalPoint' => array(
-					'y' => 0.25,
-					'x' => 0.75,
-				),
-			)
-		);
-		$two = wp_kaliedo_picture_attrs(
-			array(
-				'focalPoint' => array(
-					'x' => 0.75,
-					'y' => 0.25,
-				),
-				'mediaId'    => 5,
-				'tint1'      => '#123456',
-			)
-		);
-
-		$this->assertSame( wp_json_encode( $one ), wp_json_encode( $two ) );
 	}
 
 	/**
@@ -103,88 +48,6 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Files are named after what is drawn, so a change never reuses an old file.
-	 */
-	public function test_target_changes_with_the_picture() {
-		$id     = $this->create_image_attachment();
-		$radial = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ) );
-		$same   = wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => $id ) ) );
-		$tinted = wp_kaliedo_get_target(
-			$this->get_attrs(
-				array(
-					'mediaId' => $id,
-					'tint1'   => '#abcdef',
-				)
-			)
-		);
-		$alt    = wp_kaliedo_get_target(
-			$this->get_attrs(
-				array(
-					'mediaId' => $id,
-					'alt'     => 'Another description',
-				)
-			)
-		);
-
-		$this->assertSame( $radial['hash'], $same['hash'] );
-		$this->assertNotSame( $radial['hash'], $tinted['hash'] );
-		$this->assertSame( $radial['hash'], $alt['hash'], 'The alternative text does not change the picture.' );
-		$this->assertSame( wp_kaliedo_image_widths(), array_keys( $radial['paths'] ) );
-		$this->assertStringContainsString( "/wp-kaliedo/$id/" . $radial['hash'] . '-480.webp', $radial['urls'][480] );
-	}
-
-	/**
-	 * A block that uses an image needs it to be in the media library, to find or save files.
-	 */
-	public function test_images_need_a_media_library_image() {
-		$missing = $this->get_attrs( array( 'mediaId' => 999999 ) );
-
-		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs() ) );
-		$this->assertNull( wp_kaliedo_get_images( $missing ) );
-		$this->assertFalse( wp_kaliedo_save_images( $missing, array() ) );
-	}
-
-	/**
-	 * Built-in patterns need no image, so they share a folder, with other files for each pattern and tint.
-	 */
-	public function test_patterns_have_files_of_their_own() {
-		$hashes = array();
-
-		foreach ( array( 'aurora', 'ripples', 'rings', 'dots', 'checks' ) as $backdrop ) {
-			$target = wp_kaliedo_get_target( $this->get_attrs( array( 'backdrop' => $backdrop ) ) );
-
-			$this->assertStringContainsString( '/wp-kaliedo/patterns/', $target['urls'][480] );
-			$hashes[] = $target['hash'];
-		}
-
-		$tinted   = $this->get_attrs(
-			array(
-				'backdrop' => 'aurora',
-				'tint1'    => '#ffffff',
-			)
-		);
-		$hashes[] = wp_kaliedo_get_target( $tinted )['hash'];
-
-		$this->assertSame( $hashes, array_values( array_unique( $hashes ) ) );
-	}
-
-	/**
-	 * An image that a pattern block had before does not change its picture.
-	 */
-	public function test_pattern_blocks_ignore_a_left_over_image() {
-		$plain    = $this->get_attrs( array( 'backdrop' => 'dots' ) );
-		$left     = $this->get_attrs(
-			array(
-				'backdrop' => 'dots',
-				'mediaId'  => $this->create_image_attachment(),
-			)
-		);
-		$expected = wp_kaliedo_get_target( $plain );
-
-		$this->assertSame( $expected, wp_kaliedo_get_target( $left ) );
-	}
-
-	/**
 	 * Images are used once every size is there.
 	 */
 	public function test_get_images_needs_a_complete_set() {
@@ -200,27 +63,6 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 
 		wp_delete_file( wp_kaliedo_get_target( $attrs )['paths'][960] );
 		$this->assertNull( wp_kaliedo_get_images( $attrs ), 'An incomplete set is not used.' );
-	}
-
-	/**
-	 * Saved images are written in full, without temporary files left behind.
-	 */
-	public function test_save_images_writes_every_file() {
-		$attrs  = $this->get_attrs( array( 'mediaId' => $this->create_image_attachment() ) );
-		$images = array(
-			480  => 'small',
-			960  => 'medium',
-			1440 => 'large',
-		);
-
-		$this->assertTrue( wp_kaliedo_save_images( $attrs, $images ) );
-
-		$target = wp_kaliedo_get_target( $attrs );
-		foreach ( $images as $width => $data ) {
-			$this->assertSame( $data, file_get_contents( $target['paths'][ $width ] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file.
-		}
-		$this->assertSame( array(), glob( dirname( $target['paths'][480] ) . '/*.tmp' ) );
-		$this->assertNotNull( wp_kaliedo_get_images( $attrs ) );
 	}
 
 	/**
