@@ -46,7 +46,7 @@ function wp_kaliedo_render_image_field() {
 		<?php esc_html_e( 'Show the Kaliedo effect as an image on the front end', 'wp-kaliedo' ); ?>
 	</label>
 	<p class="description">
-		<?php esc_html_e( 'Instead of building the effect with CSS, the site serves a regular image with srcset. This is lighter for low-end devices. The block editor draws the images when you save a post. For posts saved before this was turned on, use the button under "Existing content". Until a block has its images, and for blocks that use a built-in pattern or an image that is not from the media library, the site uses CSS.', 'wp-kaliedo' ); ?>
+		<?php esc_html_e( 'Lighter for low-end devices. Media library images are drawn when you save a post; other blocks keep using CSS.', 'wp-kaliedo' ); ?>
 	</p>
 	<?php
 }
