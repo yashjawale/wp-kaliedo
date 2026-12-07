@@ -14,13 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Identifies the look of the images. Files made by an older version are never reused, so
- * bump this whenever a change to the block's styles or markup, or to render/capture.tsx,
- * changes the picture. New images then come from saving a post, or from the settings page.
- */
-const WP_KALIEDO_RENDER_VERSION = 2;
-
-/**
  * Widths of the files in the srcset. Keep in step with IMAGE_WIDTHS in render/capture.tsx.
  *
  * @return int[] Widths in pixels, ascending.
@@ -107,7 +100,7 @@ function wp_kaliedo_get_directory( $name ) {
  * own folder, so the files go with it when the image is deleted. Blocks with a
  * built-in pattern share the "patterns" folder, and identical ones share files.
  *
- * Everything that changes the picture is in the hash, so old files are never reused.
+ * The source image and the attributes are in the hash, so changing either gives new files.
  *
  * @param array $attrs Block attributes, with defaults filled in.
  * @return array|null The hash, and the paths and URLs by width. Null if the block uses an image that is not in the media library.
@@ -134,7 +127,7 @@ function wp_kaliedo_get_target( $attrs ) {
 	$upload = wp_upload_dir();
 	$dir    = wp_kaliedo_get_directory( $folder );
 	$url    = $upload['baseurl'] . '/wp-kaliedo/' . $folder;
-	$hash   = md5( wp_json_encode( array( WP_KALIEDO_RENDER_VERSION, $source, $picture ) ) );
+	$hash   = md5( wp_json_encode( array( $source, $picture ) ) );
 	$target = array(
 		'hash'  => $hash,
 		'paths' => array(),

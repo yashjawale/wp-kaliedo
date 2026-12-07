@@ -112,10 +112,8 @@ The images are made **in the browser**, so the server needs no image library:
    overwritten. The front end (`includes/frontend.php`) uses them when all sizes exist,
    and the CSS otherwise.
 
-- The hash covers the image, the attributes that change the picture and
-  `WP_KALIEDO_RENDER_VERSION`. **Bump that constant when a change to `style.scss`, the
-  markup or `render/capture.tsx` changes the picture**, or sites keep serving old images.
-  The images then need rendering again.
+- The hash covers the image and the attributes that change the picture, not the code.
+  After changing how the effect looks, delete `uploads/wp-kaliedo/` and render again.
 - **Safari, and every browser on iOS, makes no images**, as it can draw the SVG black or
   at the wrong size. A notice says so, and the blocks keep using CSS until someone saves
   or renders them in another browser.
