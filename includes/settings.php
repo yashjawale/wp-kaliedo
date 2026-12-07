@@ -52,7 +52,7 @@ function wp_kaliedo_render_image_field() {
 		<?php esc_html_e( 'Images are made when you save a post. For posts saved earlier, turn this on, save, and then use "Render existing images" below.', 'wp-kaliedo' ); ?>
 	</p>
 	<p class="description">
-		<?php esc_html_e( 'CSS is still used for blocks that have no image yet, use a built-in pattern, or use a picture from outside the media library.', 'wp-kaliedo' ); ?>
+		<?php esc_html_e( 'CSS is still used for blocks that have no image yet, or that use a picture from outside the media library.', 'wp-kaliedo' ); ?>
 	</p>
 	<?php
 }

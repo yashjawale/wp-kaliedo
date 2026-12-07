@@ -1,5 +1,5 @@
 /**
- * @file Unit tests for finding the blocks that have images to draw.
+ * @file Unit tests for finding the blocks that can be drawn.
  */
 
 /**
@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import { findImageBlocks, type EditorBlock } from './find-blocks';
+import { findDrawableBlocks, type EditorBlock } from './find-blocks';
 
 /**
  * Makes a block.
@@ -35,7 +35,7 @@ const image = {
 	url: 'https://example.com/a.jpg',
 } as const;
 
-describe( 'findImageBlocks', () => {
+describe( 'findDrawableBlocks', () => {
 	it( 'finds Kaliedo blocks with an image, including nested ones', () => {
 		const blocks = [
 			makeBlock( 'core/group', {}, [
@@ -47,18 +47,28 @@ describe( 'findImageBlocks', () => {
 		];
 
 		expect(
-			findImageBlocks( blocks ).map( ( { mediaId } ) => mediaId )
+			findDrawableBlocks( blocks ).map( ( { mediaId } ) => mediaId )
 		).toEqual( [ 4, 5 ] );
 	} );
 
-	it( 'skips built-in patterns, blocks without an image, and other blocks', () => {
+	it( 'finds blocks with a built-in pattern, which need no image', () => {
 		const blocks = [
-			makeBlock( 'wp-kaliedo/kaliedo', { ...image, backdrop: 'aurora' } ),
+			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'aurora' } ),
+			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'checks' } ),
+		];
+
+		expect(
+			findDrawableBlocks( blocks ).map( ( { backdrop } ) => backdrop )
+		).toEqual( [ 'aurora', 'checks' ] );
+	} );
+
+	it( 'skips image blocks without an image, and other blocks', () => {
+		const blocks = [
 			makeBlock( 'wp-kaliedo/kaliedo', { backdrop: 'image' } ),
 			makeBlock( 'wp-kaliedo/kaliedo', { ...image, url: '' } ),
 			makeBlock( 'core/image', image ),
 		];
 
-		expect( findImageBlocks( blocks ) ).toEqual( [] );
+		expect( findDrawableBlocks( blocks ) ).toEqual( [] );
 	} );
 } );

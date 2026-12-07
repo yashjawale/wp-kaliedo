@@ -160,8 +160,11 @@ function wp_kaliedo_find_blocks_without_images( $blocks, $title ) {
 
 			if ( $attrs && wp_kaliedo_get_target( $attrs, 'webp' ) && ! wp_kaliedo_get_images( $attrs ) ) {
 				// The saved address can be out of date, such as after the site has moved.
-				$attrs['url'] = wp_get_attachment_url( $attrs['mediaId'] );
-				$found[]      = array(
+				if ( 'image' === $attrs['backdrop'] ) {
+					$attrs['url'] = wp_get_attachment_url( $attrs['mediaId'] );
+				}
+
+				$found[] = array(
 					'title'      => $title,
 					'attributes' => $attrs,
 				);
@@ -178,13 +181,13 @@ function wp_kaliedo_find_blocks_without_images( $blocks, $title ) {
  * Tells the editor whether to draw the images of a block.
  *
  * @param WP_REST_Request $request Request with the block "attributes".
- * @return array|WP_Error "enabled" (the setting is on) and "rendered" (the files exist), or an error if the block has no image to draw.
+ * @return array|WP_Error "enabled" (the setting is on) and "rendered" (the files exist), or an error if the block cannot be drawn.
  */
 function wp_kaliedo_rest_get_status( $request ) {
 	$attrs = wp_kaliedo_get_block_attrs( array( 'attrs' => $request['attributes'] ) );
 
 	if ( ! $attrs || ! wp_kaliedo_get_target( $attrs, 'webp' ) ) {
-		return new WP_Error( 'wp_kaliedo_no_image', __( 'This block has no image from the media library to render.', 'wp-kaliedo' ), array( 'status' => 400 ) );
+		return new WP_Error( 'wp_kaliedo_no_image', __( 'This block uses an image that is not in the media library, so it cannot be rendered.', 'wp-kaliedo' ), array( 'status' => 400 ) );
 	}
 
 	return array(
@@ -208,7 +211,12 @@ function wp_kaliedo_rest_save_images( $request ) {
 	}
 
 	if ( ! $attrs || ! wp_kaliedo_get_target( $attrs, $request['format'] ) ) {
-		return new WP_Error( 'wp_kaliedo_no_image', __( 'This block has no image from the media library to render.', 'wp-kaliedo' ), array( 'status' => 400 ) );
+		return new WP_Error( 'wp_kaliedo_no_image', __( 'This block uses an image that is not in the media library, so it cannot be rendered.', 'wp-kaliedo' ), array( 'status' => 400 ) );
+	}
+
+	// Files are never replaced, as identical blocks share them, also in other people's posts.
+	if ( wp_kaliedo_get_images( $attrs ) ) {
+		return array( 'rendered' => true );
 	}
 
 	$images = wp_kaliedo_decode_images( $request['images'], $request['format'], $attrs );

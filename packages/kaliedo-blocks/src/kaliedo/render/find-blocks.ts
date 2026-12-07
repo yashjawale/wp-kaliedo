@@ -1,5 +1,5 @@
 /**
- * @file Finds the Kaliedo blocks that have images to draw.
+ * @file Finds the Kaliedo blocks that can be drawn.
  */
 
 /**
@@ -17,21 +17,19 @@ export type EditorBlock = {
 };
 
 /**
- * Finds the Kaliedo blocks that use an image, including nested ones.
- *
- * Blocks with a built-in pattern, and blocks without an image, have nothing to draw.
+ * Finds the Kaliedo blocks to draw, including nested ones: those with a built-in
+ * pattern, and those with an image from the media library.
  *
  * @param blocks Blocks of the post.
  * @return Attributes of the blocks to draw.
  */
-export function findImageBlocks( blocks: EditorBlock[] ): Attributes[] {
+export function findDrawableBlocks( blocks: EditorBlock[] ): Attributes[] {
 	return blocks.flatMap( ( block ) => [
 		...( block.name === 'wp-kaliedo/kaliedo' &&
-		block.attributes.backdrop === 'image' &&
-		block.attributes.mediaId &&
-		block.attributes.url
+		( block.attributes.backdrop !== 'image' ||
+			( block.attributes.mediaId && block.attributes.url ) )
 			? [ block.attributes ]
 			: [] ),
-		...findImageBlocks( block.innerBlocks ),
+		...findDrawableBlocks( block.innerBlocks ),
 	] );
 }

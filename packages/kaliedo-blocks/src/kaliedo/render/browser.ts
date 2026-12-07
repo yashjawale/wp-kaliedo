@@ -1,13 +1,15 @@
 /**
- * @file Draws the Kaliedo images in the browser: loads the image on the page, then
- * draws and encodes it in a worker (or on the page, if a worker cannot be used).
+ * @file Draws the Kaliedo images in the browser: loads the block's image on the page if
+ * it has one, then draws and encodes it in a worker (or on the page, if a worker
+ * cannot be used).
  */
 
 /**
  * Internal dependencies
  */
+import { TINT_DEFAULTS } from '../tints';
 import type { Attributes } from '../types';
-import { IMAGE_WIDTHS, getImageHeight } from './draw';
+import { IMAGE_WIDTHS, getImageHeight, type Pixels } from './draw';
 import {
 	encodeImages,
 	type Canvas,
@@ -153,28 +155,25 @@ function encodeInWorker( url: string, request: WorkerRequest ) {
 }
 
 /**
- * Draws the images of a block.
+ * Reads the pixels of a block's image, cropped like background-size: cover.
  *
  * @param attributes Block attributes. The image is read from `url`.
- * @return The images, ready to send.
+ * @return Pixels of the size of the largest file.
  */
-export async function renderImages(
-	attributes: Attributes
-): Promise< RenderedImages > {
-	const source = await loadImage( attributes.url! );
+async function readImage( attributes: Attributes ): Promise< Pixels > {
+	const image = await loadImage( attributes.url! );
 	const width = Math.max( ...IMAGE_WIDTHS );
 	const height = getImageHeight( attributes.pattern, width );
 
-	// Fill the picture with the source, like background-size: cover.
 	const cover = createCanvas( width, height );
 	const rect = getCoverRect(
-		{ width: source.naturalWidth, height: source.naturalHeight },
+		{ width: image.naturalWidth, height: image.naturalHeight },
 		{ width, height },
 		attributes.focalPoint
 	);
 	cover.context.imageSmoothingQuality = 'high';
 	cover.context.drawImage(
-		source,
+		image,
 		rect.x,
 		rect.y,
 		rect.width,
@@ -186,13 +185,78 @@ export async function renderImages(
 	);
 
 	// Reading the pixels throws if the image comes from another site without CORS.
+	const { data } = cover.context.getImageData( 0, 0, width, height );
+
+	return { width, height, data };
+}
+
+/**
+ * Turns any CSS color into a hex color, which is what draw.ts reads. A theme's palette
+ * can have colors such as rgb(), hsl() or oklch().
+ *
+ * @param color Color from a block attribute.
+ * @return The hex color, or undefined if the browser cannot read it, such as a var().
+ */
+function toHex( color: string ) {
+	const { context } = createCanvas( 1, 1 );
+
+	// A color that cannot be read is ignored, and leaves the one before.
+	context.fillStyle = '#000';
+	context.fillStyle = color;
+	const first = context.fillStyle;
+	context.fillStyle = '#fff';
+	context.fillStyle = color;
+
+	if ( context.fillStyle !== first ) {
+		return undefined;
+	}
+
+	context.fillRect( 0, 0, 1, 1 );
+	const [ red, green, blue ] = context.getImageData( 0, 0, 1, 1 ).data;
+
+	return `#${ [ red, green, blue ]
+		.map( ( value ) => value.toString( 16 ).padStart( 2, '0' ) )
+		.join( '' ) }`;
+}
+
+/**
+ * Gets the attributes to draw with: the same, with the tints as hex colors.
+ *
+ * @param attributes Block attributes.
+ * @return A copy for drawing. The server still gets the attributes as they are.
+ */
+function withHexTints( attributes: Attributes ) {
+	const settings = { ...attributes };
+	const names = Object.keys( TINT_DEFAULTS ) as Array<
+		keyof typeof TINT_DEFAULTS
+	>;
+
+	for ( const name of names ) {
+		const color = attributes[ name ];
+
+		if ( color ) {
+			settings[ name ] = toHex( color );
+		}
+	}
+
+	return settings;
+}
+
+/**
+ * Draws the images of a block.
+ *
+ * @param attributes Block attributes.
+ * @return The images, ready to send.
+ */
+export async function renderImages(
+	attributes: Attributes
+): Promise< RenderedImages > {
 	const request: WorkerRequest = {
-		source: {
-			width,
-			height,
-			data: cover.context.getImageData( 0, 0, width, height ).data,
-		},
-		settings: attributes,
+		source:
+			attributes.backdrop === 'image'
+				? await readImage( attributes )
+				: undefined,
+		settings: withHexTints( attributes ),
 	};
 	const workerUrl = window.wpKaliedoRenderWorkerUrl;
 

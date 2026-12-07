@@ -95,7 +95,7 @@ editor and the saved markup still use CSS.
 The images are drawn **in the browser**, so the server needs no image library:
 
 1. The editor shows the CSS version as before. When a save has finished,
-   `render/index.tsx` finds the blocks that use an image and asks the server
+   `render/index.tsx` finds the Kaliedo blocks and asks the server
    (`POST /wp-kaliedo/v1/images/status`) which ones are missing images. While it draws
    them, a notice says so and the browser asks before the page is left
    (`render/progress.ts`).
@@ -109,7 +109,10 @@ The images are drawn **in the browser**, so the server needs no image library:
    checks the user (`upload_files`), that the setting is on, and that each image is the
    right type and size, then `includes/images.php` stores them.
 4. The files go to `uploads/wp-kaliedo/<attachment id>/<hash>-<width>.webp`, and are
-   removed when the image is deleted from the media library. The front end
+   removed when the image is deleted from the media library. Built-in patterns
+   (`render/backdrop.ts` draws them like the gradients in `backdrops.ts`, so keep the two
+   in step) go to `uploads/wp-kaliedo/patterns/`, where identical blocks share files.
+   Files are never overwritten. The front end
    (`includes/frontend.php`) uses them when all sizes exist, and the CSS otherwise.
 
 - The hash covers the image, the attributes that change the picture and
@@ -125,9 +128,12 @@ The images are drawn **in the browser**, so the server needs no image library:
   `loading` attribute: WordPress adds them, and leaves the first images eager.
 - It is an approximation of `style.scss`: glass lights, sharpening and glints are left
   out, stripe patterns are drawn 16:9 and cropped to the block, and the diamond size and
-  ripple scale with the width of the block instead of staying fixed in pixels.
-- Only blocks that use an image from the media library are drawn. Built-in patterns
-  (aurora, ripples and so on) and images from other sites keep using CSS. The browser has
+  ripple scale with the width of the block instead of staying fixed in pixels. Built-in
+  patterns are sized for the width a picture is usually shown at (1080 px radial, 720 px
+  stripes), so they look smaller or larger than the CSS in much narrower or wider blocks.
+- Tints can be any CSS color the browser can read. A `var()` color cannot be read while
+  drawing, so the image uses the default tint instead.
+- Images from outside the media library are not drawn and keep using CSS. The browser has
   to be able to read the image's pixels, so images served from another origin without
   CORS headers cannot be drawn: the editor shows a notice.
 - `includes/frontend.php` finds the background in the saved markup with a regular

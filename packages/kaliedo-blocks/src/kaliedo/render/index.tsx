@@ -1,8 +1,8 @@
 /**
  * @file Draws the images of Kaliedo blocks when a post is saved in the block editor.
  *
- * The editor keeps showing the CSS version. When a save has finished, the blocks that
- * use an image are drawn in the browser and sent to the server, which serves them
+ * The editor keeps showing the CSS version. When a save has finished, its Kaliedo
+ * blocks are drawn in the browser and sent to the server, which serves them
  * on the front end when "Render image" is on (see includes/images.php).
  */
 
@@ -18,7 +18,7 @@ import { registerPlugin } from '@wordpress/plugins';
  */
 import { getStatus, saveImages } from './api';
 import { renderImages } from './browser';
-import { findImageBlocks, type EditorBlock } from './find-blocks';
+import { findDrawableBlocks, type EditorBlock } from './find-blocks';
 import { showFinish, showStart, showWarning, type Notices } from './progress';
 import { queueMissingImages } from './render-missing';
 
@@ -59,7 +59,7 @@ function RenderOnSave() {
 
 		const notices = registry.dispatch( 'core/notices' ) as Notices;
 
-		queueMissingImages( findImageBlocks( blocks ), {
+		queueMissingImages( findDrawableBlocks( blocks ), {
 			getStatus,
 			render: renderImages,
 			save: saveImages,

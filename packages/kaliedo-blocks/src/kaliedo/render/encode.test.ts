@@ -22,6 +22,8 @@ const request: WorkerRequest = {
 		data: new Uint8ClampedArray( 1440 * 810 * 4 ).fill( 128 ),
 	},
 	settings: {
+		backdrop: 'image',
+		focalPoint: { x: 0.5, y: 0.5 },
 		pattern: 'vertical',
 		mirrored: false,
 		ripple: false,
@@ -88,6 +90,17 @@ describe( 'encodeImages', () => {
 			'960x540 image/webp',
 			'1440x810 image/webp',
 		] );
+	} );
+
+	it( 'draws the pattern itself when there is no image', async () => {
+		const { createCanvas } = fakeCanvases( true );
+
+		const { images } = await encodeImages(
+			{ settings: { ...request.settings, backdrop: 'checks' } },
+			createCanvas
+		);
+
+		expect( atob( images[ 1440 ] ) ).toBe( '1440x810' );
 	} );
 
 	it( 'uses JPEG where the browser cannot encode WebP', async () => {

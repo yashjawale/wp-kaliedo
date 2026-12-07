@@ -50,14 +50,15 @@ function isStatus( url: string ) {
  * Waits for the editor to say the images are ready. Until then it asks before the page
  * is left, which would stop the test from going elsewhere.
  *
- * @param page The editor page.
+ * @param page    The editor page.
+ * @param timeout How long the drawing may take, in milliseconds.
  */
-async function waitForImages( page: Page ) {
+async function waitForImages( page: Page, timeout?: number ) {
 	await expect(
 		page
 			.getByTestId( 'snackbar' )
 			.filter( { hasText: 'Kaliedo images are ready.' } )
-	).toBeVisible();
+	).toBeVisible( { timeout } );
 }
 
 /**
@@ -310,27 +311,86 @@ test.describe( 'Rendering images on save', () => {
 		expect( saves ).toEqual( [] );
 	} );
 
-	test( 'leaves built-in patterns alone', async ( {
+	test( 'draws with tints that are not hex colors', async ( {
 		page,
 		admin,
 		editor,
 	} ) => {
 		await saveRenderImage( page, admin, true );
-		const requests: string[] = [];
-		page.on( 'request', ( request ) => {
-			if ( isSave( request.url() ) || isStatus( request.url() ) ) {
-				requests.push( request.url() );
-			}
+		await admin.createNewPost();
+		// Blues, where the default tints are reds. New each run, to have something to draw.
+		await editor.insertBlock( {
+			name: 'wp-kaliedo/kaliedo',
+			attributes: {
+				backdrop: 'checks',
+				tint1: `rgb(0, ${ Date.now() % 40 }, 255)`,
+				tint2: 'hsl(240 100% 40%)',
+				tint3: 'blue',
+				tint4: 'oklch(0.3 0.15 264)',
+			},
 		} );
 
-		await admin.createNewPost();
-		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
 		const postId = await editor.publishPost();
+		await waitForImages( page, 30_000 );
 
 		await page.goto( `/?p=${ postId }` );
-		await expect(
-			page.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
-		).toHaveCount( 1 );
-		expect( requests ).toEqual( [] );
+		const image = page.locator( '.wp-block-wp-kaliedo-kaliedo__image' );
+		await expect
+			.poll( () =>
+				image.evaluate( ( element: HTMLImageElement ) =>
+					element.complete ? element.naturalWidth : 0
+				)
+			)
+			.toBeGreaterThan( 0 );
+
+		// Shrunk to one pixel, which gives the average color.
+		const [ red, , blue ] = await image.evaluate(
+			( element: HTMLImageElement ) => {
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = 1;
+				canvas.height = 1;
+				const context = canvas.getContext( '2d' )!;
+				context.drawImage( element, 0, 0, 1, 1 );
+				return Array.from( context.getImageData( 0, 0, 1, 1 ).data );
+			}
+		);
+		expect( blue ).toBeGreaterThan( red * 2 );
+	} );
+
+	test( 'draws the built-in patterns too', async ( {
+		page,
+		admin,
+		editor,
+	} ) => {
+		await saveRenderImage( page, admin, true );
+		await admin.createNewPost();
+		// Pattern images stay on the server, so use a new tint to have something to draw.
+		const tint1 = `#${ Date.now().toString( 16 ).slice( -6 ) }`;
+		for ( const backdrop of [
+			'aurora',
+			'ripples',
+			'rings',
+			'dots',
+			'checks',
+		] ) {
+			await editor.insertBlock( {
+				name: 'wp-kaliedo/kaliedo',
+				attributes: { backdrop, tint1 },
+			} );
+		}
+
+		const postId = await editor.publishPost();
+		// Five blocks are drawn one after the other.
+		await waitForImages( page, 60_000 );
+
+		await page.goto( `/?p=${ postId }` );
+		const images = page.locator( '.wp-block-wp-kaliedo-kaliedo__image' );
+		await expect( images ).toHaveCount( 5 );
+
+		// Each is a picture of its own.
+		const sources = await images.evaluateAll( ( elements ) =>
+			elements.map( ( element ) => element.getAttribute( 'src' ) )
+		);
+		expect( new Set( sources ).size ).toBe( 5 );
 	} );
 } );

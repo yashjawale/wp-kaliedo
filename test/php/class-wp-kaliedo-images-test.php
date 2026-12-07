@@ -117,7 +117,7 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 		$attributes = array_keys( $block_json['attributes'] );
 
 		// The picture does not depend on these: the image comes from mediaId, and the rest is not drawn.
-		$not_drawn = array( 'backdrop', 'url', 'alt', 'glassStrength' );
+		$not_drawn = array( 'url', 'alt', 'glassStrength' );
 		$drawn     = wp_kaliedo_picture_attr_names();
 
 		$this->assertSame( array(), array_values( array_diff( $attributes, $drawn, $not_drawn ) ), 'These attributes are in neither list.' );
@@ -161,25 +161,52 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * There is nothing to find without an image from the media library, or with a built-in pattern, even if the block still has an image.
+	 * A block that uses an image needs it to be in the media library.
 	 */
 	public function test_images_need_a_media_library_image() {
-		$id = $this->create_image_attachment();
-
 		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs(), 'webp' ) );
 		$this->assertNull( wp_kaliedo_get_target( $this->get_attrs( array( 'mediaId' => 999999 ) ), 'webp' ) );
+		$this->assertNull( wp_kaliedo_get_images( $this->get_attrs() ) );
+	}
+
+	/**
+	 * Built-in patterns need no image, so they share a folder, with other files for each pattern and tint.
+	 */
+	public function test_patterns_have_files_of_their_own() {
+		$hashes = array();
 
 		foreach ( array( 'aurora', 'ripples', 'rings', 'dots', 'checks' ) as $backdrop ) {
-			$attrs = $this->get_attrs(
-				array(
-					'backdrop' => $backdrop,
-					'mediaId'  => $id,
-				)
-			);
+			$target = wp_kaliedo_get_target( $this->get_attrs( array( 'backdrop' => $backdrop ) ), 'webp' );
 
-			$this->assertNull( wp_kaliedo_get_target( $attrs, 'webp' ), $backdrop );
-			$this->assertNull( wp_kaliedo_get_images( $attrs ), $backdrop );
+			$this->assertStringContainsString( '/wp-kaliedo/patterns/', $target['urls'][480] );
+			$hashes[] = $target['hash'];
 		}
+
+		$tinted   = $this->get_attrs(
+			array(
+				'backdrop' => 'aurora',
+				'tint1'    => '#ffffff',
+			)
+		);
+		$hashes[] = wp_kaliedo_get_target( $tinted, 'webp' )['hash'];
+
+		$this->assertSame( $hashes, array_values( array_unique( $hashes ) ) );
+	}
+
+	/**
+	 * An image that a pattern block had before does not change its picture.
+	 */
+	public function test_pattern_blocks_ignore_a_left_over_image() {
+		$plain    = $this->get_attrs( array( 'backdrop' => 'dots' ) );
+		$left     = $this->get_attrs(
+			array(
+				'backdrop' => 'dots',
+				'mediaId'  => $this->create_image_attachment(),
+			)
+		);
+		$expected = wp_kaliedo_get_target( $plain, 'webp' );
+
+		$this->assertSame( $expected, wp_kaliedo_get_target( $left, 'webp' ) );
 	}
 
 	/**
@@ -226,7 +253,7 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * There is nowhere to save the images of a block that has no image.
+	 * There is nowhere to save the images of a block whose image is missing.
 	 */
 	public function test_save_images_needs_an_image_block() {
 		$images = array(
@@ -235,7 +262,7 @@ class WP_Kaliedo_Images_Test extends WP_UnitTestCase {
 			1440 => 'c',
 		);
 
-		$this->assertFalse( wp_kaliedo_save_images( $this->get_attrs( array( 'backdrop' => 'aurora' ) ), 'webp', $images ) );
+		$this->assertFalse( wp_kaliedo_save_images( $this->get_attrs(), 'webp', $images ) );
 	}
 
 	/**

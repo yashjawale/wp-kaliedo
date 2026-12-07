@@ -48,7 +48,7 @@ function wp_kaliedo_image_height( $attrs, $width ) {
  * @return string[] Attribute names.
  */
 function wp_kaliedo_picture_attr_names() {
-	return array( 'mediaId', 'pattern', 'mirrored', 'ripple', 'focalPoint', 'diamondSize', 'tint1', 'tint2', 'tint3', 'tint4' );
+	return array( 'backdrop', 'mediaId', 'pattern', 'mirrored', 'ripple', 'focalPoint', 'diamondSize', 'tint1', 'tint2', 'tint3', 'tint4' );
 }
 
 /**
@@ -90,41 +90,52 @@ function wp_kaliedo_get_block_attrs( $block ) {
 }
 
 /**
- * Gets the folder that holds the files drawn from an image of the media library.
+ * Gets the folder that holds the files drawn from an image of the media library, or
+ * from the built-in patterns.
  *
- * @param int $id Attachment ID.
+ * @param int|string $name Attachment ID, or "patterns".
  * @return string Path of the folder.
  */
-function wp_kaliedo_get_directory( $id ) {
+function wp_kaliedo_get_directory( $name ) {
 	$upload = wp_upload_dir();
 
-	return $upload['basedir'] . '/wp-kaliedo/' . (int) $id;
+	return $upload['basedir'] . '/wp-kaliedo/' . $name;
 }
 
 /**
  * Works out where the files of a block are. Each image of the media library has its
- * own folder, so the files go with it when the image is deleted.
+ * own folder, so the files go with it when the image is deleted. Blocks with a
+ * built-in pattern share the "patterns" folder, and identical ones share files.
  *
  * Everything that changes the picture is in the hash, so old files are never reused.
  *
- * Only blocks that use an image from the media library have files. The built-in
- * patterns are CSS gradients that are not drawn, so they always stay CSS.
- *
  * @param array  $attrs     Block attributes, with defaults filled in.
  * @param string $extension File type: "webp", or "jpg" for browsers that cannot make WebP.
- * @return array|null The hash, and the paths and URLs by width. Null if the block has no image to draw.
+ * @return array|null The hash, and the paths and URLs by width. Null if the block uses an image that is not in the media library.
  */
 function wp_kaliedo_get_target( $attrs, $extension ) {
-	$file = 'image' === $attrs['backdrop'] && ! empty( $attrs['mediaId'] ) ? get_attached_file( $attrs['mediaId'] ) : false;
+	$picture = wp_kaliedo_picture_attrs( $attrs );
 
-	if ( ! $file || ! is_readable( $file ) ) {
-		return null;
+	if ( 'image' === $attrs['backdrop'] ) {
+		$file = empty( $attrs['mediaId'] ) ? false : get_attached_file( $attrs['mediaId'] );
+
+		if ( ! $file || ! is_readable( $file ) ) {
+			return null;
+		}
+
+		$folder = (int) $attrs['mediaId'];
+		$source = array( $file, filemtime( $file ) );
+	} else {
+		// A pattern block can still hold the image it had before.
+		unset( $picture['mediaId'] );
+		$folder = 'patterns';
+		$source = array();
 	}
 
 	$upload = wp_upload_dir();
-	$dir    = wp_kaliedo_get_directory( $attrs['mediaId'] );
-	$url    = $upload['baseurl'] . '/wp-kaliedo/' . (int) $attrs['mediaId'];
-	$hash   = md5( wp_json_encode( array( WP_KALIEDO_RENDER_VERSION, $file, filemtime( $file ), wp_kaliedo_picture_attrs( $attrs ) ) ) );
+	$dir    = wp_kaliedo_get_directory( $folder );
+	$url    = $upload['baseurl'] . '/wp-kaliedo/' . $folder;
+	$hash   = md5( wp_json_encode( array( WP_KALIEDO_RENDER_VERSION, $source, $picture ) ) );
 	$target = array(
 		'hash'  => $hash,
 		'paths' => array(),
@@ -217,7 +228,7 @@ function wp_kaliedo_save_atomically( $path, $write ) {
  * @param int $id Attachment ID.
  */
 function wp_kaliedo_delete_drawn_files( $id ) {
-	$dir = wp_kaliedo_get_directory( $id );
+	$dir = wp_kaliedo_get_directory( (int) $id );
 
 	foreach ( glob( "$dir/*" ) as $file ) {
 		wp_delete_file( $file );

@@ -117,9 +117,14 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 				'post_content' => $this->block_markup( $block ),
 			)
 		);
-		// None of these has anything to draw.
+		self::factory()->post->create(
+			array(
+				'post_title'   => 'Dots',
+				'post_content' => $this->block_markup( array( 'backdrop' => 'dots' ) ),
+			)
+		);
+		// Neither of these has anything to draw.
 		self::factory()->post->create( array( 'post_content' => $this->block_markup( $done ) ) );
-		self::factory()->post->create( array( 'post_content' => $this->block_markup( array( 'backdrop' => 'dots' ) ) ) );
 		self::factory()->post->create(
 			array(
 				'post_status'  => 'trash',
@@ -136,7 +141,8 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 
 		$data = $this->get_missing()->get_data();
 
-		$this->assertSame( array( 'Draft', 'Pattern', 'Widget' ), wp_list_pluck( $data['blocks'], 'title' ) );
+		$this->assertSame( array( 'Draft', 'Pattern', 'Dots', 'Widget' ), wp_list_pluck( $data['blocks'], 'title' ) );
+		$this->assertArrayNotHasKey( 'url', $data['blocks'][2]['attributes'] );
 		$this->assertSame( 1, $data['pages'] );
 		// The image's current address, not the one saved in the block.
 		$this->assertSame( wp_get_attachment_url( $id ), $data['blocks'][0]['attributes']['url'] );
@@ -255,25 +261,54 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A block with a built-in pattern, or without an image, has nothing to draw.
+	 * A block whose image is not in the media library cannot be drawn.
 	 */
-	public function test_status_refuses_blocks_without_an_image() {
-		$id = $this->create_image_attachment();
+	public function test_status_refuses_blocks_without_a_media_library_image() {
+		$response = $this->post( '/images/status', array( 'attributes' => $this->get_attrs() ) );
 
-		foreach ( array(
-			$this->get_attrs(
-				array(
-					'backdrop' => 'aurora',
-					'mediaId'  => $id,
-				)
-			),
-			$this->get_attrs(),
-		) as $attributes ) {
-			$response = $this->post( '/images/status', array( 'attributes' => $attributes ) );
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'wp_kaliedo_no_image', $response->get_data()['code'] );
+	}
 
-			$this->assertSame( 400, $response->get_status() );
-			$this->assertSame( 'wp_kaliedo_no_image', $response->get_data()['code'] );
-		}
+	/**
+	 * Built-in patterns are saved like images, and need no image of their own.
+	 */
+	public function test_saving_stores_the_images_of_a_pattern() {
+		$attributes = $this->get_attrs( array( 'backdrop' => 'rings' ) );
+
+		$response = $this->post(
+			'/images',
+			array(
+				'attributes' => $attributes,
+				'format'     => 'webp',
+				'images'     => $this->make_encoded_images( $attributes ),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertNotNull( wp_kaliedo_get_images( $attributes ) );
+	}
+
+	/**
+	 * Images that exist are not replaced, as identical blocks share them, also across authors.
+	 */
+	public function test_saving_does_not_replace_existing_images() {
+		$attributes = $this->get_attrs( array( 'backdrop' => 'checks' ) );
+		$this->fake_drawn_files( $attributes );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$response = $this->post(
+			'/images',
+			array(
+				'attributes' => $attributes,
+				'format'     => 'webp',
+				'images'     => $this->make_encoded_images( $attributes ),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		// The pretend files are empty, and stay so.
+		$this->assertSame( 0, filesize( wp_kaliedo_get_target( $attributes, 'webp' )['paths'][1440] ) );
 	}
 
 	/**
@@ -348,15 +383,13 @@ class WP_Kaliedo_Rest_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Blocks without an image from the media library cannot be saved.
+	 * Blocks whose image is not in the media library cannot be saved.
 	 */
-	public function test_saving_is_refused_for_blocks_without_an_image() {
-		$attributes = $this->get_editor_attributes( array( 'backdrop' => 'aurora' ) );
-
+	public function test_saving_is_refused_without_a_media_library_image() {
 		$response = $this->post(
 			'/images',
 			array(
-				'attributes' => $attributes,
+				'attributes' => $this->get_attrs( array( 'mediaId' => 999999 ) ),
 				'format'     => 'webp',
 				'images'     => $this->make_encoded_images( $this->get_attrs() ),
 			)

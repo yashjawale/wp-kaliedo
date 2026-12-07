@@ -163,22 +163,19 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A block that uses a built-in pattern keeps its CSS, even if it still has an image.
+	 * A block with a built-in pattern shows its image once it has been drawn, and CSS until then.
 	 */
-	public function test_css_is_kept_for_pattern_backdrops() {
+	public function test_pattern_blocks_use_their_image_once_drawn() {
 		update_option( 'wp_kaliedo_render_image', true );
+		$attrs = array( 'backdrop' => 'aurora' );
 
-		$html = do_blocks(
-			$this->get_block_markup(
-				array(
-					'backdrop' => 'aurora',
-					'mediaId'  => $this->create_image_attachment(),
-				)
-			)
-		);
+		$this->assertStringNotContainsString( '<img', do_blocks( $this->get_block_markup( $attrs ) ) );
 
-		$this->assertStringContainsString( '__background', $html );
-		$this->assertStringNotContainsString( '<img', $html );
+		$this->fake_drawn_files( $this->get_attrs( $attrs ) );
+		$html = do_blocks( $this->get_block_markup( $attrs ) );
+
+		$this->assertStringContainsString( '/wp-kaliedo/patterns/', $html );
+		$this->assertStringNotContainsString( '__background', $html );
 	}
 
 	/**

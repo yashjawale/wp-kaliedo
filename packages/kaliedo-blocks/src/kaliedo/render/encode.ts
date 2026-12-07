@@ -9,13 +9,8 @@
 /**
  * Internal dependencies
  */
-import {
-	IMAGE_WIDTHS,
-	drawKaliedo,
-	getImageHeight,
-	type DrawSettings,
-	type Pixels,
-} from './draw';
+import { drawBackdrop, type BackdropSettings } from './backdrop';
+import { IMAGE_WIDTHS, drawKaliedo, getImageHeight, type Pixels } from './draw';
 
 /**
  * Images ready to send to the server.
@@ -30,9 +25,12 @@ export type RenderedImages = {
  * What the worker is sent.
  */
 export type WorkerRequest = {
-	/** The block's image, cropped to the size of the largest file. */
-	source: Pixels;
-	settings: DrawSettings;
+	/**
+	 * The block's image, cropped to the size of the largest file. Left out for a
+	 * built-in pattern, which is drawn here.
+	 */
+	source?: Pixels;
+	settings: BackdropSettings;
 };
 
 /**
@@ -73,7 +71,7 @@ async function toBase64( blob: Blob ) {
  * WebP, or JPEG if the browser cannot encode WebP (Safari cannot).
  *
  * @param request          What to draw.
- * @param request.source   Pixels of the image.
+ * @param request.source   Pixels of the image, unless the block uses a pattern.
  * @param request.settings The block's settings.
  * @param createCanvas     Makes a canvas of a size.
  * @return The images, ready to send.
@@ -82,8 +80,12 @@ export async function encodeImages(
 	{ source, settings }: WorkerRequest,
 	createCanvas: ( width: number, height: number ) => Canvas
 ): Promise< RenderedImages > {
-	const { width, height } = source;
-	const drawn = drawKaliedo( source, settings );
+	const width = Math.max( ...IMAGE_WIDTHS );
+	const height = getImageHeight( settings.pattern, width );
+	const drawn = drawKaliedo(
+		source ?? drawBackdrop( settings, width, height ),
+		settings
+	);
 	const large = createCanvas( width, height );
 	large.context.putImageData(
 		new ImageData(
