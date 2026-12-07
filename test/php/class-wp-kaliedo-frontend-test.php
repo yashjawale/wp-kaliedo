@@ -89,7 +89,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 		$this->assertSame( 'A "quoted" description', $tags->get_attribute( 'alt' ) );
 		$this->assertSame( '1440', $tags->get_attribute( 'width' ) );
 		$this->assertSame( '1440', $tags->get_attribute( 'height' ) );
-		$this->assertStringContainsString( '120vw', $tags->get_attribute( 'sizes' ) );
+		$this->assertStringEndsWith( 'max(120vw, 120vh)', $tags->get_attribute( 'sizes' ) );
 		// WordPress adds these, and leaves the first images of a page eager.
 		$this->assertNull( $tags->get_attribute( 'loading' ) );
 		$this->assertNull( $tags->get_attribute( 'decoding' ) );
@@ -114,7 +114,7 @@ class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
 
 		$this->assertSame( '', $tags->get_attribute( 'alt' ) );
 		$this->assertStringContainsString( 'wp-block-wp-kaliedo-kaliedo__image--stripes', $tags->get_attribute( 'class' ) );
-		$this->assertStringContainsString( '100vw', $tags->get_attribute( 'sizes' ) );
+		$this->assertStringEndsWith( 'max(100vw, 46rem)', $tags->get_attribute( 'sizes' ) );
 		$this->assertSame( '810', $tags->get_attribute( 'height' ) );
 	}
 

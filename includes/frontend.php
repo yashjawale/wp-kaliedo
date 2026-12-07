@@ -48,8 +48,10 @@ function wp_kaliedo_render_block_image( $content, $block ) {
 		$is_radial ? 'radial' : 'stripes',
 		esc_url( $images[ max( $widths ) ] ),
 		esc_attr( implode( ', ', $srcset ) ),
-		// The radial image is drawn 120% as wide as the block, see style.scss.
-		$is_radial ? '120vw' : '100vw',
+		// How wide the image is shown, which on upright screens is more than the screen (see
+		// style.scss). Radial: 120% of the width or height of the screen. Stripes: the 16:9
+		// image covers the height of the block, at least 26rem.
+		$is_radial ? 'max(120vw, 120vh)' : 'max(100vw, 46rem)',
 		max( $widths ),
 		$images['height'],
 		esc_attr( $attrs['alt'] )

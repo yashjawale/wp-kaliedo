@@ -179,6 +179,8 @@ test.describe( 'Rendering images on save', () => {
 			'0'
 		);
 
+		// An upright phone screen, where the image is shown wider than the screen.
+		await page.setViewportSize( { width: 390, height: 844 } );
 		await page.goto( `/?p=${ postId }` );
 
 		// The CSS layers are gone, and the image has every size.
@@ -193,6 +195,11 @@ test.describe( 'Rendering images on save', () => {
 
 		// The browser can load it, and it is a picture, not a flat color.
 		await waitForLoad( image );
+		expect(
+			await image.evaluate(
+				( element: HTMLImageElement ) => element.currentSrc
+			)
+		).toMatch( /-1440\.(webp|jpg)$/ );
 		const colors = await image.evaluate( ( element: HTMLImageElement ) => {
 			const canvas = document.createElement( 'canvas' );
 			canvas.width = element.naturalWidth;
