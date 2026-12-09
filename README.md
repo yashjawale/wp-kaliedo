@@ -62,13 +62,14 @@ npm test             # all of the above
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and starts the plugin.
-- `includes/` – the PHP, one class per feature in the `WP_Kaliedo` namespace, each a
-  singleton (`traits/trait-singleton.php`) that adds its hooks in `init()`.
-  `class-plugin.php` lists them all and loads their files. `class-blocks.php` registers
-  the blocks, `class-editor.php` gives the editor script what it needs,
-  `class-frontend.php` sets the attributes of rendered images, and
-  `class-rendered-images.php` (with `class-image-usage.php`) deletes rendered images that
-  are no longer used.
+- `includes/` – the PHP, loaded by `helpers/autoloader.php`.
+  - `classes/` – one class per feature, in the `WP_Kaliedo\Classes` namespace, each a
+    singleton that adds its hooks in `init()`. `class-plugin.php` lists them all.
+    `class-blocks.php` registers the blocks, `class-editor.php` gives the editor script
+    what it needs, `class-frontend.php` sets the attributes of rendered images, and
+    `class-rendered-images.php` (with `class-image-usage.php`) deletes rendered images that
+    are no longer used.
+  - `traits/` – the `Singleton` trait, in the `WP_Kaliedo\Traits` namespace.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block. Inside, `index.ts`, `edit.tsx`
   and `save.tsx` register the block, `components/` has the pieces the editor and saved
   views share, `lib/` has types, constants and helpers, and `render/` makes the rendered
@@ -109,11 +110,11 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
   browser draw it onto a canvas and encodes it as WebP: 1440 px square for radial, 16:9
   for stripes. Nothing copies the effect, so the image follows `style.scss`.
 - `render/controls.tsx` uploads it. WordPress makes the smaller sizes and adds `srcset`
-  by itself; `includes/class-frontend.php` only sets `sizes`.
+  by itself; `includes/classes/class-frontend.php` only sets `sizes`.
 - Changing how the block looks removes the image from the block, as it would be out of
   date, and the button is back.
 - Rendered images that nothing shows any more are deleted when the post is saved or
-  deleted for good (`includes/class-rendered-images.php`). Other files are never touched. Revisions do
+  deleted for good (`includes/classes/class-rendered-images.php`). Other files are never touched. Revisions do
   not count, so restoring an old one can show a missing image, as can undoing past a save.
 - Deleting the image from the Media Library leaves the block with a broken image. Choose
   **Use CSS effect** in the inspector, then render again.
@@ -130,31 +131,29 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
 
 ## Adding a PHP feature
 
-Each feature of the plugin is a singleton class in `includes/`, in the `WP_Kaliedo`
-namespace. `get_instance()` creates it the first time, which runs its `init()` method.
-`includes/class-plugin.php` lists them all.
+Each feature of the plugin is a singleton class in `includes/classes/`, in the
+`WP_Kaliedo\Classes` namespace. `get_instance()` creates it the first time, which runs its
+`init()` method. `includes/classes/class-plugin.php` lists them all.
 
-1. Create `includes/class-<feature>.php` with the class. Give it a file docblock, a docblock
-   for the class and every method, `use Singleton;` (import `WP_Kaliedo\Traits\Singleton`)
-   and a protected `init()` method that calls `add_action()` and `add_filter()`.
-   `class-frontend.php` is a small example.
-2. Add `require_once __DIR__ . '/class-<feature>.php';` to `includes/class-plugin.php`.
-3. Add `<Feature>::get_instance();` to `Plugin::init()`.
-4. Add a test in `test/php/`, and add the class and its hooks to
+1. Create `includes/classes/class-<feature>.php` with the class. The autoloader finds it
+   from its name: `WP_Kaliedo\Classes\Some_Feature` is in `class-some-feature.php`. Give the
+   file a docblock, the class and every method a docblock, `use Singleton;` (import
+   `WP_Kaliedo\Traits\Singleton`) and a protected `init()` method that calls `add_action()`
+   and `add_filter()`. `class-frontend.php` is a small example.
+2. Add `<Feature>::get_instance();` to `Plugin::init()`.
+3. Add a test in `test/php/`, and add the class and its hooks to
    `class-wp-kaliedo-plugin-test.php`.
 
 Helpers that have no hooks and no state, such as `Image_Usage`, are plain classes with
-static methods. Classes are loaded with `require_once` and not an autoloader, as there are
-only a few.
-
-Classes are loaded with `require_once` and not an autoloader, as there are only a few.
+static methods. A deeper namespace is a folder, so
+`WP_Kaliedo\Classes\Group\Some_Feature` is in `includes/classes/group/class-some-feature.php`.
 
 ## Adding a block
 
 1. Create `packages/kaliedo-blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
    and, as needed, `render.php` and `style.scss`. `kaliedo/` is a working example.
 2. In `block.json`, set a unique `name`, set `category` to `wp-kaliedo` (registered by
-   `includes/class-blocks.php`), and use `wp-kaliedo-kaliedo-blocks` for `editorScript` and
+   `includes/classes/class-blocks.php`), and use `wp-kaliedo-kaliedo-blocks` for `editorScript` and
    `style` (not `file:` paths).
 3. Add `import './<block>';` to `src/index.ts`.
 4. If it has styles, add `@use "./<block>/style" as <block>;` to `src/style.scss`.

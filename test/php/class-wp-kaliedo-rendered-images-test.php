@@ -32,7 +32,7 @@ class WP_Kaliedo_Rendered_Images_Test extends WP_UnitTestCase {
 		);
 
 		if ( $rendered ) {
-			update_post_meta( $id, \WP_Kaliedo\Rendered_Images::META_KEY, true );
+			update_post_meta( $id, \WP_Kaliedo\Classes\Rendered_Images::META_KEY, true );
 		}
 
 		return $id;
@@ -60,7 +60,7 @@ class WP_Kaliedo_Rendered_Images_Test extends WP_UnitTestCase {
 	 * The editor can mark attachments, so the meta key is registered for them.
 	 */
 	public function test_render_meta_is_registered_for_attachments() {
-		$this->assertTrue( registered_meta_key_exists( 'post', \WP_Kaliedo\Rendered_Images::META_KEY, 'attachment' ) );
+		$this->assertTrue( registered_meta_key_exists( 'post', \WP_Kaliedo\Classes\Rendered_Images::META_KEY, 'attachment' ) );
 	}
 
 	/**

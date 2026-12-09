@@ -5,20 +5,13 @@
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo;
+namespace WP_Kaliedo\Classes;
 
 use WP_Kaliedo\Traits\Singleton;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
-require_once __DIR__ . '/traits/trait-singleton.php';
-require_once __DIR__ . '/class-blocks.php';
-require_once __DIR__ . '/class-editor.php';
-require_once __DIR__ . '/class-frontend.php';
-require_once __DIR__ . '/class-image-usage.php';
-require_once __DIR__ . '/class-rendered-images.php';
 
 /**
  * Starts every feature of the plugin.

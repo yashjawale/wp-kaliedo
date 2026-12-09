@@ -5,7 +5,7 @@
  * @package wp-kaliedo
  */
 
-use WP_Kaliedo\Image_Usage;
+use WP_Kaliedo\Classes\Image_Usage;
 
 /**
  * Tests how image IDs are read from content.

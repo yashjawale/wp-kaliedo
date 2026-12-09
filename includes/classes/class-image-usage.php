@@ -5,7 +5,7 @@
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo;
+namespace WP_Kaliedo\Classes;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

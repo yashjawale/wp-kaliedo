@@ -47,7 +47,7 @@ type MediaUpload = ( options: {
 function upload( mediaUpload: MediaUpload, file: File ) {
 	return new Promise< Media >( ( resolve, reject ) => {
 		mediaUpload( {
-			// Marks the image, so includes/class-rendered-images.php may delete it once unused.
+			// Marks the image, so includes/classes/class-rendered-images.php may delete it once unused.
 			additionalData: { meta: { _wp_kaliedo_render: true } },
 			allowedTypes: [ 'image' ],
 			filesList: [ file ],

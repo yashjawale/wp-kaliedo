@@ -5,7 +5,7 @@
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo;
+namespace WP_Kaliedo\Classes;
 
 use WP_Kaliedo\Traits\Singleton;
 
@@ -42,7 +42,7 @@ class Blocks {
 	 * @return void
 	 */
 	public function register_blocks() {
-		$metadata_files = glob( dirname( __DIR__ ) . '/build/scripts/kaliedo-blocks/*/block.json' );
+		$metadata_files = glob( dirname( __DIR__, 2 ) . '/build/scripts/kaliedo-blocks/*/block.json' );
 
 		// glob() gives false if it fails, which is treated as no blocks.
 		foreach ( false === $metadata_files ? array() : $metadata_files as $metadata_file ) {

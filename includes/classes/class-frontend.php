@@ -8,7 +8,7 @@
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo;
+namespace WP_Kaliedo\Classes;
 
 use WP_HTML_Tag_Processor;
 use WP_Kaliedo\Traits\Singleton;

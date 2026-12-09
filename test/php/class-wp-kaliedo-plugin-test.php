@@ -5,14 +5,14 @@
  * @package wp-kaliedo
  */
 
-use WP_Kaliedo\Blocks;
-use WP_Kaliedo\Editor;
-use WP_Kaliedo\Frontend;
-use WP_Kaliedo\Plugin;
-use WP_Kaliedo\Rendered_Images;
+use WP_Kaliedo\Classes\Blocks;
+use WP_Kaliedo\Classes\Editor;
+use WP_Kaliedo\Classes\Frontend;
+use WP_Kaliedo\Classes\Plugin;
+use WP_Kaliedo\Classes\Rendered_Images;
 
 /**
- * Checks the hooks added by WP_Kaliedo\Plugin::register().
+ * Checks the hooks added when WP_Kaliedo\Classes\Plugin starts.
  */
 class WP_Kaliedo_Plugin_Test extends WP_UnitTestCase {
 
