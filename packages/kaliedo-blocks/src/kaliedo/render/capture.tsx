@@ -20,7 +20,7 @@ import { BLOCK_CLASS, TINTS, getImageSize, getStyle } from '../utils';
 
 declare global {
 	interface Window {
-		/** Address of the block's stylesheet, set by includes/editor.php. */
+		/** Address of the block's stylesheet, set by includes/class-editor.php. */
 		wpKaliedoStyleUrl?: string;
 	}
 }

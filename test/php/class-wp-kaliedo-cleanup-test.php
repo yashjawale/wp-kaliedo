@@ -32,7 +32,7 @@ class WP_Kaliedo_Cleanup_Test extends WP_UnitTestCase {
 		);
 
 		if ( $rendered ) {
-			update_post_meta( $id, WP_KALIEDO_RENDER_META, true );
+			update_post_meta( $id, \WP_Kaliedo\Rendered_Images::META_KEY, true );
 		}
 
 		return $id;

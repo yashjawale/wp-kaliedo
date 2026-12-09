@@ -55,8 +55,13 @@ npm test             # all of the above
 
 ## Layout
 
-- `wp-kaliedo.php` – plugin entry; loads `build/build.php`, registers the blocks and loads `includes/`.
-- `includes/` – the PHP for rendered images: in the editor, on the front end and cleaning up.
+- `wp-kaliedo.php` – plugin entry; loads `build/build.php` and starts the plugin.
+- `includes/` – the PHP, one class per feature in the `WP_Kaliedo` namespace.
+  `class-plugin.php` lists them all and loads their files. `class-blocks.php` registers
+  the blocks, `class-editor.php` gives the editor script what it needs,
+  `class-frontend.php` sets the attributes of rendered images, and
+  `class-rendered-images.php` (with `class-image-usage.php`) deletes rendered images that
+  are no longer used.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
@@ -94,11 +99,11 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
   browser draw it onto a canvas and encodes it as WebP: 1440 px square for radial, 16:9
   for stripes. Nothing copies the effect, so the image follows `style.scss`.
 - `render/controls.tsx` uploads it. WordPress makes the smaller sizes and adds `srcset`
-  by itself; `includes/frontend.php` only sets `sizes`.
+  by itself; `includes/class-frontend.php` only sets `sizes`.
 - Changing how the block looks removes the image from the block, as it would be out of
   date, and the button is back.
 - Rendered images that nothing shows any more are deleted when the post is saved or
-  deleted for good (`includes/cleanup.php`). Other files are never touched. Revisions do
+  deleted for good (`includes/class-rendered-images.php`). Other files are never touched. Revisions do
   not count, so restoring an old one can show a missing image, as can undoing past a save.
 - Deleting the image from the Media Library leaves the block with a broken image. Choose
   **Use CSS effect** in the inspector, then render again.
