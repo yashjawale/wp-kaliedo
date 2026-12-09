@@ -1,14 +1,14 @@
 <?php
 /**
- * Tests for deleting rendered images that are no longer used.
+ * Tests for marking rendered images and deleting them when they are no longer used.
  *
  * @package wp-kaliedo
  */
 
 /**
- * Tests what is deleted when posts change.
+ * Tests the meta key and what is deleted when posts change.
  */
-class WP_Kaliedo_Cleanup_Test extends WP_UnitTestCase {
+class WP_Kaliedo_Rendered_Images_Test extends WP_UnitTestCase {
 
 	/**
 	 * Adds an image to the Media Library, without a file.
@@ -54,6 +54,13 @@ class WP_Kaliedo_Cleanup_Test extends WP_UnitTestCase {
 				$ids
 			)
 		);
+	}
+
+	/**
+	 * The editor can mark attachments, so the meta key is registered for them.
+	 */
+	public function test_render_meta_is_registered_for_attachments() {
+		$this->assertTrue( registered_meta_key_exists( 'post', \WP_Kaliedo\Rendered_Images::META_KEY, 'attachment' ) );
 	}
 
 	/**

@@ -1,0 +1,57 @@
+<?php
+/**
+ * Tests that the plugin hooks up each of its features.
+ *
+ * @package wp-kaliedo
+ */
+
+use WP_Kaliedo\Blocks;
+use WP_Kaliedo\Editor;
+use WP_Kaliedo\Frontend;
+use WP_Kaliedo\Rendered_Images;
+
+/**
+ * Checks the hooks added by WP_Kaliedo\Plugin::register().
+ */
+class WP_Kaliedo_Plugin_Test extends WP_UnitTestCase {
+
+	/**
+	 * Tells whether a method of a class is hooked to a hook.
+	 *
+	 * @param string $hook   Hook name.
+	 * @param string $class_name Class name.
+	 * @param string $method Method name.
+	 * @return bool Whether it is hooked.
+	 */
+	private function is_hooked( $hook, $class_name, $method ) {
+		global $wp_filter;
+
+		if ( ! isset( $wp_filter[ $hook ] ) ) {
+			return false;
+		}
+
+		foreach ( $wp_filter[ $hook ]->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				$function = $callback['function'];
+
+				if ( is_array( $function ) && $function[0] instanceof $class_name && $function[1] === $method ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Each feature adds its hooks when the plugin starts.
+	 */
+	public function test_every_feature_is_hooked() {
+		$this->assertTrue( $this->is_hooked( 'init', Blocks::class, 'register_blocks' ) );
+		$this->assertTrue( $this->is_hooked( 'enqueue_block_editor_assets', Editor::class, 'set_style_url' ) );
+		$this->assertTrue( $this->is_hooked( 'wp_content_img_tag', Frontend::class, 'set_image_sizes' ) );
+		$this->assertTrue( $this->is_hooked( 'init', Rendered_Images::class, 'register_meta' ) );
+		$this->assertTrue( $this->is_hooked( 'post_updated', Rendered_Images::class, 'clean_up_saved_post' ) );
+		$this->assertTrue( $this->is_hooked( 'deleted_post', Rendered_Images::class, 'clean_up_deleted_post' ) );
+	}
+}
