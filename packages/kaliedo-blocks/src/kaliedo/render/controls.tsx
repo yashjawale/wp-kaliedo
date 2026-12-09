@@ -19,7 +19,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import type { Attributes } from '../types';
-import { getCaptureSvg, renderImage } from './capture';
+import { renderImage } from './capture';
 
 /**
  * An image in the Media Library.
@@ -110,13 +110,16 @@ export default function RenderControls( {
 	const onRender = async () => {
 		const { backdrop, pattern } = attributes;
 		/**
-		 * Draws the picture as text, to compare. The alternative text is not part of it.
+		 * Lists what makes the picture, as text to compare. The alternative text and
+		 * the rendered image are not part of it.
 		 *
 		 * @param block Block attributes.
-		 * @return The SVG, without a stylesheet.
+		 * @return The attributes as JSON.
 		 */
-		const picture = ( block: Attributes ) =>
-			getCaptureSvg( { ...block, alt: '' }, '' );
+		const picture = ( block: Attributes ) => {
+			const { alt, renderedId, renderedUrl, ...rest } = block;
+			return JSON.stringify( rest );
+		};
 		/**
 		 * Tells whether the picture was changed after the button was pressed.
 		 *
