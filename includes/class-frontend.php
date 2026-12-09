@@ -11,6 +11,7 @@
 namespace WP_Kaliedo;
 
 use WP_HTML_Tag_Processor;
+use WP_Kaliedo\Traits\Singleton;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,12 +22,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Frontend {
 
+	use Singleton;
+
 	/**
 	 * Adds the hooks.
 	 *
 	 * @return void
 	 */
-	public function register() {
+	protected function init() {
 		add_filter( 'wp_content_img_tag', array( $this, 'set_image_sizes' ) );
 	}
 

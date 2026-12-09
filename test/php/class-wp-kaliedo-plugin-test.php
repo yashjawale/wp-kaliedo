@@ -8,6 +8,7 @@
 use WP_Kaliedo\Blocks;
 use WP_Kaliedo\Editor;
 use WP_Kaliedo\Frontend;
+use WP_Kaliedo\Plugin;
 use WP_Kaliedo\Rendered_Images;
 
 /**
@@ -41,6 +42,16 @@ class WP_Kaliedo_Plugin_Test extends WP_UnitTestCase {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Each class has one instance, and get_instance() is the only way to get it.
+	 */
+	public function test_every_class_is_a_singleton() {
+		foreach ( array( Plugin::class, Blocks::class, Editor::class, Frontend::class, Rendered_Images::class ) as $class_name ) {
+			$this->assertSame( $class_name::get_instance(), $class_name::get_instance(), $class_name );
+			$this->assertTrue( ( new ReflectionClass( $class_name ) )->getConstructor()->isPrivate(), $class_name );
+		}
 	}
 
 	/**

@@ -7,10 +7,13 @@
 
 namespace WP_Kaliedo;
 
+use WP_Kaliedo\Traits\Singleton;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/traits/trait-singleton.php';
 require_once __DIR__ . '/class-blocks.php';
 require_once __DIR__ . '/class-editor.php';
 require_once __DIR__ . '/class-frontend.php';
@@ -22,37 +25,17 @@ require_once __DIR__ . '/class-rendered-images.php';
  */
 class Plugin {
 
-	/**
-	 * Folder of the plugin, with a trailing slash.
-	 *
-	 * @var string
-	 */
-	private $path;
+	use Singleton;
 
 	/**
-	 * Sets where the plugin is.
-	 *
-	 * @param string $path Folder of the plugin, with a trailing slash.
-	 */
-	public function __construct( $path ) {
-		$this->path = $path;
-	}
-
-	/**
-	 * Adds the hooks of each feature. Add new features to this list.
+	 * Starts each feature, which adds its own hooks. Add new features here.
 	 *
 	 * @return void
 	 */
-	public function register() {
-		$features = array(
-			new Blocks( $this->path . 'build/scripts/kaliedo-blocks' ), // Registers the blocks.
-			new Editor(),                                               // Gives the editor script what it needs.
-			new Frontend(),                                             // Shows rendered images.
-			new Rendered_Images(),                                      // Marks and cleans up rendered images.
-		);
-
-		foreach ( $features as $feature ) {
-			$feature->register();
-		}
+	protected function init() {
+		Blocks::get_instance();          // Registers the blocks.
+		Editor::get_instance();          // Gives the editor script what it needs.
+		Frontend::get_instance();        // Shows rendered images.
+		Rendered_Images::get_instance(); // Marks and cleans up rendered images.
 	}
 }

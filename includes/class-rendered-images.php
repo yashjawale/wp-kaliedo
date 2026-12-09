@@ -11,6 +11,7 @@
 
 namespace WP_Kaliedo;
 
+use WP_Kaliedo\Traits\Singleton;
 use WP_Post;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,6 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Keeps track of the rendered images in the Media Library.
  */
 class Rendered_Images {
+
+	use Singleton;
 
 	/**
 	 * Meta key that marks an image as rendered by this plugin. Keep in step with
@@ -33,7 +36,7 @@ class Rendered_Images {
 	 *
 	 * @return void
 	 */
-	public function register() {
+	protected function init() {
 		add_action( 'init', array( $this, 'register_meta' ) );
 		add_action( 'post_updated', array( $this, 'clean_up_saved_post' ), 10, 3 );
 		add_action( 'deleted_post', array( $this, 'clean_up_deleted_post' ), 10, 2 );

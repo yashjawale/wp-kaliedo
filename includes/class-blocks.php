@@ -7,6 +7,8 @@
 
 namespace WP_Kaliedo;
 
+use WP_Kaliedo\Traits\Singleton;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -17,33 +19,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Blocks {
 
+	use Singleton;
+
 	/**
 	 * Slug of the block category. Keep in step with the category of each block.json.
 	 */
 	const CATEGORY = 'wp-kaliedo';
 
 	/**
-	 * Folder that holds the built blocks, one folder each.
-	 *
-	 * @var string
-	 */
-	private $directory;
-
-	/**
-	 * Sets where the built blocks are.
-	 *
-	 * @param string $directory Folder that holds the built blocks.
-	 */
-	public function __construct( $directory ) {
-		$this->directory = $directory;
-	}
-
-	/**
 	 * Adds the hooks.
 	 *
 	 * @return void
 	 */
-	public function register() {
+	protected function init() {
 		add_action( 'init', array( $this, 'register_blocks' ) );
 		add_filter( 'block_categories_all', array( $this, 'add_category' ) );
 	}
@@ -54,7 +42,7 @@ class Blocks {
 	 * @return void
 	 */
 	public function register_blocks() {
-		$metadata_files = glob( $this->directory . '/*/block.json' );
+		$metadata_files = glob( dirname( __DIR__ ) . '/build/scripts/kaliedo-blocks/*/block.json' );
 
 		// glob() gives false if it fails, which is treated as no blocks.
 		foreach ( false === $metadata_files ? array() : $metadata_files as $metadata_file ) {

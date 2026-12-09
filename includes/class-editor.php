@@ -7,6 +7,8 @@
 
 namespace WP_Kaliedo;
 
+use WP_Kaliedo\Traits\Singleton;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -16,12 +18,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Editor {
 
+	use Singleton;
+
 	/**
 	 * Adds the hooks.
 	 *
 	 * @return void
 	 */
-	public function register() {
+	protected function init() {
 		add_action( 'enqueue_block_editor_assets', array( $this, 'set_style_url' ) );
 	}
 

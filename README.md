@@ -62,7 +62,8 @@ npm test             # all of the above
 ## Layout
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and starts the plugin.
-- `includes/` – the PHP, one class per feature in the `WP_Kaliedo` namespace.
+- `includes/` – the PHP, one class per feature in the `WP_Kaliedo` namespace, each a
+  singleton (`traits/trait-singleton.php`) that adds its hooks in `init()`.
   `class-plugin.php` lists them all and loads their files. `class-blocks.php` registers
   the blocks, `class-editor.php` gives the editor script what it needs,
   `class-frontend.php` sets the attributes of rendered images, and
@@ -129,16 +130,22 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
 
 ## Adding a PHP feature
 
-Each feature of the plugin is a class in `includes/`, in the `WP_Kaliedo` namespace, with a
-`register()` method that adds its hooks. `includes/class-plugin.php` lists them all.
+Each feature of the plugin is a singleton class in `includes/`, in the `WP_Kaliedo`
+namespace. `get_instance()` creates it the first time, which runs its `init()` method.
+`includes/class-plugin.php` lists them all.
 
 1. Create `includes/class-<feature>.php` with the class. Give it a file docblock, a docblock
-   for the class and every method, and a `register()` method that calls `add_action()` and
-   `add_filter()`. `class-frontend.php` is a small example.
+   for the class and every method, `use Singleton;` (import `WP_Kaliedo\Traits\Singleton`)
+   and a protected `init()` method that calls `add_action()` and `add_filter()`.
+   `class-frontend.php` is a small example.
 2. Add `require_once __DIR__ . '/class-<feature>.php';` to `includes/class-plugin.php`.
-3. Add `new <Feature>()` to the list in `Plugin::register()`.
-4. Add a test in `test/php/`, and a check to `class-wp-kaliedo-plugin-test.php` that the
-   hooks are added.
+3. Add `<Feature>::get_instance();` to `Plugin::init()`.
+4. Add a test in `test/php/`, and add the class and its hooks to
+   `class-wp-kaliedo-plugin-test.php`.
+
+Helpers that have no hooks and no state, such as `Image_Usage`, are plain classes with
+static methods. Classes are loaded with `require_once` and not an autoloader, as there are
+only a few.
 
 Classes are loaded with `require_once` and not an autoloader, as there are only a few.
 

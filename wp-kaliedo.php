@@ -36,4 +36,4 @@ require_once $wp_kaliedo_build;
 
 require_once __DIR__ . '/includes/class-plugin.php';
 
-( new WP_Kaliedo\Plugin( plugin_dir_path( __FILE__ ) ) )->register();
+WP_Kaliedo\Plugin::get_instance();
