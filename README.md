@@ -14,6 +14,7 @@ npm install
 composer install
 npm run build        # or: npm run dev (watch mode)
 npm run typecheck    # wp-build strips types without checking them
+npm run plugin-zip   # build, then wp-kaliedo.zip: the plugin to install on a site
 npm run env start    # http://localhost:8888 (admin / password)
 ```
 

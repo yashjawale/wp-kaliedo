@@ -38,6 +38,7 @@
 		"test:php": "wp-env run cli --config=.wp-env.test.json --env-cwd=wp-content/plugins/wp-kaliedo vendor/bin/phpunit",
 		"test:e2e": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json",
 		"prepare": "husky",
+		"plugin-zip": "npm run build && wp-scripts plugin-zip",
 		"clean": "node -e \"fs.rmSync('build', { recursive: true, force: true })\"",
 		"prebuild": "npm run clean",
 		"predev": "npm run clean",
