@@ -19,6 +19,10 @@ npm run env start    # http://localhost:8888 (admin / password)
 
 ## Linting
 
+`npm install` also sets up a Git pre-commit hook (Husky) that runs Prettier, ESLint,
+Stylelint and PHP_CodeSniffer on the staged files. Skip it in an emergency with
+`git commit --no-verify`: CI runs the same checks on the whole project.
+
 ```bash
 npm run lint         # ESLint (TS/JS) and Stylelint (SCSS)
 npm run format       # format with Prettier
