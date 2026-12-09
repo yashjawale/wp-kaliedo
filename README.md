@@ -118,6 +118,21 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
 - The browser has to be able to read the source image's pixels, so images served from
   another origin without CORS headers cannot be rendered.
 
+## Adding a PHP feature
+
+Each feature of the plugin is a class in `includes/`, in the `WP_Kaliedo` namespace, with a
+`register()` method that adds its hooks. `includes/class-plugin.php` lists them all.
+
+1. Create `includes/class-<feature>.php` with the class. Give it a file docblock, a docblock
+   for the class and every method, and a `register()` method that calls `add_action()` and
+   `add_filter()`. `class-frontend.php` is a small example.
+2. Add `require_once __DIR__ . '/class-<feature>.php';` to `includes/class-plugin.php`.
+3. Add `new <Feature>()` to the list in `Plugin::register()`.
+4. Add a test in `test/php/`, and a check to `class-wp-kaliedo-plugin-test.php` that the
+   hooks are added.
+
+Classes are loaded with `require_once` and not an autoloader, as there are only a few.
+
 ## Adding a block
 
 1. Create `packages/kaliedo-blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
