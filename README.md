@@ -47,14 +47,16 @@ npm test             # all of the above
   development site on port 8888, and it is started automatically by `test:e2e`.
   To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
   Docker.
-- PHP tests are in `test/php/`, end-to-end tests in `test/e2e/specs/`. The end-to-end
-  tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
+- PHP tests are in `test/php/`, and end-to-end tests in `test/e2e/specs/`. The
+  end-to-end tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`,
+  `editor`).
 - Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
   go to `artifacts/`.
 
 ## Layout
 
-- `wp-kaliedo.php` – plugin entry; loads `build/build.php` and registers the blocks.
+- `wp-kaliedo.php` – plugin entry; loads `build/build.php`, registers the blocks and loads `includes/`.
+- `includes/` – the PHP for rendered images: in the editor, on the front end and cleaning up.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
@@ -81,6 +83,35 @@ a height or aspect ratio to use it as an image. Controls:
 - Glass effect: rippled glass on or off, glass strength.
 - Four tint colors.
 - Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
+
+### Rendered image
+
+The **Render image** button in the block inspector turns the effect into a regular image,
+which is easier on low-end devices. The image goes to the Media Library, and the block
+saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
+
+- `render/capture.tsx` puts the block's own markup and stylesheet inside an SVG, has the
+  browser draw it onto a canvas and encodes it as WebP: 1440 px square for radial, 16:9
+  for stripes. Nothing copies the effect, so the image follows `style.scss`.
+- `render/controls.tsx` uploads it. WordPress makes the smaller sizes and adds `srcset`
+  by itself; `includes/frontend.php` only sets `sizes`.
+- Changing how the block looks removes the image from the block, as it would be out of
+  date, and the button is back.
+- Rendered images that nothing shows any more are deleted when the post is saved or
+  deleted for good (`includes/cleanup.php`). Other files are never touched. Revisions do
+  not count, so restoring an old one can show a missing image, as can undoing past a save.
+- Deleting the image from the Media Library leaves the block with a broken image. Choose
+  **Use CSS effect** in the inspector, then render again.
+- **Safari, and every browser on iOS, cannot render**, as it can draw the SVG black or at
+  the wrong size.
+- A picture has one shape: stripes are cropped to the block, and the diamonds, ripple and
+  built-in patterns are sized for the width a picture is usually shown at (1080 px radial,
+  720 px stripes), so they look smaller or larger than the CSS in much narrower or wider
+  blocks.
+- Tints can be any CSS color, except `var()`: the SVG cannot reach the theme's
+  variables, so the image uses the default tint instead.
+- The browser has to be able to read the source image's pixels, so images served from
+  another origin without CORS headers cannot be rendered.
 
 ## Adding a block
 

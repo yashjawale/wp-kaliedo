@@ -11,10 +11,9 @@ import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 /**
  * Internal dependencies
  */
-import Background from './background';
-import GlassFilter from './glass-filter';
 import type { Attributes } from './types';
 import { BLOCK_CLASS, getStyle } from './utils';
+import Visual from './visual';
 
 /**
  * Renders the markup that is saved to the post content.
@@ -31,8 +30,7 @@ export default function save( { attributes }: BlockSaveProps< Attributes > ) {
 
 	return (
 		<div { ...blockProps }>
-			<GlassFilter />
-			<Background attributes={ attributes } />
+			<Visual attributes={ attributes } />
 			<div { ...innerBlocksProps } />
 		</div>
 	);

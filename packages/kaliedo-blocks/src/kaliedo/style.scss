@@ -157,6 +157,7 @@ $stripe-size: 8%;
 	min-height: 24rem;
 	padding: 1em;
 	overflow: hidden;
+	// Also shows while the rendered image loads, and fills its corners.
 	background: var(--kaliedo-tint-4);
 	isolation: isolate;
 
@@ -193,6 +194,34 @@ $stripe-size: 8%;
 
 	&__facet {
 		@include facet;
+	}
+
+	// The rendered image that replaces the background (see visual.tsx).
+	// It is placed like the CSS version, so both look alike.
+	&__image {
+		position: absolute;
+		display: block;
+		max-width: none;
+
+		// Square, as wide as the facets above, which are 120% of the background: the block
+		// and the 1rem it reaches past on each side.
+		&--radial {
+			top: 50%;
+			left: 50%;
+			width: max(calc(120% + 2.4rem), 120vh);
+			height: auto;
+			aspect-ratio: 1;
+			transform: translate(-50%, -50%);
+		}
+
+		// Fills the same area as the background.
+		&--stripes {
+			top: -1rem;
+			left: -1rem;
+			width: calc(100% + 2rem);
+			height: calc(100% + 2rem);
+			object-fit: cover;
+		}
 	}
 
 	// A copy of the stripes, flipped and masked to every other stripe.

@@ -25,5 +25,8 @@ export default async function globalSetup( config: FullConfig ) {
 	await requestUtils.setupRest();
 	await requestUtils.activatePlugin( 'wp-kaliedo' );
 
+	// A site needs a theme to show anything on the front end, which some tests visit.
+	await requestUtils.activateTheme( 'twentytwentythree' );
+
 	await requestContext.dispose();
 }

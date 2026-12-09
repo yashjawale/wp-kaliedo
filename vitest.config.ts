@@ -13,5 +13,7 @@ export default defineConfig( {
 		include: [ 'packages/*/src/**/*.test.{ts,tsx}' ],
 		environment: 'jsdom',
 		setupFiles: [ './test/unit/setup.ts' ],
+		// WordPress packages import JSON files, which Node only accepts when Vite processes them.
+		server: { deps: { inline: [ /@wordpress\// ] } },
 	},
 } );

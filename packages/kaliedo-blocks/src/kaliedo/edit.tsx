@@ -30,10 +30,10 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { PATTERN_BACKDROPS } from './backdrops';
-import Background from './background';
-import GlassFilter from './glass-filter';
+import RenderControls from './render/controls';
 import type { Attributes, Backdrop, Pattern } from './types';
 import { BLOCK_CLASS, PATTERNS, TINTS, getStyle } from './utils';
+import Visual from './visual';
 
 /**
  * Image fields the media library gives back.
@@ -44,11 +44,13 @@ type Media = { id?: number; url?: string; alt?: string };
  * Renders the block and its controls in the editor.
  *
  * @param props               Block edit props.
+ * @param props.clientId      ID of the block.
  * @param props.attributes    Block attributes.
  * @param props.setAttributes Updates block attributes.
  * @return The editor view.
  */
 export default function Edit( {
+	clientId,
 	attributes,
 	setAttributes,
 }: BlockEditProps< Attributes > ) {
@@ -71,6 +73,19 @@ export default function Edit( {
 	} );
 
 	/**
+	 * Changes how the picture looks. A rendered image would then be out of date, so it
+	 * is removed and the CSS effect is back.
+	 *
+	 * @param next Attributes to change.
+	 */
+	const change = ( next: Partial< Attributes > ) =>
+		setAttributes( {
+			...next,
+			renderedId: undefined,
+			renderedUrl: undefined,
+		} );
+
+	/**
 	 * Stores the image picked in the media library.
 	 *
 	 * @param media Selected image.
@@ -79,7 +94,7 @@ export default function Edit( {
 		if ( ! media?.url ) {
 			return;
 		}
-		setAttributes( {
+		change( {
 			mediaId: media.id,
 			url: media.url,
 			alt: media.alt ?? '',
@@ -107,9 +122,7 @@ export default function Edit( {
 						<Button
 							key={ value }
 							variant="secondary"
-							onClick={ () =>
-								setAttributes( { backdrop: value } )
-							}
+							onClick={ () => change( { backdrop: value } ) }
 						>
 							{ label }
 						</Button>
@@ -147,7 +160,7 @@ export default function Edit( {
 							...PATTERN_BACKDROPS,
 						] }
 						onChange={ ( value ) =>
-							setAttributes( { backdrop: value as Backdrop } )
+							change( { backdrop: value as Backdrop } )
 						}
 						help={ __(
 							'Patterns use the tint colors below.',
@@ -163,7 +176,7 @@ export default function Edit( {
 						value={ pattern }
 						options={ PATTERNS }
 						onChange={ ( value ) =>
-							setAttributes( { pattern: value as Pattern } )
+							change( { pattern: value as Pattern } )
 						}
 						__next40pxDefaultSize
 					/>
@@ -175,7 +188,7 @@ export default function Edit( {
 							) }
 							checked={ mirrored }
 							onChange={ ( value ) =>
-								setAttributes( { mirrored: value } )
+								change( { mirrored: value } )
 							}
 						/>
 					) }
@@ -184,7 +197,7 @@ export default function Edit( {
 							label={ __( 'Diamond size', 'wp-kaliedo' ) }
 							value={ attributes.diamondSize }
 							onChange={ ( value ) =>
-								setAttributes( { diamondSize: value ?? 96 } )
+								change( { diamondSize: value ?? 96 } )
 							}
 							min={ 24 }
 							max={ 240 }
@@ -201,7 +214,7 @@ export default function Edit( {
 							url={ url ?? '' }
 							value={ focalPoint }
 							onChange={ ( value ) =>
-								setAttributes( { focalPoint: value } )
+								change( { focalPoint: value } )
 							}
 						/>
 						<TextareaControl
@@ -229,15 +242,13 @@ export default function Edit( {
 							'wp-kaliedo'
 						) }
 						checked={ ripple }
-						onChange={ ( value ) =>
-							setAttributes( { ripple: value } )
-						}
+						onChange={ ( value ) => change( { ripple: value } ) }
 					/>
 					<RangeControl
 						label={ __( 'Glass strength', 'wp-kaliedo' ) }
 						value={ attributes.glassStrength }
 						onChange={ ( value ) =>
-							setAttributes( { glassStrength: value ?? 0.45 } )
+							change( { glassStrength: value ?? 0.45 } )
 						}
 						min={ 0 }
 						max={ 1 }
@@ -255,16 +266,21 @@ export default function Edit( {
 							label={ label }
 							value={ attributes[ attribute ] }
 							onChange={ ( value?: string ) =>
-								setAttributes( { [ attribute ]: value } )
+								change( { [ attribute ]: value } )
 							}
 						/>
 					) ) }
 				</PanelBody>
 			</InspectorControls>
 
+			<RenderControls
+				clientId={ clientId }
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+			/>
+
 			<div { ...blockProps }>
-				<GlassFilter />
-				<Background attributes={ attributes } />
+				<Visual attributes={ attributes } />
 				<div { ...innerBlocksProps } />
 			</div>
 		</>

@@ -33,7 +33,9 @@
 		"tint1": { "type": "string" },
 		"tint2": { "type": "string" },
 		"tint3": { "type": "string" },
-		"tint4": { "type": "string" }
+		"tint4": { "type": "string" },
+		"renderedId": { "type": "number" },
+		"renderedUrl": { "type": "string" }
 	},
 	"supports": {
 		"html": false,

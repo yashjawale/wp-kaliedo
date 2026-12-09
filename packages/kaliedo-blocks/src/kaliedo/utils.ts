@@ -28,7 +28,7 @@ export const FACET_ROTATIONS = Array.from(
 
 /**
  * Tint colors in the order of the `tint1` to `tint4` attributes. The defaults
- * match the ones in style.scss, and are only used to show the current value.
+ * are only used to show the current value.
  */
 export const TINTS = [
 	{
@@ -103,4 +103,16 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 	} );
 
 	return style as React.CSSProperties;
+}
+
+/**
+ * Gets the size of the rendered image. Radial images are square, the others 16:9.
+ *
+ * @param pattern Arrangement of the kaleidoscope.
+ * @return Width and height in pixels.
+ */
+export function getImageSize( pattern: Pattern ) {
+	const width = 1440;
+
+	return { width, height: pattern === 'radial' ? width : ( width * 9 ) / 16 };
 }
