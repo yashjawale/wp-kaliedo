@@ -18,6 +18,8 @@ class Editor {
 
 	/**
 	 * Adds the hooks.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_action( 'enqueue_block_editor_assets', array( $this, 'set_style_url' ) );
@@ -26,10 +28,18 @@ class Editor {
 	/**
 	 * Tells the script where the block's stylesheet is. Images are made from it, and the
 	 * editor does not have it in a place the script can read.
+	 *
+	 * @return void
 	 */
 	public function set_style_url() {
 		$style = wp_styles()->query( 'wp-kaliedo-kaliedo-blocks' );
-		$src   = $style->src;
+
+		// Without the stylesheet, or its address, there is nothing to point the script to.
+		if ( ! $style || ! $style->src ) {
+			return;
+		}
+
+		$src = $style->src;
 
 		// Right-to-left sites load a mirrored stylesheet, so the images have to be made from it.
 		if ( is_rtl() ) {

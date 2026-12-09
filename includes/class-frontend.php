@@ -23,6 +23,8 @@ class Frontend {
 
 	/**
 	 * Adds the hooks.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_filter( 'wp_content_img_tag', array( $this, 'set_image_sizes' ) );

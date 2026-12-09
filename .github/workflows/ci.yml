@@ -40,6 +40,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: composer lint
+      - run: composer analyse
       - run: npm run build
 
   # Unit tests need neither WordPress nor Docker.

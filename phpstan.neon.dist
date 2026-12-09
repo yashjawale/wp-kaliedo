@@ -1,0 +1,9 @@
+# PHPStan configuration: static analysis of the plugin code. Run with `composer analyse`.
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 8
+	paths:
+		- wp-kaliedo.php
+		- includes

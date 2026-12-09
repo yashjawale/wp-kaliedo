@@ -30,6 +30,8 @@ class Rendered_Images {
 
 	/**
 	 * Adds the hooks.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_action( 'init', array( $this, 'register_meta' ) );
@@ -39,6 +41,8 @@ class Rendered_Images {
 
 	/**
 	 * Lets the editor mark an image while it uploads it.
+	 *
+	 * @return void
 	 */
 	public function register_meta() {
 		register_post_meta(
@@ -71,6 +75,8 @@ class Rendered_Images {
 	 * @param int     $post_id     Post ID.
 	 * @param WP_Post $post_after  The saved post.
 	 * @param WP_Post $post_before The post as it was.
+	 *
+	 * @return void
 	 */
 	public function clean_up_saved_post( $post_id, $post_after, $post_before ) {
 		// An autosave is not the author saving, so the old image may still be wanted back.
@@ -98,6 +104,8 @@ class Rendered_Images {
 	 *
 	 * @param int     $post_id Post ID.
 	 * @param WP_Post $post    The deleted post.
+	 *
+	 * @return void
 	 */
 	public function clean_up_deleted_post( $post_id, $post ) {
 		if ( 'revision' !== $post->post_type ) {
@@ -109,6 +117,8 @@ class Rendered_Images {
 	 * Deletes those of the given images that were rendered by this plugin and are not used.
 	 *
 	 * @param int[] $ids Attachment IDs.
+	 *
+	 * @return void
 	 */
 	private function delete_unused( $ids ) {
 		foreach ( array_unique( $ids ) as $id ) {

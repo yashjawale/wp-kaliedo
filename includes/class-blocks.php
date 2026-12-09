@@ -34,6 +34,8 @@ class Blocks {
 
 	/**
 	 * Adds the hooks.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_action( 'init', array( $this, 'register_blocks' ) );
@@ -41,9 +43,14 @@ class Blocks {
 
 	/**
 	 * Registers each folder that has a block.json.
+	 *
+	 * @return void
 	 */
 	public function register_blocks() {
-		foreach ( glob( $this->directory . '/*/block.json' ) as $metadata_file ) {
+		$metadata_files = glob( $this->directory . '/*/block.json' );
+
+		// glob() gives false if it fails, which is treated as no blocks.
+		foreach ( false === $metadata_files ? array() : $metadata_files as $metadata_file ) {
 			register_block_type( dirname( $metadata_file ) );
 		}
 	}

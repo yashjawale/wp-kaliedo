@@ -48,7 +48,7 @@ class Image_Usage {
 
 		// The address of the file or of one of its sizes (name-300x200.webp), but not of
 		// another file whose name starts the same (name-1.webp).
-		$pattern = preg_quote( preg_replace( '/\.[^.]+$/', '', $file ), '#' ) . '(-[0-9]+x[0-9]+)?\.';
+		$pattern = preg_quote( (string) preg_replace( '/\.[^.]+$/', '', $file ), '#' ) . '(-[0-9]+x[0-9]+)?\.';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP_Query cannot search for a pattern, and the answer must be current.
 		$in_post = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_type <> 'revision' AND post_content REGEXP %s LIMIT 1", $pattern ) );

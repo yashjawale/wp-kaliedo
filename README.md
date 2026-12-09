@@ -24,6 +24,7 @@ npm run lint         # ESLint (TS/JS) and Stylelint (SCSS)
 npm run format       # format with Prettier
 composer lint        # PHP_CodeSniffer: WordPress standards, PHP 7.4+ compatibility
 composer format      # fix PHP problems automatically
+composer analyse     # PHPStan (level 8) on wp-kaliedo.php and includes/
 ```
 
 Tool versions follow the

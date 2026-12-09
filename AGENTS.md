@@ -41,7 +41,8 @@ Run these before finishing a change:
 ```bash
 npm run typecheck
 npm run lint      # TypeScript, JavaScript and SCSS
-composer lint     # PHP
+composer lint     # PHP coding standards
+composer analyse  # PHP static analysis (PHPStan)
 npm run build
 ```
 

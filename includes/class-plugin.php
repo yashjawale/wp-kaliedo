@@ -40,6 +40,8 @@ class Plugin {
 
 	/**
 	 * Adds the hooks of each feature. Add new features to this list.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		$features = array(
