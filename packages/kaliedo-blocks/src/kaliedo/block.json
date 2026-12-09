@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "wp-kaliedo/kaliedo",
 	"title": "Kaliedo",
-	"category": "media",
+	"category": "wp-kaliedo",
 	"icon": "art",
 	"description": "A kaleidoscope effect built from an image or a built-in pattern. Use it as an image, or as a background for other blocks.",
 	"keywords": [ "kaleidoscope", "background", "image", "pattern" ],

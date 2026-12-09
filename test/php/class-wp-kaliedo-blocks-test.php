@@ -22,6 +22,19 @@ class WP_Kaliedo_Blocks_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The block is listed under a category that the plugin registers, or the inserter would not know it.
+	 */
+	public function test_kaliedo_block_has_a_registered_category() {
+		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'wp-kaliedo/kaliedo' );
+		$context    = new WP_Block_Editor_Context( array( 'name' => 'core/edit-post' ) );
+		$slugs      = wp_list_pluck( get_block_categories( $context ), 'slug' );
+
+		$this->assertNotNull( $block_type, 'Run "npm run build" first: the plugin registers blocks from the build.' );
+		$this->assertSame( 'wp-kaliedo', $block_type->category );
+		$this->assertContains( $block_type->category, $slugs );
+	}
+
+	/**
 	 * Attributes that are left out of the post content get their defaults from block.json.
 	 */
 	public function test_kaliedo_block_attributes_have_defaults() {

@@ -12,9 +12,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers every built block. wp-build does not generate block registration yet.
+ * Registers every built block, and the category they are listed under. wp-build does not
+ * generate block registration yet.
  */
 class Blocks {
+
+	/**
+	 * Slug of the block category. Keep in step with the category of each block.json.
+	 */
+	const CATEGORY = 'wp-kaliedo';
 
 	/**
 	 * Folder that holds the built blocks, one folder each.
@@ -39,6 +45,7 @@ class Blocks {
 	 */
 	public function register() {
 		add_action( 'init', array( $this, 'register_blocks' ) );
+		add_filter( 'block_categories_all', array( $this, 'add_category' ) );
 	}
 
 	/**
@@ -53,5 +60,20 @@ class Blocks {
 		foreach ( false === $metadata_files ? array() : $metadata_files as $metadata_file ) {
 			register_block_type( dirname( $metadata_file ) );
 		}
+	}
+
+	/**
+	 * Adds the category the blocks are listed under in the inserter.
+	 *
+	 * @param array<int, array<string, string>> $categories Block categories.
+	 * @return array<int, array<string, string>> The categories, with this plugin's.
+	 */
+	public function add_category( $categories ) {
+		$categories[] = array(
+			'slug'  => self::CATEGORY,
+			'title' => __( 'Kaliedo', 'wp-kaliedo' ),
+		);
+
+		return $categories;
 	}
 }

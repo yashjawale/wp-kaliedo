@@ -48,6 +48,7 @@ class WP_Kaliedo_Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function test_every_feature_is_hooked() {
 		$this->assertTrue( $this->is_hooked( 'init', Blocks::class, 'register_blocks' ) );
+		$this->assertTrue( $this->is_hooked( 'block_categories_all', Blocks::class, 'add_category' ) );
 		$this->assertTrue( $this->is_hooked( 'enqueue_block_editor_assets', Editor::class, 'set_style_url' ) );
 		$this->assertTrue( $this->is_hooked( 'wp_content_img_tag', Frontend::class, 'set_image_sizes' ) );
 		$this->assertTrue( $this->is_hooked( 'init', Rendered_Images::class, 'register_meta' ) );

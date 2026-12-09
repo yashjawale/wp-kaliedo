@@ -145,8 +145,9 @@ Classes are loaded with `require_once` and not an autoloader, as there are only 
 
 1. Create `packages/kaliedo-blocks/src/<block>/` with `block.json`, `index.ts`, `edit.tsx`
    and, as needed, `render.php` and `style.scss`. `kaliedo/` is a working example.
-2. In `block.json`, set a unique `name`, and use `wp-kaliedo-kaliedo-blocks` for
-   `editorScript` and `style` (not `file:` paths).
+2. In `block.json`, set a unique `name`, set `category` to `wp-kaliedo` (registered by
+   `includes/class-blocks.php`), and use `wp-kaliedo-kaliedo-blocks` for `editorScript` and
+   `style` (not `file:` paths).
 3. Add `import './<block>';` to `src/index.ts`.
 4. If it has styles, add `@use "./<block>/style" as <block>;` to `src/style.scss`.
 
