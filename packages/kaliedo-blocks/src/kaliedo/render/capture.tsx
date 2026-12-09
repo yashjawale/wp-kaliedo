@@ -83,6 +83,8 @@ export function getCaptureSvg( attributes: Attributes, css: string ) {
  */
 async function loadImage( url: string ) {
 	const image = new Image();
+	// An image from another site can only be drawn if that site allows it.
+	image.crossOrigin = 'anonymous';
 	image.src = url;
 	await image.decode();
 	return image;
@@ -113,7 +115,7 @@ function drawOnCanvas(
 /**
  * Turns the block's image into a data URL, no larger than needed to cover the picture.
  *
- * It fails if the image comes from another site, as the browser then keeps its pixels.
+ * It fails if the image comes from another site that does not allow it.
  *
  * @param url    Address of the image.
  * @param width  Width of the picture.
@@ -121,7 +123,14 @@ function drawOnCanvas(
  * @return The data URL.
  */
 async function toDataUrl( url: string, width: number, height: number ) {
-	const image = await loadImage( url );
+	const image = await loadImage( url ).catch( () => {
+		throw new Error(
+			__(
+				'The image could not be read. If it comes from another site, that site has to allow it.',
+				'wp-kaliedo'
+			)
+		);
+	} );
 	const scale = Math.min(
 		1,
 		Math.max( width / image.naturalWidth, height / image.naturalHeight )

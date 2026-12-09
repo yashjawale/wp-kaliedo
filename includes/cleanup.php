@@ -29,6 +29,14 @@ function wp_kaliedo_register_meta() {
 			'type'          => 'boolean',
 			'single'        => true,
 			'show_in_rest'  => true,
+			/**
+			 * Lets users who can edit the image mark it.
+			 *
+			 * @param bool   $allowed  Whether the user is allowed.
+			 * @param string $meta_key Meta key.
+			 * @param int    $post_id  Attachment ID.
+			 * @return bool Whether the user may.
+			 */
 			'auth_callback' => static function ( $allowed, $meta_key, $post_id ) {
 				return current_user_can( 'edit_post', $post_id );
 			},
@@ -50,8 +58,9 @@ function wp_kaliedo_get_image_ids( $content ) {
 }
 
 /**
- * Tells whether an image is shown anywhere: in a post, template or pattern, in a block
- * widget, or as a featured image. Revisions do not count.
+ * Tells whether an image is used anywhere: in a post, template or pattern (as an image, or
+ * as the image of another Kaliedo block), in a block widget, as a featured image, or as the
+ * site logo or icon. Revisions do not count.
  *
  * @param int $id Attachment ID.
  * @return bool Whether it is in use.
@@ -59,8 +68,16 @@ function wp_kaliedo_get_image_ids( $content ) {
 function wp_kaliedo_is_image_used( $id ) {
 	global $wpdb;
 
-	// Not followed by a digit, so image 1 is not found in "wp-image-12".
-	$pattern = "wp-image-{$id}([^0-9]|$)";
+	$file = (string) get_post_meta( $id, '_wp_attached_file', true );
+
+	// Without a file name there is nothing to look for, so keep the image.
+	if ( '' === $file ) {
+		return true;
+	}
+
+	// The address of the file or of one of its sizes (name-300x200.webp), but not of
+	// another file whose name starts the same (name-1.webp).
+	$pattern = preg_quote( preg_replace( '/\.[^.]+$/', '', $file ), '#' ) . '(-[0-9]+x[0-9]+)?\.';
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP_Query cannot search for a pattern, and the answer must be current.
 	$in_post = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_type <> 'revision' AND post_content REGEXP %s LIMIT 1", $pattern ) );
@@ -68,9 +85,10 @@ function wp_kaliedo_is_image_used( $id ) {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- As above.
 	$is_featured = $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM $wpdb->postmeta WHERE meta_key = '_thumbnail_id' AND meta_value = %d LIMIT 1", $id ) );
 
-	$widgets = array_column( array_filter( (array) get_option( 'widget_block' ), 'is_array' ), 'content' );
+	$is_site_image = in_array( $id, array( (int) get_option( 'site_logo' ), (int) get_option( 'site_icon' ) ), true );
+	$widgets       = array_column( array_filter( (array) get_option( 'widget_block' ), 'is_array' ), 'content' );
 
-	return $in_post || $is_featured || preg_match( "/$pattern/m", implode( "\n", $widgets ) );
+	return $in_post || $is_featured || $is_site_image || preg_match( "#$pattern#", implode( "\n", $widgets ) );
 }
 
 /**
@@ -88,7 +106,8 @@ function wp_kaliedo_delete_unused_renders( $ids ) {
 
 /**
  * Cleans up after a post is saved. Looks at the images it showed before, and at those
- * uploaded to it, which includes renders that were replaced before ever being saved.
+ * uploaded to it over a day ago, which includes renders that were replaced before ever
+ * being saved. A newer one may still be in the editor of somebody who has not saved yet.
  *
  * @param int     $post_id     Post ID.
  * @param WP_Post $post_after  The saved post.
@@ -105,6 +124,7 @@ function wp_kaliedo_clean_up_saved_post( $post_id, $post_after, $post_before ) {
 			'post_type'   => 'attachment',
 			'post_status' => 'inherit',
 			'post_parent' => $post_id,
+			'date_query'  => array( array( 'before' => '1 day ago' ) ),
 			'meta_key'    => WP_KALIEDO_RENDER_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only the attachments of one post.
 			'fields'      => 'ids',
 			'numberposts' => -1,

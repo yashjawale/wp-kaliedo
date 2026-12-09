@@ -11,8 +11,8 @@ import {
 } from '@wordpress/block-editor';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { Button, Notice, PanelBody } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useRegistry, useSelect } from '@wordpress/data';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -74,14 +74,19 @@ function upload( mediaUpload: MediaUpload, file: File ) {
  * selected, so an image that is being made is not forgotten.
  *
  * @param props               Component props.
+ * @param props.clientId      ID of the block.
  * @param props.attributes    Block attributes.
  * @param props.setAttributes Updates block attributes.
  * @return The panel, or nothing for users who cannot upload files.
  */
 export default function RenderControls( {
+	clientId,
 	attributes,
 	setAttributes,
-}: Pick< BlockEditProps< Attributes >, 'attributes' | 'setAttributes' > ) {
+}: Pick<
+	BlockEditProps< Attributes >,
+	'clientId' | 'attributes' | 'setAttributes'
+> ) {
 	const mediaUpload = useSelect(
 		( select ) =>
 			(
@@ -93,11 +98,7 @@ export default function RenderControls( {
 	);
 	const [ isRendering, setIsRendering ] = useState( false );
 	const [ error, setError ] = useState( '' );
-	const latest = useRef( attributes );
-
-	useEffect( () => {
-		latest.current = attributes;
-	}, [ attributes ] );
+	const registry = useRegistry();
 
 	if ( ! mediaUpload ) {
 		return null;
@@ -121,8 +122,13 @@ export default function RenderControls( {
 		 *
 		 * @return Whether it differs.
 		 */
-		const hasChanged = () =>
-			picture( latest.current ) !== picture( attributes );
+		const hasChanged = () => {
+			const current = registry
+				.select( blockEditorStore )
+				.getBlockAttributes( clientId ) as Attributes | null;
+
+			return ! current || picture( current ) !== picture( attributes );
+		};
 
 		setError( '' );
 		setIsRendering( true );

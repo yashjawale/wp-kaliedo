@@ -44,11 +44,13 @@ type Media = { id?: number; url?: string; alt?: string };
  * Renders the block and its controls in the editor.
  *
  * @param props               Block edit props.
+ * @param props.clientId      ID of the block.
  * @param props.attributes    Block attributes.
  * @param props.setAttributes Updates block attributes.
  * @return The editor view.
  */
 export default function Edit( {
+	clientId,
 	attributes,
 	setAttributes,
 }: BlockEditProps< Attributes > ) {
@@ -272,6 +274,7 @@ export default function Edit( {
 			</InspectorControls>
 
 			<RenderControls
+				clientId={ clientId }
 				attributes={ attributes }
 				setAttributes={ setAttributes }
 			/>

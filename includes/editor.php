@@ -15,10 +15,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function wp_kaliedo_set_style_url() {
 	$style = wp_styles()->query( 'wp-kaliedo-kaliedo-blocks' );
+	$src   = $style->src;
+
+	// Right-to-left sites load a mirrored stylesheet, so the images have to be made from it.
+	if ( is_rtl() ) {
+		$suffix = $style->extra['suffix'] ?? '';
+		$src    = str_replace( "$suffix.css", "-rtl$suffix.css", $src );
+	}
 
 	wp_add_inline_script(
 		'wp-kaliedo-kaliedo-blocks',
-		'window.wpKaliedoStyleUrl = ' . wp_json_encode( add_query_arg( 'ver', $style->ver, $style->src ) ) . ';',
+		'window.wpKaliedoStyleUrl = ' . wp_json_encode( add_query_arg( 'ver', $style->ver, $src ) ) . ';',
 		'before'
 	);
 }

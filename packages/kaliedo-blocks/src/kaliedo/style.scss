@@ -203,11 +203,12 @@ $stripe-size: 8%;
 		display: block;
 		max-width: none;
 
-		// Square, as wide as the facets above.
+		// Square, as wide as the facets above, which are 120% of the background: the block
+		// and the 1rem it reaches past on each side.
 		&--radial {
 			top: 50%;
 			left: 50%;
-			width: max(120%, 120vh);
+			width: max(calc(120% + 2.4rem), 120vh);
 			height: auto;
 			aspect-ratio: 1;
 			transform: translate(-50%, -50%);
