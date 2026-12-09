@@ -18,7 +18,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { Attributes } from '../types';
+import type { Attributes } from '../lib/types';
 import { renderImage } from './capture';
 
 /**

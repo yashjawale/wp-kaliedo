@@ -67,7 +67,10 @@ npm test             # all of the above
   `class-frontend.php` sets the attributes of rendered images, and
   `class-rendered-images.php` (with `class-image-usage.php`) deletes rendered images that
   are no longer used.
-- `packages/kaliedo-blocks/src/<block>/` – one folder per block.
+- `packages/kaliedo-blocks/src/<block>/` – one folder per block. Inside, `index.ts`, `edit.tsx`
+  and `save.tsx` register the block, `components/` has the pieces the editor and saved
+  views share, `lib/` has types, constants and helpers, and `render/` makes the rendered
+  image. Tests sit next to the code they test.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
 

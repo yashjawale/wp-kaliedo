@@ -29,11 +29,11 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { PATTERN_BACKDROPS } from './backdrops';
+import { PATTERN_BACKDROPS } from './lib/backdrops';
 import RenderControls from './render/controls';
-import type { Attributes, Backdrop, Pattern } from './types';
-import { BLOCK_CLASS, PATTERNS, TINTS, getStyle } from './utils';
-import Visual from './visual';
+import type { Attributes, Backdrop, Pattern } from './lib/types';
+import { BLOCK_CLASS, PATTERNS, TINTS, getStyle } from './lib/utils';
+import Visual from './components/visual';
 
 /**
  * Image fields the media library gives back.

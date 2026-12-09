@@ -8,8 +8,8 @@
  */
 import Background from './background';
 import GlassFilter from './glass-filter';
-import type { Attributes } from './types';
-import { BLOCK_CLASS, getImageSize } from './utils';
+import type { Attributes } from '../lib/types';
+import { BLOCK_CLASS, getImageSize } from '../lib/utils';
 
 /**
  * Renders the picture of the block.
