@@ -35,6 +35,16 @@ class WP_Kaliedo_Blocks_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The blocks script loads its translations from the plugin's text domain, not WordPress's.
+	 */
+	public function test_blocks_script_uses_the_plugin_text_domain() {
+		$script = wp_scripts()->query( 'wp-kaliedo-kaliedo-blocks' );
+
+		$this->assertNotFalse( $script, 'Run "npm run build" first: wp-build registers the script.' );
+		$this->assertSame( 'wp-kaliedo', $script->textdomain );
+	}
+
+	/**
 	 * Attributes that are left out of the post content get their defaults from block.json.
 	 */
 	public function test_kaliedo_block_attributes_have_defaults() {

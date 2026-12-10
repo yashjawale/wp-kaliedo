@@ -7,6 +7,7 @@
 
 namespace WP_Kaliedo\Classes\Rendered_Images;
 
+use WP_Kaliedo\Classes\Blocks;
 use WP_Kaliedo\Traits\Singleton;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -36,7 +37,7 @@ class Style_Url {
 	 * @return void
 	 */
 	public function set_style_url() {
-		$style = wp_styles()->query( 'wp-kaliedo-kaliedo-blocks' );
+		$style = wp_styles()->query( Blocks::SCRIPT_HANDLE );
 
 		// Without the stylesheet, or its address, there is nothing to point the script to.
 		if ( ! $style || ! $style->src ) {
@@ -52,7 +53,7 @@ class Style_Url {
 		}
 
 		wp_add_inline_script(
-			'wp-kaliedo-kaliedo-blocks',
+			Blocks::SCRIPT_HANDLE,
 			'window.wpKaliedoStyleUrl = ' . wp_json_encode( add_query_arg( 'ver', $style->ver, $src ) ) . ';',
 			'before'
 		);
