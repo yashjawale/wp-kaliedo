@@ -5,7 +5,7 @@
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo\Classes;
+namespace WP_Kaliedo\Classes\Rendered_Images;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

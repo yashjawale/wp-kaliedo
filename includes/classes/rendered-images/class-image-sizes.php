@@ -1,6 +1,6 @@
 <?php
 /**
- * Front end of blocks that have a rendered image.
+ * Sets how wide rendered images are shown on the front end.
  *
  * The block saves a plain <img> with the wp-image-{id} class, so WordPress adds the
  * srcset from the Media Library by itself. Only sizes is set here.
@@ -8,7 +8,7 @@
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo\Classes;
+namespace WP_Kaliedo\Classes\Rendered_Images;
 
 use WP_HTML_Tag_Processor;
 use WP_Kaliedo\Traits\Singleton;
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Sets the attributes of rendered images when content is shown.
  */
-class Frontend {
+class Image_Sizes {
 
 	use Singleton;
 

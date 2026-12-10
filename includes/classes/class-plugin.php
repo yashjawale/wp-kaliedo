@@ -7,6 +7,7 @@
 
 namespace WP_Kaliedo\Classes;
 
+use WP_Kaliedo\Classes\Rendered_Images\Rendered_Images;
 use WP_Kaliedo\Traits\Singleton;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,8 +28,6 @@ class Plugin {
 	 */
 	protected function init() {
 		Blocks::get_instance();          // Registers the blocks.
-		Editor::get_instance();          // Gives the editor script what it needs.
-		Frontend::get_instance();        // Shows rendered images.
-		Rendered_Images::get_instance(); // Marks and cleans up rendered images.
+		Rendered_Images::get_instance(); // The Render image button: its images in the Media Library.
 	}
 }

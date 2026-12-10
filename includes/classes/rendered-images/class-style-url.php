@@ -1,11 +1,11 @@
 <?php
 /**
- * What the script that makes the images needs from PHP.
+ * Tells the editor script where the block's stylesheet is, so it can make images from it.
  *
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo\Classes;
+namespace WP_Kaliedo\Classes\Rendered_Images;
 
 use WP_Kaliedo\Traits\Singleton;
 
@@ -14,9 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Passes values from PHP to the block editor script.
+ * Passes the address of the block's stylesheet to the block editor script.
  */
-class Editor {
+class Style_Url {
 
 	use Singleton;
 

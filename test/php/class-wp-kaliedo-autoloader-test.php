@@ -25,7 +25,7 @@ class WP_Kaliedo_Autoloader_Test extends WP_UnitTestCase {
 	 */
 	public function test_classes_and_traits_are_found_by_their_names() {
 		$this->assertSame( $this->includes( 'classes/class-plugin.php' ), wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\Plugin' ) );
-		$this->assertSame( $this->includes( 'classes/class-rendered-images.php' ), wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\Rendered_Images' ) );
+		$this->assertSame( $this->includes( 'classes/class-blocks.php' ), wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\Blocks' ) );
 		$this->assertSame( $this->includes( 'traits/trait-singleton.php' ), wp_kaliedo_get_class_path( 'WP_Kaliedo\\Traits\\Singleton' ) );
 	}
 
@@ -33,6 +33,7 @@ class WP_Kaliedo_Autoloader_Test extends WP_UnitTestCase {
 	 * Deeper namespaces are folders, so classes can be grouped as the plugin grows.
 	 */
 	public function test_deeper_namespaces_are_folders() {
+		$this->assertSame( $this->includes( 'classes/rendered-images/class-cleanup.php' ), wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\Rendered_Images\\Cleanup' ) );
 		$this->assertSame( $this->includes( 'classes/feature/class-some-thing.php' ), wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\Feature\\Some_Thing' ) );
 	}
 
@@ -49,7 +50,17 @@ class WP_Kaliedo_Autoloader_Test extends WP_UnitTestCase {
 	 * Every class and trait of the plugin is where its name says.
 	 */
 	public function test_every_file_in_the_plugin_is_loadable() {
-		foreach ( array( 'Plugin', 'Blocks', 'Editor', 'Frontend', 'Image_Usage', 'Rendered_Images' ) as $name ) {
+		$names = array(
+			'Plugin',
+			'Blocks',
+			'Rendered_Images\\Rendered_Images',
+			'Rendered_Images\\Style_Url',
+			'Rendered_Images\\Image_Sizes',
+			'Rendered_Images\\Cleanup',
+			'Rendered_Images\\Image_Usage',
+		);
+
+		foreach ( $names as $name ) {
 			$this->assertFileExists( wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\' . $name ), $name );
 			$this->assertTrue( class_exists( 'WP_Kaliedo\\Classes\\' . $name ), $name );
 		}

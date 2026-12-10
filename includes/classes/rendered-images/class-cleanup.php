@@ -1,15 +1,15 @@
 <?php
 /**
- * Marks the images the editor renders, and deletes them when they are no longer used.
+ * Deletes rendered images when they are no longer used.
  *
- * The editor marks the images it renders, so no other file is ever deleted. They are
- * looked at when a post is saved or deleted for good, and not before: until then the
- * saved content still shows the old image.
+ * Only images marked with Rendered_Images::META_KEY are deleted, so no other file is ever
+ * touched. They are looked at when a post is saved or deleted for good, and not before:
+ * until then the saved content still shows the old image.
  *
  * @package wp-kaliedo
  */
 
-namespace WP_Kaliedo\Classes;
+namespace WP_Kaliedo\Classes\Rendered_Images;
 
 use WP_Kaliedo\Traits\Singleton;
 use WP_Post;
@@ -19,17 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Keeps track of the rendered images in the Media Library.
+ * Deletes the rendered images that posts stop using.
  */
-class Rendered_Images {
+class Cleanup {
 
 	use Singleton;
-
-	/**
-	 * Meta key that marks an image as rendered by this plugin. Keep in step with
-	 * render/controls.tsx.
-	 */
-	const META_KEY = '_wp_kaliedo_render';
 
 	/**
 	 * Adds the hooks.
@@ -37,37 +31,8 @@ class Rendered_Images {
 	 * @return void
 	 */
 	protected function init() {
-		add_action( 'init', array( $this, 'register_meta' ) );
 		add_action( 'post_updated', array( $this, 'clean_up_saved_post' ), 10, 3 );
 		add_action( 'deleted_post', array( $this, 'clean_up_deleted_post' ), 10, 2 );
-	}
-
-	/**
-	 * Lets the editor mark an image while it uploads it.
-	 *
-	 * @return void
-	 */
-	public function register_meta() {
-		register_post_meta(
-			'attachment',
-			self::META_KEY,
-			array(
-				'type'          => 'boolean',
-				'single'        => true,
-				'show_in_rest'  => true,
-				/**
-				 * Lets users who can edit the image mark it.
-				 *
-				 * @param bool   $allowed  Whether the user is allowed.
-				 * @param string $meta_key Meta key.
-				 * @param int    $post_id  Attachment ID.
-				 * @return bool Whether the user may.
-				 */
-				'auth_callback' => static function ( $allowed, $meta_key, $post_id ) {
-					return current_user_can( 'edit_post', $post_id );
-				},
-			)
-		);
 	}
 
 	/**
@@ -93,7 +58,7 @@ class Rendered_Images {
 				'post_status' => 'inherit',
 				'post_parent' => $post_id,
 				'date_query'  => array( array( 'before' => '1 day ago' ) ),
-				'meta_key'    => self::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only the attachments of one post.
+				'meta_key'    => Rendered_Images::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only the attachments of one post.
 				'fields'      => 'ids',
 				'numberposts' => -1,
 			)
@@ -125,7 +90,7 @@ class Rendered_Images {
 	 */
 	private function delete_unused( $ids ) {
 		foreach ( array_unique( $ids ) as $id ) {
-			if ( get_post_meta( $id, self::META_KEY, true ) && ! Image_Usage::is_used( $id ) ) {
+			if ( get_post_meta( $id, Rendered_Images::META_KEY, true ) && ! Image_Usage::is_used( $id ) ) {
 				wp_delete_attachment( $id, true );
 			}
 		}
