@@ -17,7 +17,7 @@ class WP_Kaliedo_Autoloader_Test extends WP_UnitTestCase {
 	 * @return string Full path.
 	 */
 	private function includes( $file ) {
-		return dirname( __DIR__, 2 ) . '/includes/' . $file;
+		return dirname( __DIR__, 3 ) . '/includes/' . $file;
 	}
 
 	/**

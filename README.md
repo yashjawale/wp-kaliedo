@@ -53,9 +53,9 @@ npm test             # all of the above
   development site on port 8888, and it is started automatically by `test:e2e`.
   To start it yourself, run `npm run env -- start --config=.wp-env.test.json`. It needs
   Docker.
-- PHP tests are in `test/php/`, and end-to-end tests in `test/e2e/specs/`. The
-  end-to-end tests use the `@wordpress/e2e-test-utils-playwright` helpers (`admin`,
-  `editor`).
+- PHP tests are in `test/php/`, in the same folders as the code they test in `includes/`,
+  and end-to-end tests in `test/e2e/specs/`. The end-to-end tests use the
+  `@wordpress/e2e-test-utils-playwright` helpers (`admin`, `editor`).
 - Playwright downloads its browsers on the first `test:e2e` run. Reports and traces
   go to `artifacts/`.
 
@@ -144,8 +144,9 @@ Each feature of the plugin is a singleton class in `includes/classes/`, in the
    `WP_Kaliedo\Traits\Singleton`) and a protected `init()` method that calls `add_action()`
    and `add_filter()`. `rendered-images/class-image-sizes.php` is a small example.
 2. Add `<Feature>::get_instance();` to `Plugin::init()`.
-3. Add a test in `test/php/`, and add the class and its hooks to
-   `class-wp-kaliedo-plugin-test.php`.
+3. Add a test in the matching folder of `test/php/` (`test/php/classes/` for
+   `includes/classes/`), and add the class and its hooks to
+   `test/php/classes/class-wp-kaliedo-plugin-test.php`.
 
 A feature made of more than one class gets a folder, as `rendered-images/` does. A deeper
 namespace is a folder, so `WP_Kaliedo\Classes\Some_Feature\Some_Part` is in

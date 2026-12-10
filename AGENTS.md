@@ -22,7 +22,9 @@ See "Adding a PHP feature" in [README.md](README.md) for the steps.
 - Name files after their classes so the autoloader finds them: `Some_Feature` is in
   `class-some-feature.php`, and a trait in `trait-*.php`. Do not add `require_once` calls.
 - Helpers without hooks or state are plain classes with static methods, such as `Image_Usage`.
-- Put tests in `test/php/`, in the same folders as the classes they test.
+- Put PHP tests in `test/php/`, which mirrors `includes/`: the test of
+  `includes/classes/rendered-images/class-cleanup.php` is
+  `test/php/classes/rendered-images/class-wp-kaliedo-cleanup-test.php`.
 
 ## UI
 
