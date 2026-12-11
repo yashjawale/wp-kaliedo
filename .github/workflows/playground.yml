@@ -73,12 +73,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.number }}
+          # The pull request's own commit, as GITHUB_SHA is the merge commit.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           blueprint="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${PREVIEW_BRANCH}/blueprint.json"
           {
+            echo "### Test in Playground"
+            echo
             echo "[![Test in WordPress Playground](https://img.shields.io/badge/Test-WordPress%20Playground-3858e9?logo=wordpress)](https://playground.wordpress.net/?blueprint-url=${blueprint})"
             echo
-            echo "Playground runs this pull request's changes in your browser, built from ${GITHUB_SHA::7}. Nothing to install."
+            echo "Built from ${HEAD_SHA}."
           } > "$RUNNER_TEMP/comment.md"
           gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/comment.md" --edit-last --create-if-none
 
