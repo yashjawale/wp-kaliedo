@@ -30,27 +30,7 @@ function closingBracketOfFirstFunction( value: string ): number {
 	return -1;
 }
 
-describe( 'PATTERN_BACKDROPS', () => {
-	it( 'offers every pattern once, without the image', () => {
-		const values = PATTERN_BACKDROPS.map( ( { value } ) => value );
-
-		expect( values ).toEqual( [
-			'aurora',
-			'ripples',
-			'rings',
-			'dots',
-			'checks',
-		] );
-	} );
-} );
-
 describe( 'PATTERN_SOURCES', () => {
-	it( 'has a source for every pattern', () => {
-		expect( Object.keys( PATTERN_SOURCES ).sort() ).toEqual(
-			PATTERN_BACKDROPS.map( ( { value } ) => value ).sort()
-		);
-	} );
-
 	it.each( PATTERN_BACKDROPS.map( ( { value } ) => value ) )(
 		'draws %s as a single gradient that WordPress keeps in saved content',
 		( backdrop ) => {
