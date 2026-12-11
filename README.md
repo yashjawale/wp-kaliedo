@@ -3,6 +3,20 @@
 A WordPress plugin providing blocks, built with
 [`@wordpress/build`](https://www.npmjs.com/package/@wordpress/build) (`wp-build`).
 
+## Try it
+
+[![Try in WordPress Playground](https://img.shields.io/badge/Try-WordPress%20Playground-3858e9?logo=wordpress)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/yashjawale/wp-kaliedo/main/.github/blueprint.json)
+
+Opens a throwaway WordPress in your browser with the plugin from `main` active and the
+block editor ready. Nothing to install; close the tab and it is gone.
+
+Every pull request gets a comment with its own **Test in WordPress Playground** button,
+which runs the changes of that pull request. These previews come from
+`.github/workflows/playground.yml`, which builds the plugin and publishes it to a
+`playground-main` or `playground-pr-<number>` branch for Playground to install, using
+`.github/blueprint.json`. The previews of pull requests are deleted when the pull
+request closes, and are not made for pull requests from forks.
+
 ## Development
 
 Requires Node 24.18+ and npm 11.18+, PHP and Composer (for PHP linting), and Docker
