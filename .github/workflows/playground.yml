@@ -45,26 +45,14 @@ jobs:
       - run: npm run build
 
       # Only the files WordPress needs, as the plugin sits at the root of the branch.
+      # The blueprint is .github/blueprint.json, pointed at this run's branch.
       - name: Assemble the plugin and its blueprint
         run: |
           mkdir "$RUNNER_TEMP/preview"
           cp -r wp-kaliedo.php includes build "$RUNNER_TEMP/preview/"
-          jq -n \
-            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --arg ref "$PREVIEW_BRANCH" \
-            '{
-              "$schema": "https://playground.wordpress.net/blueprint-schema.json",
-              landingPage: "/wp-admin/post-new.php",
-              preferredVersions: { php: "8.3", wp: "latest" },
-              login: true,
-              steps: [
-                {
-                  step: "installPlugin",
-                  pluginData: { resource: "git:directory", url: $url, ref: $ref, refType: "branch" },
-                  options: { activate: true, targetFolderName: "wp-kaliedo" }
-                }
-              ]
-            }' > "$RUNNER_TEMP/preview/blueprint.json"
+          jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --arg ref "$PREVIEW_BRANCH" \
+            '.steps[0].pluginData.url = $url | .steps[0].pluginData.ref = $ref' \
+            .github/blueprint.json > "$RUNNER_TEMP/preview/blueprint.json"
 
       # The branch holds a single commit, replaced on every run.
       - name: Publish to the preview branch
