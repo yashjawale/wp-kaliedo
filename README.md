@@ -145,8 +145,7 @@ Each feature of the plugin is a singleton class in `includes/classes/`, in the
    and `add_filter()`. `rendered-images/class-image-sizes.php` is a small example.
 2. Add `<Feature>::get_instance();` to `Plugin::init()`.
 3. Add a test in the matching folder of `test/php/` (`test/php/classes/` for
-   `includes/classes/`), and add the class and its hooks to
-   `test/php/classes/class-wp-kaliedo-plugin-test.php`.
+   `includes/classes/`) that checks what the feature does.
 
 A feature made of more than one class gets a folder, as `rendered-images/` does. A deeper
 namespace is a folder, so `WP_Kaliedo\Classes\Some_Feature\Some_Part` is in

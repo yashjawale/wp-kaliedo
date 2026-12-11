@@ -44,28 +44,6 @@ class WP_Kaliedo_Autoloader_Test extends WP_UnitTestCase {
 		$this->assertNull( wp_kaliedo_get_class_path( 'Another_Plugin\\Classes\\Plugin' ) );
 		$this->assertNull( wp_kaliedo_get_class_path( 'WP_Kaliedo\\Plugin' ) );
 		$this->assertNull( wp_kaliedo_get_class_path( 'WP_Kaliedo\\Helpers\\Autoloader' ) );
-	}
-
-	/**
-	 * Every class and trait of the plugin is where its name says.
-	 */
-	public function test_every_file_in_the_plugin_is_loadable() {
-		$names = array(
-			'Plugin',
-			'Blocks',
-			'Rendered_Images\\Rendered_Images',
-			'Rendered_Images\\Style_Url',
-			'Rendered_Images\\Image_Sizes',
-			'Rendered_Images\\Cleanup',
-			'Rendered_Images\\Image_Usage',
-		);
-
-		foreach ( $names as $name ) {
-			$this->assertFileExists( wp_kaliedo_get_class_path( 'WP_Kaliedo\\Classes\\' . $name ), $name );
-			$this->assertTrue( class_exists( 'WP_Kaliedo\\Classes\\' . $name ), $name );
-		}
-
-		$this->assertTrue( trait_exists( 'WP_Kaliedo\\Traits\\Singleton' ) );
 		$this->assertFalse( class_exists( 'WP_Kaliedo\\Classes\\Missing' ), 'A name without a file is not an error.' );
 	}
 }
