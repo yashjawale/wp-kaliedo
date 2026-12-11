@@ -1,0 +1,107 @@
+# WordPress Playground previews: builds the plugin and publishes it, with a blueprint,
+# to a branch that Playground installs from. The README links to the preview of main,
+# and every pull request gets a comment linking to a preview of its own changes.
+name: Playground preview
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    types: [ opened, synchronize, reopened, closed ]
+
+# Stop older runs of the same branch or pull request when a new commit arrives.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  # Branch that holds the built plugin: playground-main, or playground-pr-<number>.
+  PREVIEW_BRANCH: ${{ github.event_name == 'pull_request' && format( 'playground-pr-{0}', github.event.number ) || 'playground-main' }}
+
+jobs:
+  # Build the plugin and publish it to the preview branch.
+  publish:
+    name: Publish preview
+    # Pull requests from forks get a read-only token, so they cannot publish a preview.
+    if: >-
+      github.event_name == 'push' ||
+      ( github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # package.json requires npm 11.18 or newer, which Node may not bundle.
+      - run: npm install --global npm@^11.18.0
+      - run: npm ci
+      - run: npm run build
+
+      # Only the files WordPress needs, as the plugin sits at the root of the branch.
+      - name: Assemble the plugin and its blueprint
+        run: |
+          mkdir "$RUNNER_TEMP/preview"
+          cp -r wp-kaliedo.php includes build "$RUNNER_TEMP/preview/"
+          jq -n \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --arg ref "$PREVIEW_BRANCH" \
+            '{
+              "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+              landingPage: "/wp-admin/post-new.php",
+              preferredVersions: { php: "8.3", wp: "latest" },
+              login: true,
+              steps: [
+                {
+                  step: "installPlugin",
+                  pluginData: { resource: "git:directory", url: $url, ref: $ref, refType: "branch" },
+                  options: { activate: true, targetFolderName: "wp-kaliedo" }
+                }
+              ]
+            }' > "$RUNNER_TEMP/preview/blueprint.json"
+
+      # The branch holds a single commit, replaced on every run.
+      - name: Publish to the preview branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/preview"
+          git init --quiet --initial-branch="$PREVIEW_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit --quiet --message "Playground preview of $GITHUB_SHA"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$PREVIEW_BRANCH"
+
+      # Link the preview from the pull request, updating the comment on every push.
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          blueprint="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${PREVIEW_BRANCH}/blueprint.json"
+          {
+            echo "[![Test in WordPress Playground](https://img.shields.io/badge/Test-WordPress%20Playground-3858e9?logo=wordpress)](https://playground.wordpress.net/?blueprint-url=${blueprint})"
+            echo
+            echo "Playground runs this pull request's changes in your browser, built from ${GITHUB_SHA::7}. Nothing to install."
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/comment.md" --edit-last --create-if-none
+
+  # Delete the preview branch once its pull request is closed or merged.
+  cleanup:
+    name: Delete preview
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the preview branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The branch does not exist if the preview never ran.
+        run: gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${PREVIEW_BRANCH}" || true
