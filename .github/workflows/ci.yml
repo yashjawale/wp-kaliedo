@@ -40,7 +40,15 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: composer lint
+      - run: composer analyse
       - run: npm run build
+
+      # An installable plugin, to try out a pull request.
+      - run: npm run plugin-zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wp-kaliedo
+          path: wp-kaliedo.zip
 
   # Unit tests need neither WordPress nor Docker.
   unit:

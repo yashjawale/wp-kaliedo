@@ -18,7 +18,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { Attributes } from '../types';
+import type { Attributes } from '../lib/types';
 import { renderImage } from './capture';
 
 /**
@@ -47,7 +47,7 @@ type MediaUpload = ( options: {
 function upload( mediaUpload: MediaUpload, file: File ) {
 	return new Promise< Media >( ( resolve, reject ) => {
 		mediaUpload( {
-			// Marks the image, so includes/cleanup.php may delete it once unused.
+			// Marks the image, so includes/classes/rendered-images/class-cleanup.php may delete it once unused.
 			additionalData: { meta: { _wp_kaliedo_render: true } },
 			allowedTypes: [ 'image' ],
 			filesList: [ file ],

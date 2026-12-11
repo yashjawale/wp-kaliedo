@@ -13,14 +13,14 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import Background from '../background';
-import GlassFilter from '../glass-filter';
-import type { Attributes } from '../types';
-import { BLOCK_CLASS, TINTS, getImageSize, getStyle } from '../utils';
+import Background from '../components/background';
+import GlassFilter from '../components/glass-filter';
+import type { Attributes } from '../lib/types';
+import { BLOCK_CLASS, TINTS, getImageSize, getStyle } from '../lib/utils';
 
 declare global {
 	interface Window {
-		/** Address of the block's stylesheet, set by includes/editor.php. */
+		/** Address of the block's stylesheet, set by includes/classes/rendered-images/class-style-url.php. */
 		wpKaliedoStyleUrl?: string;
 	}
 }

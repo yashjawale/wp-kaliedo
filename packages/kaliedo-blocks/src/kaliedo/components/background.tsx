@@ -5,8 +5,8 @@
 /**
  * Internal dependencies
  */
-import type { Attributes } from './types';
-import { BLOCK_CLASS, FACET_ROTATIONS } from './utils';
+import type { Attributes } from '../lib/types';
+import { BLOCK_CLASS, FACET_ROTATIONS } from '../lib/utils';
 
 /**
  * Renders the kaleidoscope behind the block content.
