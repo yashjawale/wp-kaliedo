@@ -11,7 +11,10 @@ import {
 	InspectorControls,
 	MediaPlaceholder,
 	MediaReplaceFlow,
-	ColorPaletteControl,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Core has no stable color dropdown for the Styles tab; Cover and Social Links use this one.
+	__experimentalColorGradientSettingsDropdown as ColorGradientSettingsDropdown,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Gives the theme's palettes to the dropdown above, as core blocks do.
+	__experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients,
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
@@ -67,6 +70,9 @@ export default function Edit( {
 	const isImage = backdrop === 'image';
 	const isRadial = pattern === 'radial';
 
+	const { colors, disableCustomColors } =
+		useMultipleOriginColorsAndGradients();
+
 	const blockProps = useBlockProps( { style: getStyle( attributes ) } );
 	const innerBlocksProps = useInnerBlocksProps( {
 		className: `${ BLOCK_CLASS }__content`,
@@ -100,6 +106,31 @@ export default function Edit( {
 			alt: media.alt ?? '',
 		} );
 	};
+
+	// One entry per tint color for the Styles tab.
+	const colorSettings = TINTS.map( ( { attribute, label } ) => ( {
+		label,
+		colorValue: attributes[ attribute ],
+		/**
+		 * Sets or clears the color.
+		 *
+		 * @param value New color, or nothing to clear it.
+		 */
+		onColorChange: ( value?: string ) => change( { [ attribute ]: value } ),
+		isShownByDefault: true,
+		clearable: true,
+		/**
+		 * Clears the color when the whole panel is reset. The rendered image goes too,
+		 * as it would be out of date.
+		 *
+		 * @return Attributes to reset.
+		 */
+		resetAllFilter: () => ( {
+			[ attribute ]: undefined,
+			renderedId: undefined,
+			renderedUrl: undefined,
+		} ),
+	} ) );
 
 	// Without an image there is nothing to show, so ask for one, or for a pattern.
 	if ( isImage && ! url ) {
@@ -163,7 +194,7 @@ export default function Edit( {
 							change( { backdrop: value as Backdrop } )
 						}
 						help={ __(
-							'Patterns use the tint colors below.',
+							'Patterns use the colors in the Styles tab.',
 							'wp-kaliedo'
 						) }
 						__next40pxDefaultSize
@@ -256,21 +287,17 @@ export default function Edit( {
 						__next40pxDefaultSize
 					/>
 				</PanelBody>
-				<PanelBody
-					title={ __( 'Tint colors', 'wp-kaliedo' ) }
-					initialOpen={ false }
-				>
-					{ TINTS.map( ( { attribute, label } ) => (
-						<ColorPaletteControl
-							key={ attribute }
-							label={ label }
-							value={ attributes[ attribute ] }
-							onChange={ ( value?: string ) =>
-								change( { [ attribute ]: value } )
-							}
-						/>
-					) ) }
-				</PanelBody>
+			</InspectorControls>
+
+			{ /* In the Styles tab, in the same Color panel as other blocks. */ }
+			<InspectorControls group="color">
+				<ColorGradientSettingsDropdown
+					__experimentalIsRenderedInSidebar
+					panelId={ clientId }
+					colors={ colors }
+					disableCustomColors={ disableCustomColors }
+					settings={ colorSettings }
+				/>
 			</InspectorControls>
 
 			<RenderControls

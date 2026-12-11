@@ -75,13 +75,14 @@ rendering): add content inside it to use it as a background, or leave it empty a
 a height or aspect ratio to use it as an image. Controls:
 
 - Source: a built-in pattern (the default for new blocks) or an image. Patterns are CSS
-  gradients in the tint colors (aurora, ripples, rings, dots, checkerboard). They are not SVG
+  gradients in the block's colors (aurora, ripples, rings, dots, checkerboard). They are not SVG
   images because WordPress strips `data:` URLs from saved block styles for users without
   `unfiltered_html`.
 - Pattern: radial, vertical, horizontal or slanted; mirrored stripes; diamond size (radial).
 - Image (when the source is an image): replace, focal point, alternative text.
 - Glass effect: rippled glass on or off, glass strength.
-- Four tint colors.
+- Colors, in the Styles tab with the other color settings: primary, secondary, accent and
+  background. They are saved as the `tint1` to `tint4` attributes.
 - Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
 
 ### Rendered image
@@ -108,8 +109,8 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
   built-in patterns are sized for the width a picture is usually shown at (1080 px radial,
   720 px stripes), so they look smaller or larger than the CSS in much narrower or wider
   blocks.
-- Tints can be any CSS color, except `var()`: the SVG cannot reach the theme's
-  variables, so the image uses the default tint instead.
+- Colors can be any CSS color, except `var()`: the SVG cannot reach the theme's
+  variables, so the image uses the default color instead.
 - The browser has to be able to read the source image's pixels, so images served from
   another origin without CORS headers cannot be rendered.
 

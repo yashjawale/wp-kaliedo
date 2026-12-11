@@ -27,28 +27,30 @@ export const FACET_ROTATIONS = Array.from(
 );
 
 /**
- * Tint colors in the order of the `tint1` to `tint4` attributes. The defaults
- * are only used to show the current value.
+ * Tint colors in the order of the `tint1` to `tint4` attributes, named for the role
+ * each plays in the patterns and the stripes. The attribute names stay the same so
+ * that saved blocks keep their colors. The defaults are only used to show the
+ * current value.
  */
 export const TINTS = [
 	{
 		attribute: 'tint1',
-		label: __( 'Tint 1', 'wp-kaliedo' ),
+		label: __( 'Primary', 'wp-kaliedo' ),
 		fallback: '#e52218',
 	},
 	{
 		attribute: 'tint2',
-		label: __( 'Tint 2', 'wp-kaliedo' ),
+		label: __( 'Secondary', 'wp-kaliedo' ),
 		fallback: '#ff6a00',
 	},
 	{
 		attribute: 'tint3',
-		label: __( 'Tint 3', 'wp-kaliedo' ),
+		label: __( 'Accent', 'wp-kaliedo' ),
 		fallback: '#ffd42a',
 	},
 	{
 		attribute: 'tint4',
-		label: __( 'Tint 4 and base', 'wp-kaliedo' ),
+		label: __( 'Background', 'wp-kaliedo' ),
 		fallback: '#100604',
 	},
 ] as const;
