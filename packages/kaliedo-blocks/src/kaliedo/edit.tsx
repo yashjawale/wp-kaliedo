@@ -19,7 +19,6 @@ import {
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
 import {
-	Button,
 	FocalPointPicker,
 	PanelBody,
 	RangeControl,
@@ -132,40 +131,13 @@ export default function Edit( {
 		} ),
 	} ) );
 
-	// Without an image there is nothing to show, so ask for one, or for a pattern.
-	if ( isImage && ! url ) {
-		return (
-			<div { ...blockProps }>
-				<MediaPlaceholder
-					icon="art"
-					labels={ {
-						title: __( 'Kaliedo', 'wp-kaliedo' ),
-						instructions: __(
-							'Choose an image to turn into a kaleidoscope, or use a pattern.',
-							'wp-kaliedo'
-						),
-					} }
-					accept="image/*"
-					allowedTypes={ [ 'image' ] }
-					onSelect={ onSelectMedia }
-				>
-					{ PATTERN_BACKDROPS.map( ( { value, label } ) => (
-						<Button
-							key={ value }
-							variant="secondary"
-							onClick={ () => change( { backdrop: value } ) }
-						>
-							{ label }
-						</Button>
-					) ) }
-				</MediaPlaceholder>
-			</div>
-		);
-	}
+	// Without an image there is nothing to show, so ask for one. The inspector stays,
+	// so the source can still be changed to a pattern.
+	const needsImage = isImage && ! url;
 
 	return (
 		<>
-			{ isImage && (
+			{ isImage && ! needsImage && (
 				<BlockControls group="other">
 					<MediaReplaceFlow
 						mediaId={ mediaId }
@@ -238,7 +210,7 @@ export default function Edit( {
 					) }
 				</PanelBody>
 
-				{ isImage && (
+				{ isImage && ! needsImage && (
 					<PanelBody title={ __( 'Image', 'wp-kaliedo' ) }>
 						<FocalPointPicker
 							label={ __( 'Focal point', 'wp-kaliedo' ) }
@@ -300,16 +272,36 @@ export default function Edit( {
 				/>
 			</InspectorControls>
 
-			<RenderControls
-				clientId={ clientId }
-				attributes={ attributes }
-				setAttributes={ setAttributes }
-			/>
+			{ needsImage ? (
+				<div { ...blockProps }>
+					<MediaPlaceholder
+						icon="art"
+						labels={ {
+							title: __( 'Kaliedo', 'wp-kaliedo' ),
+							instructions: __(
+								'Choose an image to turn into a kaleidoscope, or pick a pattern in the Source panel of the sidebar.',
+								'wp-kaliedo'
+							),
+						} }
+						accept="image/*"
+						allowedTypes={ [ 'image' ] }
+						onSelect={ onSelectMedia }
+					/>
+				</div>
+			) : (
+				<>
+					<RenderControls
+						clientId={ clientId }
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+					/>
 
-			<div { ...blockProps }>
-				<Visual attributes={ attributes } />
-				<div { ...innerBlocksProps } />
-			</div>
+					<div { ...blockProps }>
+						<Visual attributes={ attributes } />
+						<div { ...innerBlocksProps } />
+					</div>
+				</>
+			) }
 		</>
 	);
 }

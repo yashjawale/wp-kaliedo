@@ -83,8 +83,10 @@ test.describe( 'Kaliedo block', () => {
 			editor.canvas.getByText( 'Choose an image' )
 		).toBeVisible();
 
-		// The placeholder also offers the patterns, to go back without an image.
-		await editor.canvas.getByRole( 'button', { name: 'Dots' } ).click();
+		// The source stays in the sidebar, so a pattern can be chosen without an image.
+		await page
+			.getByRole( 'combobox', { name: 'Made from' } )
+			.selectOption( 'dots' );
 
 		const [ block ] = await editor.getBlocks();
 
