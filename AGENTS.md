@@ -10,6 +10,22 @@ layout and how to add a block.
   for PHP, JavaScript, CSS and HTML.
 - Prefer TypeScript (`.ts` / `.tsx`) over JavaScript.
 
+## PHP structure
+
+See "Adding a PHP feature" in [README.md](README.md) for the steps.
+
+- Put PHP code in classes in `includes/classes/`, in the `WP_Kaliedo\Classes` namespace,
+  not in loose functions. Each feature is a singleton (`use Singleton;`) that adds its hooks
+  in a protected `init()`, and `Plugin::init()` starts it.
+- A feature made of more than one class gets its own folder and namespace, such as
+  `rendered-images/`. The folder's entry class, named after the feature, starts the others.
+- Name files after their classes so the autoloader finds them: `Some_Feature` is in
+  `class-some-feature.php`, and a trait in `trait-*.php`. Do not add `require_once` calls.
+- Helpers without hooks or state are plain classes with static methods, such as `Image_Usage`.
+- Put PHP tests in `test/php/`, which mirrors `includes/`: the test of
+  `includes/classes/rendered-images/class-cleanup.php` is
+  `test/php/classes/rendered-images/class-wp-kaliedo-cleanup-test.php`.
+
 ## UI
 
 - If React is needed, import it through `@wordpress/element`, not `react`.
@@ -41,7 +57,8 @@ Run these before finishing a change:
 ```bash
 npm run typecheck
 npm run lint      # TypeScript, JavaScript and SCSS
-composer lint     # PHP
+composer lint     # PHP coding standards
+composer analyse  # PHP static analysis (PHPStan)
 npm run build
 ```
 

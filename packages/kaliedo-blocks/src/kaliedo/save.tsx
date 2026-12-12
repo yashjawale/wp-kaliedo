@@ -11,9 +11,9 @@ import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 /**
  * Internal dependencies
  */
-import type { Attributes } from './types';
-import { BLOCK_CLASS, getStyle } from './utils';
-import Visual from './visual';
+import type { Attributes } from './lib/types';
+import { BLOCK_CLASS, getStyle } from './lib/utils';
+import Visual from './components/visual';
 
 /**
  * Renders the markup that is saved to the post content.

@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
  * Internal dependencies
  */
 import Background from './background';
-import type { Attributes } from './types';
-import { BLOCK_CLASS } from './utils';
+import type { Attributes } from '../lib/types';
+import { BLOCK_CLASS } from '../lib/utils';
 
 /**
  * Block attributes with the defaults from block.json.

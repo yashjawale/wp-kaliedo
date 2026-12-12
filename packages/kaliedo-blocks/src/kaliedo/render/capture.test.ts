@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * Internal dependencies
  */
-import type { Attributes } from '../types';
+import type { Attributes } from '../lib/types';
 import { getCaptureSvg, renderImage } from './capture';
 
 const block: Attributes = {

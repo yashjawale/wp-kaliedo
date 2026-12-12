@@ -12,35 +12,16 @@ test.describe( 'Kaliedo block', () => {
 		await admin.createNewPost();
 	} );
 
-	test( 'can be inserted into a post', async ( { editor } ) => {
+	test( 'can be inserted as a pattern, so it needs no image', async ( {
+		editor,
+		page,
+	} ) => {
 		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
 
 		const blocks = await editor.getBlocks();
 
 		expect( blocks ).toHaveLength( 1 );
 		expect( blocks[ 0 ].name ).toBe( 'wp-kaliedo/kaliedo' );
-		await expect(
-			editor.canvas.locator( '[data-type="wp-kaliedo/kaliedo"]' )
-		).toBeVisible();
-	} );
-
-	test( 'keeps its default attributes in the post content', async ( {
-		editor,
-	} ) => {
-		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
-
-		// Defaults are not written to the block comment, so it has no attributes.
-		expect( await editor.getEditedPostContent() ).toContain(
-			'<!-- wp:wp-kaliedo/kaliedo -->'
-		);
-	} );
-
-	test( 'starts as a pattern, so it needs no image', async ( {
-		editor,
-		page,
-	} ) => {
-		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
-
 		await expect(
 			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
 		).toBeVisible();
@@ -50,6 +31,11 @@ test.describe( 'Kaliedo block', () => {
 		await expect(
 			page.getByRole( 'button', { name: 'Upload' } )
 		).toBeHidden();
+
+		// Defaults are not written to the block comment, so it has no attributes.
+		expect( await editor.getEditedPostContent() ).toContain(
+			'<!-- wp:wp-kaliedo/kaliedo -->'
+		);
 	} );
 
 	test( 'saves the chosen pattern', async ( { editor, page } ) => {
