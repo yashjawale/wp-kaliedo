@@ -8,7 +8,7 @@
 /**
  * Tests the attributes of the image.
  */
-class WP_Kaliedo_Frontend_Test extends WP_UnitTestCase {
+class WP_Kaliedo_Image_Sizes_Test extends WP_UnitTestCase {
 
 	/**
 	 * Lazy images get the sizes of the block, not the "auto" WordPress would add.

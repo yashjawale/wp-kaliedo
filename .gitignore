@@ -7,3 +7,4 @@ build-style/
 vendor/
 artifacts/
 .phpunit.result.cache
+wp-kaliedo.zip

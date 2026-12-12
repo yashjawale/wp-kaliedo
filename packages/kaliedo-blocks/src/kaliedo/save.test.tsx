@@ -17,7 +17,7 @@ import { getSaveContent } from '@wordpress/blocks';
  */
 import './index';
 import metadata from './block.json';
-import type { Attributes } from './types';
+import type { Attributes } from './lib/types';
 
 /**
  * Block attributes with the defaults from block.json, using an image.
