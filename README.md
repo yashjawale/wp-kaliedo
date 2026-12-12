@@ -122,7 +122,12 @@ a height or aspect ratio to use it as an image. Controls:
 - Duotone, in the Filters panel of the Styles tab: core's own duotone support, so it offers
   the theme's duotone presets and custom colors. It colors the picture only, not the
   content inside the block (see "Duotone" below).
-- Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
+- Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio,
+  border (color, radius, style, width), shadow, text and link color, and typography (font
+  size, font family, line height, text alignment). The text and typography settings are
+  inherited by the content inside the block. There is no background color support, as the
+  block's own Background color uses that attribute name, and no layout support, as it
+  would apply to the background layers too.
 
 ### Duotone
 

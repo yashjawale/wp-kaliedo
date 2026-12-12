@@ -68,4 +68,21 @@ describe( 'saved markup', () => {
 			/<div class="wp-block-wp-kaliedo-kaliedo__visual"><svg[\s\S]*__background[\s\S]*<\/div><div class="wp-block-wp-kaliedo-kaliedo__content"/
 		);
 	} );
+
+	it( 'saves the text color, typography and border of the block supports', () => {
+		const html = getSaveContent( metadata.name, {
+			...defaults,
+			style: {
+				color: { text: '#ffffff' },
+				typography: { fontSize: '1.25rem' },
+				border: { radius: '24px' },
+				shadow: '0 12px 32px rgba(0,0,0,0.45)',
+			},
+		} );
+
+		expect( html ).toContain( 'color:#ffffff' );
+		expect( html ).toContain( 'font-size:1.25rem' );
+		expect( html ).toContain( 'border-radius:24px' );
+		expect( html ).toContain( 'box-shadow:0 12px 32px' );
+	} );
 } );
