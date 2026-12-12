@@ -51,6 +51,15 @@
 		},
 		"__experimentalBorder": {
 			"radius": true
+		},
+		"filter": {
+			"duotone": true
+		}
+	},
+	"selectors": {
+		"root": ".wp-block-wp-kaliedo-kaliedo",
+		"filter": {
+			"duotone": ".wp-block-wp-kaliedo-kaliedo > .wp-block-wp-kaliedo-kaliedo__visual"
 		}
 	},
 	"editorScript": "wp-kaliedo-kaliedo-blocks",

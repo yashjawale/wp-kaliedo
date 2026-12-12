@@ -34,4 +34,6 @@ export type Attributes = {
 	/** Media Library image that replaces the CSS effect, once rendered. */
 	renderedId?: number;
 	renderedUrl?: string;
+	/** Added by the block supports; only the duotone is read here. */
+	style?: { color?: { duotone?: string | string[] } };
 };

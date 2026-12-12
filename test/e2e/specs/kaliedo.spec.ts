@@ -78,4 +78,26 @@ test.describe( 'Kaliedo block', () => {
 
 		expect( block.attributes.backdrop ).toBe( 'dots' );
 	} );
+
+	test( 'applies a duotone to the picture only', async ( { editor } ) => {
+		await editor.insertBlock( {
+			name: 'wp-kaliedo/kaliedo',
+			attributes: {
+				style: {
+					color: { duotone: 'var:preset|duotone|purple-yellow' },
+				},
+			},
+		} );
+
+		const visual = editor.canvas.locator(
+			'.wp-block-wp-kaliedo-kaliedo__visual'
+		);
+
+		await expect( visual ).toBeVisible();
+		// The filter is on the wrapper, so the ripple filter of the background stays.
+		await expect( visual ).toHaveCSS( 'filter', /wp-duotone/ );
+		await expect(
+			visual.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCSS( 'filter', /wp-kaliedo-ripple/ );
+	} );
 } );

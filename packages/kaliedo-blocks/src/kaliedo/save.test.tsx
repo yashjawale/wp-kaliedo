@@ -50,4 +50,22 @@ describe( 'saved markup', () => {
 		expect( html ).not.toContain( '__background' );
 		expect( html ).not.toContain( '<svg' );
 	} );
+
+	it( 'keeps the markup as it was without a duotone', () => {
+		const html = getSaveContent( metadata.name, defaults );
+
+		expect( html ).not.toContain( '__visual' );
+		expect( html ).toContain( '__background' );
+	} );
+
+	it( 'puts the picture in one element for the duotone filter', () => {
+		const html = getSaveContent( metadata.name, {
+			...defaults,
+			style: { color: { duotone: 'var:preset|duotone|purple-yellow' } },
+		} );
+
+		expect( html ).toMatch(
+			/<div class="wp-block-wp-kaliedo-kaliedo__visual"><svg[\s\S]*__background[\s\S]*<\/div><div class="wp-block-wp-kaliedo-kaliedo__content"/
+		);
+	} );
 } );

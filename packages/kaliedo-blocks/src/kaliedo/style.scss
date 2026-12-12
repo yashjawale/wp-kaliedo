@@ -178,6 +178,13 @@ $stripe-size: 8%;
 		z-index: 1;
 	}
 
+	// Holds the picture when it has a duotone, which core applies to this element. It
+	// covers the block, so what is inside is placed as it is without it.
+	&__visual {
+		position: absolute;
+		inset: 0;
+	}
+
 	&__background {
 		position: absolute;
 
