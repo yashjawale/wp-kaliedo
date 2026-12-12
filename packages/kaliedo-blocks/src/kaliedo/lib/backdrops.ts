@@ -39,34 +39,34 @@ export const PATTERN_BACKDROPS: { value: PatternBackdrop; label: string }[] = [
 
 /**
  * Source of each pattern. Each is a single gradient, as the block draws its
- * source as one background layer, and reads the tints from CSS variables.
+ * source as one background layer, and reads the colors from CSS variables.
  */
 export const PATTERN_SOURCES: Record< PatternBackdrop, Source > = {
-	// A smooth blend of the four tints.
+	// A smooth blend of the four colors.
 	aurora: {
 		size: '100% 100%',
-		image: 'linear-gradient(135deg, var(--kaliedo-tint-1), var(--kaliedo-tint-2), var(--kaliedo-tint-3), var(--kaliedo-tint-4))',
+		image: 'linear-gradient(135deg, var(--kaliedo-primary), var(--kaliedo-secondary), var(--kaliedo-accent), var(--kaliedo-background))',
 	},
 
 	// Wide bands spreading from the bottom left corner.
 	ripples: {
 		size: '100% 100%',
-		image: 'repeating-radial-gradient(circle at 0 100%, var(--kaliedo-tint-4) 0 24px, var(--kaliedo-tint-1) 24px 48px, var(--kaliedo-tint-2) 48px 72px, var(--kaliedo-tint-3) 72px 96px)',
+		image: 'repeating-radial-gradient(circle at 0 100%, var(--kaliedo-background) 0 24px, var(--kaliedo-primary) 24px 48px, var(--kaliedo-secondary) 48px 72px, var(--kaliedo-accent) 72px 96px)',
 	},
 
 	// A small bullseye, repeated.
 	rings: {
 		size: '40px 40px',
-		image: 'radial-gradient(circle, var(--kaliedo-tint-3) 0 20%, var(--kaliedo-tint-2) 20% 45%, var(--kaliedo-tint-1) 45% 70%, var(--kaliedo-tint-4) 70%)',
+		image: 'radial-gradient(circle, var(--kaliedo-accent) 0 20%, var(--kaliedo-secondary) 20% 45%, var(--kaliedo-primary) 45% 70%, var(--kaliedo-background) 70%)',
 	},
 
 	dots: {
 		size: '28px 28px',
-		image: 'radial-gradient(circle, var(--kaliedo-tint-3) 0 18%, transparent 20%)',
+		image: 'radial-gradient(circle, var(--kaliedo-accent) 0 18%, transparent 20%)',
 	},
 
 	checks: {
 		size: '64px 64px',
-		image: 'repeating-conic-gradient(var(--kaliedo-tint-1) 0 25%, var(--kaliedo-tint-2) 0 50%)',
+		image: 'repeating-conic-gradient(var(--kaliedo-primary) 0 25%, var(--kaliedo-secondary) 0 50%)',
 	},
 };

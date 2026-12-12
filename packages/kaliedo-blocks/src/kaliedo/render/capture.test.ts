@@ -70,18 +70,18 @@ describe( 'getCaptureSvg', () => {
 		expect( stripes.getAttribute( 'height' ) ).toBe( '810' );
 	} );
 
-	it( 'keeps tints in any color, but leaves out a var()', () => {
+	it( 'keeps colors in any format, but leaves out a var()', () => {
 		const svg = getCaptureSvg(
 			{
 				...block,
-				tint1: 'oklch(0.3 0.15 264)',
-				tint2: 'var(--wp--preset--color--primary)',
+				primaryColor: 'oklch(0.3 0.15 264)',
+				secondaryColor: 'var(--wp--preset--color--primary)',
 			},
 			''
 		);
 
-		expect( svg ).toContain( '--kaliedo-tint-1:oklch(0.3 0.15 264)' );
-		expect( svg ).not.toContain( '--kaliedo-tint-2' );
+		expect( svg ).toContain( '--kaliedo-primary:oklch(0.3 0.15 264)' );
+		expect( svg ).not.toContain( '--kaliedo-secondary' );
 	} );
 } );
 
