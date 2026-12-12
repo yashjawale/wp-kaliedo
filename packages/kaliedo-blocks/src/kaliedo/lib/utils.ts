@@ -27,29 +27,32 @@ export const FACET_ROTATIONS = Array.from(
 );
 
 /**
- * Tint colors in the order of the `tint1` to `tint4` attributes, named for the role
- * each plays in the patterns and the stripes. The attribute names stay the same so
- * that saved blocks keep their colors. The defaults are only used to show the
- * current value.
+ * The block's colors, named for the role each plays in the patterns and the stripes.
+ * `variable` is the CSS custom property that style.scss reads. The defaults are only
+ * used to show the current value.
  */
-export const TINTS = [
+export const COLORS = [
 	{
-		attribute: 'tint1',
+		attribute: 'primaryColor',
+		variable: '--kaliedo-primary',
 		label: __( 'Primary', 'wp-kaliedo' ),
 		fallback: '#e52218',
 	},
 	{
-		attribute: 'tint2',
+		attribute: 'secondaryColor',
+		variable: '--kaliedo-secondary',
 		label: __( 'Secondary', 'wp-kaliedo' ),
 		fallback: '#ff6a00',
 	},
 	{
-		attribute: 'tint3',
+		attribute: 'accentColor',
+		variable: '--kaliedo-accent',
 		label: __( 'Accent', 'wp-kaliedo' ),
 		fallback: '#ffd42a',
 	},
 	{
-		attribute: 'tint4',
+		attribute: 'backgroundColor',
+		variable: '--kaliedo-background',
 		label: __( 'Background', 'wp-kaliedo' ),
 		fallback: '#100604',
 	},
@@ -96,11 +99,11 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		style[ '--kaliedo-source-size' ] = source.size;
 	}
 
-	// Unset tints keep the defaults from style.scss.
-	TINTS.forEach( ( { attribute }, index ) => {
+	// Unset colors keep the defaults from style.scss.
+	COLORS.forEach( ( { attribute, variable } ) => {
 		const color = attributes[ attribute ];
 		if ( color ) {
-			style[ `--kaliedo-tint-${ index + 1 }` ] = color;
+			style[ variable ] = color;
 		}
 	} );
 

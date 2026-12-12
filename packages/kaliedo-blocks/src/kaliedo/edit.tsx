@@ -34,7 +34,7 @@ import { __ } from '@wordpress/i18n';
 import { PATTERN_BACKDROPS } from './lib/backdrops';
 import RenderControls from './render/controls';
 import type { Attributes, Backdrop, Pattern } from './lib/types';
-import { BLOCK_CLASS, PATTERNS, TINTS, getStyle } from './lib/utils';
+import { BLOCK_CLASS, PATTERNS, COLORS, getStyle } from './lib/utils';
 import Visual from './components/visual';
 
 /**
@@ -106,8 +106,8 @@ export default function Edit( {
 		} );
 	};
 
-	// One entry per tint color for the Styles tab.
-	const colorSettings = TINTS.map( ( { attribute, label } ) => ( {
+	// One entry per color for the Styles tab.
+	const colorSettings = COLORS.map( ( { attribute, label } ) => ( {
 		label,
 		colorValue: attributes[ attribute ],
 		/**

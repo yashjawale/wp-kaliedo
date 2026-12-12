@@ -43,13 +43,13 @@ $stripe-size: 8%;
 		),
 		repeating-conic-gradient(
 			from 15deg,
-			color-mix(in srgb, var(--kaliedo-tint-1) 12%, transparent) 0deg
+			color-mix(in srgb, var(--kaliedo-primary) 12%, transparent) 0deg
 				30deg,
-			color-mix(in srgb, var(--kaliedo-tint-2) 10%, transparent) 30deg
+			color-mix(in srgb, var(--kaliedo-secondary) 10%, transparent) 30deg
 				60deg,
-			color-mix(in srgb, var(--kaliedo-tint-3) 10%, transparent) 60deg
+			color-mix(in srgb, var(--kaliedo-accent) 10%, transparent) 60deg
 				90deg,
-			color-mix(in srgb, var(--kaliedo-tint-4) 18%, transparent) 90deg
+			color-mix(in srgb, var(--kaliedo-background) 18%, transparent) 90deg
 				120deg
 		),
 		var(--kaliedo-source);
@@ -114,18 +114,18 @@ $stripe-size: 8%;
 	}
 }
 
-// The image under four tinted stripes.
-@mixin tinted-stripes($angle) {
+// The image under four colored stripes.
+@mixin color-stripes($angle) {
 	background-image:
 		repeating-linear-gradient(
 			$angle,
-			color-mix(in srgb, var(--kaliedo-tint-1) 18%, transparent) 0
+			color-mix(in srgb, var(--kaliedo-primary) 18%, transparent) 0
 				$stripe-size,
-			color-mix(in srgb, var(--kaliedo-tint-2) 16%, transparent)
+			color-mix(in srgb, var(--kaliedo-secondary) 16%, transparent)
 				$stripe-size calc(#{$stripe-size} * 2),
-			color-mix(in srgb, var(--kaliedo-tint-3) 14%, transparent)
+			color-mix(in srgb, var(--kaliedo-accent) 14%, transparent)
 				calc(#{$stripe-size} * 2) calc(#{$stripe-size} * 3),
-			color-mix(in srgb, var(--kaliedo-tint-4) 22%, transparent)
+			color-mix(in srgb, var(--kaliedo-background) 22%, transparent)
 				calc(#{$stripe-size} * 3) calc(#{$stripe-size} * 4)
 		),
 		var(--kaliedo-source);
@@ -138,10 +138,10 @@ $stripe-size: 8%;
 
 .wp-block-wp-kaliedo-kaliedo {
 	// Defaults, overridden by the inline style of each block.
-	--kaliedo-tint-1: #e52218;
-	--kaliedo-tint-2: #ff6a00;
-	--kaliedo-tint-3: #ffd42a;
-	--kaliedo-tint-4: #100604;
+	--kaliedo-primary: #e52218;
+	--kaliedo-secondary: #ff6a00;
+	--kaliedo-accent: #ffd42a;
+	--kaliedo-background: #100604;
 	--kaliedo-source: none;
 	--kaliedo-source-size: cover;
 	--kaliedo-position: 50% 50%;
@@ -158,7 +158,7 @@ $stripe-size: 8%;
 	padding: 1em;
 	overflow: hidden;
 	// Also shows while the rendered image loads, and fills its corners.
-	background: var(--kaliedo-tint-4);
+	background: var(--kaliedo-background);
 	isolation: isolate;
 
 	// An aspect ratio sets the height instead.
@@ -236,11 +236,11 @@ $stripe-size: 8%;
 		$flip: map.get($pattern, flip);
 
 		&__background--#{$name} {
-			@include tinted-stripes($angle);
+			@include color-stripes($angle);
 		}
 
 		&__mirror--#{$name} {
-			@include tinted-stripes($angle);
+			@include color-stripes($angle);
 			transform: $flip;
 			mask-image: repeating-linear-gradient(
 				$angle,

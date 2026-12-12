@@ -16,7 +16,7 @@ import { __ } from '@wordpress/i18n';
 import Background from '../components/background';
 import GlassFilter from '../components/glass-filter';
 import type { Attributes } from '../lib/types';
-import { BLOCK_CLASS, TINTS, getImageSize, getStyle } from '../lib/utils';
+import { BLOCK_CLASS, COLORS, getImageSize, getStyle } from '../lib/utils';
 
 declare global {
 	interface Window {
@@ -45,8 +45,8 @@ export function getCaptureSvg( attributes: Attributes, css: string ) {
 	const settings = { ...attributes };
 
 	// A var() color comes from the theme, which cannot be reached either. One would
-	// break the whole background, so the default tint is used instead.
-	for ( const { attribute } of TINTS ) {
+	// break the whole background, so the default color is used instead.
+	for ( const { attribute } of COLORS ) {
 		if ( settings[ attribute ]?.includes( 'var(' ) ) {
 			delete settings[ attribute ];
 		}
