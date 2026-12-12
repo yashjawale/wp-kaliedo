@@ -92,16 +92,16 @@ describe( 'getStyle', () => {
 		expect( style ).toHaveProperty( '--kaliedo-position', '25% 100%' );
 	} );
 
-	it( 'only sets the tints that are chosen', () => {
+	it( 'only sets the colors that are chosen', () => {
 		const style = getStyle( {
 			...defaults,
-			tint2: '#00ff00',
-			tint4: '#000000',
+			secondaryColor: '#00ff00',
+			backgroundColor: '#000000',
 		} );
 
-		expect( style ).toHaveProperty( '--kaliedo-tint-2', '#00ff00' );
-		expect( style ).toHaveProperty( '--kaliedo-tint-4', '#000000' );
-		expect( style ).not.toHaveProperty( '--kaliedo-tint-1' );
-		expect( style ).not.toHaveProperty( '--kaliedo-tint-3' );
+		expect( style ).toHaveProperty( '--kaliedo-secondary', '#00ff00' );
+		expect( style ).toHaveProperty( '--kaliedo-background', '#000000' );
+		expect( style ).not.toHaveProperty( '--kaliedo-primary' );
+		expect( style ).not.toHaveProperty( '--kaliedo-accent' );
 	} );
 } );

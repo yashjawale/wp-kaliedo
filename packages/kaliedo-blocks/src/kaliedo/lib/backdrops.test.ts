@@ -53,10 +53,10 @@ describe( 'PATTERN_SOURCES', () => {
 	);
 
 	it.each( PATTERN_BACKDROPS.map( ( { value } ) => value ) )(
-		'colors %s with the tint variables',
+		'colors %s with the color variables',
 		( backdrop ) => {
 			expect( PATTERN_SOURCES[ backdrop ].image ).toMatch(
-				/var\(--kaliedo-tint-[1-4]\)/
+				/var\(--kaliedo-(primary|secondary|accent|background)\)/
 			);
 		}
 	);

@@ -27,10 +27,10 @@ export type Attributes = {
 	ripple: boolean;
 	glassStrength: number;
 	diamondSize: number;
-	tint1?: string;
-	tint2?: string;
-	tint3?: string;
-	tint4?: string;
+	primaryColor?: string;
+	secondaryColor?: string;
+	accentColor?: string;
+	backgroundColor?: string;
 	/** Media Library image that replaces the CSS effect, once rendered. */
 	renderedId?: number;
 	renderedUrl?: string;

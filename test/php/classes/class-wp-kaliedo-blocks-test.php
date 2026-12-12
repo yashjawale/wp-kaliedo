@@ -65,7 +65,7 @@ class WP_Kaliedo_Blocks_Test extends WP_UnitTestCase {
 		wp_set_current_user( $author );
 		kses_init();
 
-		$gradient = 'repeating-conic-gradient(var(--kaliedo-tint-1) 0 25%, var(--kaliedo-tint-2) 0 50%)';
+		$gradient = 'repeating-conic-gradient(var(--kaliedo-primary) 0 25%, var(--kaliedo-secondary) 0 50%)';
 		$content  = wp_filter_post_kses( '<div style="--kaliedo-source:' . $gradient . ';--kaliedo-source-size:64px 64px">x</div>' );
 
 		$this->assertStringContainsString( '--kaliedo-source:' . $gradient, $content );

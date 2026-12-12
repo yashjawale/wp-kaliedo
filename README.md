@@ -115,7 +115,8 @@ a height or aspect ratio to use it as an image. Controls:
 - Image (when the source is an image): replace, focal point, alternative text.
 - Glass effect: rippled glass on or off, glass strength.
 - Colors, in the Styles tab with the other color settings: primary, secondary, accent and
-  background. They are saved as the `tint1` to `tint4` attributes.
+  background. They are saved as the `primaryColor`, `secondaryColor`, `accentColor` and
+  `backgroundColor` attributes.
 - Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
 
 ### Rendered image
