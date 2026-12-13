@@ -49,8 +49,33 @@
 			"minHeight": true,
 			"aspectRatio": true
 		},
-		"__experimentalBorder": {
-			"radius": true
+		"color": {
+			"text": true,
+			"link": true,
+			"background": false,
+			"gradients": false
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"fontFamily": true,
+			"textAlign": true
+		},
+		"border": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"shadow": true,
+		"filter": {
+			"duotone": true
+		}
+	},
+	"selectors": {
+		"root": ".wp-block-wp-kaliedo-kaliedo",
+		"filter": {
+			"duotone": ".wp-block-wp-kaliedo-kaliedo > .wp-block-wp-kaliedo-kaliedo__visual"
 		}
 	},
 	"editorScript": "wp-kaliedo-kaliedo-blocks",

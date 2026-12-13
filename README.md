@@ -119,7 +119,27 @@ a height or aspect ratio to use it as an image. Controls:
 - Colors, in the Styles tab with the other color settings: primary, secondary, accent and
   background. They are saved as the `primaryColor`, `secondaryColor`, `accentColor` and
   `backgroundColor` attributes.
-- Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio, border radius.
+- Duotone, in the Filters panel of the Styles tab: core's own duotone support, so it offers
+  the theme's duotone presets and custom colors. It colors the picture only, not the
+  content inside the block (see "Duotone" below).
+- Block supports: wide and full alignment, margin, padding, minimum height, aspect ratio,
+  border (color, radius, style, width), shadow, text and link color, and typography (font
+  size, font family, line height, text alignment). The text and typography settings are
+  inherited by the content inside the block. There is no background color support, as the
+  block's own Background color uses that attribute name, and no layout support, as it
+  would apply to the background layers too.
+
+### Duotone
+
+`block.json` turns on `supports.filter.duotone` and points `selectors.filter.duotone` at
+`.wp-block-wp-kaliedo-kaliedo__visual`, so core adds the SVG filter and the CSS, in the
+editor and on the front end. The filter cannot go on the background, as that already has the
+ripple filter (core's rule would replace it), or on the block, as the content would change
+color too. So `components/visual.tsx` puts the picture in a `__visual` element when the block
+has a duotone, and in nothing otherwise, which keeps the markup of blocks without one as it was.
+
+A duotone is applied live, on top of the CSS effect or of the rendered image, and is not part
+of the rendered image. Changing it does not remove the rendered image.
 
 ### Rendered image
 

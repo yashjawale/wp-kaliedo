@@ -12,13 +12,35 @@ import type { Attributes } from '../lib/types';
 import { BLOCK_CLASS, getImageSize } from '../lib/utils';
 
 /**
- * Renders the picture of the block.
+ * Renders the picture of the block, with its duotone if it has one.
+ *
+ * The duotone filter cannot go on the background itself, as that already has the
+ * ripple filter, and not on the block, as the content would change color too. So the
+ * picture gets its own element, only when there is a duotone, which keeps the markup of
+ * blocks without one as it was.
+ *
+ * @param props            Component props.
+ * @param props.attributes Block attributes.
+ * @return The picture, with or without its wrapper.
+ */
+export default function Visual( { attributes }: { attributes: Attributes } ) {
+	const picture = <Picture attributes={ attributes } />;
+
+	return attributes.style?.color?.duotone ? (
+		<div className={ `${ BLOCK_CLASS }__visual` }>{ picture }</div>
+	) : (
+		picture
+	);
+}
+
+/**
+ * Renders the rendered image, or the CSS layers if there is none.
  *
  * @param props            Component props.
  * @param props.attributes Block attributes.
  * @return The image, or the CSS layers.
  */
-export default function Visual( { attributes }: { attributes: Attributes } ) {
+function Picture( { attributes }: { attributes: Attributes } ) {
 	const { backdrop, pattern, alt, renderedId, renderedUrl } = attributes;
 
 	if ( ! renderedUrl ) {
