@@ -156,7 +156,12 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
   date, and the button is back.
 - Rendered images that nothing shows any more are deleted when the post is saved or
   deleted for good (`includes/classes/rendered-images/class-cleanup.php`). Other files are
-  never touched. Revisions do not count, so restoring an old one can show a missing image, as can undoing past a save.
+  never touched. They are deleted at the end of the request, so an image that is made the
+  featured image in the same save is kept. Revisions do not count, so restoring an old one
+  can show a missing image, as can undoing past a save.
+- A rendered image can be used as a featured image. Choose it from the Media Library as
+  with any image: it counts as used, so it is not deleted. It is 1440 px square for radial
+  and 16:9 for stripes, in WebP, which not every site that previews links accepts.
 - Deleting the image from the Media Library leaves the block with a broken image. Choose
   **Use CSS effect** in the inspector, then render again.
 - **Safari, and every browser on iOS, cannot render**, as it can draw the SVG black or at

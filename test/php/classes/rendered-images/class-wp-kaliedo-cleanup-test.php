@@ -39,6 +39,15 @@ class WP_Kaliedo_Cleanup_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ends the request the way WordPress does, which is when images are cleaned up.
+	 *
+	 * @return void
+	 */
+	private function finish_request() {
+		\WP_Kaliedo\Classes\Rendered_Images\Cleanup::get_instance()->delete_pending();
+	}
+
+	/**
 	 * Content that shows the given images, as an image block does.
 	 *
 	 * @param int ...$ids Attachment IDs.
@@ -82,6 +91,8 @@ class WP_Kaliedo_Cleanup_Test extends WP_UnitTestCase {
 			)
 		);
 
+		$this->finish_request();
+
 		$this->assertNull( get_post( $old ), 'The replaced render is deleted.' );
 		$this->assertNull( get_post( $skipped ), 'A render that was never saved is deleted once it is old.' );
 		$this->assertNotNull( get_post( $new ), 'A new one may be in the editor of someone who has not saved yet.' );
@@ -116,10 +127,41 @@ class WP_Kaliedo_Cleanup_Test extends WP_UnitTestCase {
 			)
 		);
 
+		$this->finish_request();
+
 		$this->assertNotNull( get_post( $source ), 'Another block uses it as its image.' );
 		$this->assertNotNull( get_post( $logo ), 'It is the site logo.' );
 		$this->assertNull( get_post( $sibling ), 'A file with a similar name is not the same file.' );
 		$this->assertNull( get_post( $replaced ) );
+	}
+
+	/**
+	 * A render that is set as the featured image in the save that checks it is kept.
+	 *
+	 * The block editor saves the content first and the featured image after it, in the same
+	 * request, so the featured image is not stored yet when the post has just been updated.
+	 */
+	public function test_a_render_set_as_featured_image_while_saving_is_kept() {
+		$post_id = self::factory()->post->create();
+		// Old enough, and uploaded to this post, so that saving the post looks at it.
+		$image = $this->create_image( $post_id, true, '-2 days' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'POST', "/wp/v2/posts/$post_id" );
+		$request->set_body_params(
+			array(
+				'content'        => 'No images here.',
+				'featured_media' => $image,
+			)
+		);
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $image, $response->get_data()['featured_media'] );
+
+		// The end of the request, which is when the images are looked at.
+		$this->finish_request();
+
+		$this->assertNotNull( get_post( $image ), 'It is the featured image.' );
 	}
 
 	/**
