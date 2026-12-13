@@ -12,7 +12,12 @@ import { describe, expect, it } from 'vitest';
  * Internal dependencies
  */
 import type { Attributes } from '../lib/types';
-import { getCaptureSvg, getPictureArea, renderImage } from './capture';
+import {
+	getCaptureSvg,
+	getPictureArea,
+	getRenderSize,
+	renderImage,
+} from './capture';
 
 const block: Attributes = {
 	backdrop: 'image',
@@ -65,9 +70,15 @@ describe( 'getCaptureSvg', () => {
 
 		// Laid out at the size it is given, and 16:9 in the file for stripes.
 		const sized = parse(
-			getCaptureSvg( block, '', { width: 800, height: 800 } )
+			getCaptureSvg(
+				block,
+				'',
+				{ width: 800, height: 800 },
+				{ width: 2000, height: 2000 }
+			)
 		).documentElement;
 		expect( sized.getAttribute( 'viewBox' ) ).toBe( '0 0 800 800' );
+		expect( sized.getAttribute( 'width' ) ).toBe( '2000' );
 		const stripes = parse(
 			getCaptureSvg( { ...block, pattern: 'vertical' }, '' )
 		).documentElement;
@@ -146,6 +157,37 @@ describe( 'getPictureArea', () => {
 		const tall = getPictureArea( 'vertical', makeBlock( 200, 600 ) );
 		expect( tall.height ).toBe( 632 );
 		expect( tall.width ).toBeCloseTo( 1123.56, 1 );
+	} );
+} );
+
+describe( 'getRenderSize', () => {
+	const area = { width: 1000, height: 1000 };
+
+	it( 'has a pixel for each device pixel of the picture', () => {
+		expect(
+			getRenderSize( 'radial', { width: 1000, height: 1000 }, 2 )
+		).toEqual( {
+			width: 2000,
+			height: 2000,
+		} );
+		expect(
+			getRenderSize( 'vertical', { width: 1600, height: 900 }, 1.5 )
+		).toEqual( {
+			width: 2400,
+			height: 1350,
+		} );
+	} );
+
+	it( 'is at least 1440px wide, and at most 2880px', () => {
+		expect( getRenderSize( 'radial', area, 1 ).width ).toBe( 1440 );
+		expect( getRenderSize( 'radial', area, 4 ) ).toEqual( {
+			width: 2880,
+			height: 2880,
+		} );
+		expect( getRenderSize( 'slanted', area, 4 ) ).toEqual( {
+			width: 2880,
+			height: 1620,
+		} );
 	} );
 } );
 

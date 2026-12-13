@@ -26,9 +26,9 @@ declare global {
 }
 
 /**
- * Size in CSS pixels that the picture is laid out at before it is drawn.
+ * A width and a height, in pixels.
  */
-type Area = { width: number; height: number };
+type Size = { width: number; height: number };
 
 /**
  * Gets the size, in CSS pixels, of the area the picture covers in the editor, which is
@@ -48,7 +48,7 @@ type Area = { width: number; height: number };
  */
 export function getPictureArea( pattern: Pattern, block?: HTMLElement | null ) {
 	const { width, height } = getImageSize( pattern );
-	const fallback: Area =
+	const fallback: Size =
 		pattern === 'radial'
 			? { width: 1080, height: 1080 }
 			: { width: 720, height: ( 720 * height ) / width };
@@ -81,6 +81,34 @@ export function getPictureArea( pattern: Pattern, block?: HTMLElement | null ) {
 }
 
 /**
+ * Smallest and largest width of the image file, in pixels. The largest keeps the file,
+ * and the canvas the browser draws it on, from becoming too big.
+ */
+const MIN_WIDTH = 1440;
+const MAX_WIDTH = 2880;
+
+/**
+ * Gets the size of the image file. It has one pixel per device pixel that the picture
+ * covers in the editor, so it is sharp on high-density screens too, within limits.
+ *
+ * @param pattern    Arrangement of the kaleidoscope.
+ * @param area       Area the picture covers, from getPictureArea().
+ * @param pixelRatio Device pixels per CSS pixel of the screen.
+ * @return Width and height in pixels, with the aspect ratio of getImageSize().
+ */
+export function getRenderSize( pattern: Pattern, area: Size, pixelRatio = 1 ) {
+	const base = getImageSize( pattern );
+	const width = Math.round(
+		Math.min( MAX_WIDTH, Math.max( MIN_WIDTH, area.width * pixelRatio ) )
+	);
+
+	return {
+		width,
+		height: Math.round( ( width * base.height ) / base.width ),
+	};
+}
+
+/**
  * Writes an SVG that shows a block's background, in the size of the image.
  *
  * Nothing outside the SVG can be reached from inside it, so the stylesheet is part of
@@ -89,15 +117,16 @@ export function getPictureArea( pattern: Pattern, block?: HTMLElement | null ) {
  * @param attributes Block attributes.
  * @param css        The block's stylesheet.
  * @param area       Size to lay the block out at, from getPictureArea().
+ * @param size       Size of the image in pixels, from getRenderSize().
  * @return The SVG.
  */
 export function getCaptureSvg(
 	attributes: Attributes,
 	css: string,
-	area: Area = getPictureArea( attributes.pattern )
+	area: Size = getPictureArea( attributes.pattern ),
+	size: Size = getImageSize( attributes.pattern )
 ) {
 	const { width, height } = area;
-	const size = getImageSize( attributes.pattern );
 	const settings = { ...attributes };
 
 	// A var() color comes from the theme, which cannot be reached either. One would
@@ -221,7 +250,12 @@ export async function renderImage(
 	}
 
 	const { backdrop, pattern, url } = attributes;
-	const { width, height } = getImageSize( pattern );
+	const area = getPictureArea( pattern, block );
+	const { width, height } = getRenderSize(
+		pattern,
+		area,
+		window.devicePixelRatio
+	);
 	const response = await window.fetch( window.wpKaliedoStyleUrl! );
 
 	if ( ! response.ok ) {
@@ -235,7 +269,8 @@ export async function renderImage(
 			? { ...attributes, url: await toDataUrl( url!, width, height ) }
 			: attributes,
 		await response.text(),
-		getPictureArea( pattern, block )
+		area,
+		{ width, height }
 	);
 	// A data URL, as a canvas with an SVG from a blob URL cannot be read.
 	const picture = await loadImage(
@@ -245,6 +280,6 @@ export async function renderImage(
 
 	// Unlike toDataURL(), toBlob() lets the page carry on while it encodes.
 	return new Promise< Blob >( ( resolve ) =>
-		canvas.toBlob( ( blob ) => resolve( blob! ), 'image/webp', 0.8 )
+		canvas.toBlob( ( blob ) => resolve( blob! ), 'image/webp', 0.9 )
 	);
 }
