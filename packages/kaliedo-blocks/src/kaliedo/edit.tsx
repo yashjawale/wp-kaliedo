@@ -8,6 +8,7 @@
 import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	BlockControls,
+	BlockIcon,
 	InspectorControls,
 	MediaPlaceholder,
 	MediaReplaceFlow,
@@ -21,6 +22,7 @@ import {
 import {
 	FocalPointPicker,
 	PanelBody,
+	Placeholder,
 	RangeControl,
 	TextareaControl,
 	ToggleControl,
@@ -28,6 +30,7 @@ import {
 } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { image as imageIcon } from '@wordpress/icons';
 
 /**
  * Internal dependencies
@@ -48,12 +51,14 @@ type Media = { id?: number; url?: string; alt?: string };
  *
  * @param props               Block edit props.
  * @param props.clientId      ID of the block.
+ * @param props.isSelected    Whether the block is selected.
  * @param props.attributes    Block attributes.
  * @param props.setAttributes Updates block attributes.
  * @return The editor view.
  */
 export default function Edit( {
 	clientId,
+	isSelected,
 	attributes,
 	setAttributes,
 }: BlockEditProps< Attributes > ) {
@@ -73,10 +78,17 @@ export default function Edit( {
 	const { colors, disableCustomColors } =
 		useMultipleOriginColorsAndGradients();
 
+	// Without an image there is nothing to show, so ask for one. The inspector stays,
+	// so the source can still be changed to a pattern.
+	const needsImage = isImage && ! url;
+
 	// Lets the Render image panel measure the block, to make the image at its size.
 	const blockRef = useRef< HTMLDivElement >( null );
 	const blockProps = useBlockProps( {
 		ref: blockRef,
+		// The modifier removes the dark background, so the placeholder looks like the
+		// one of the Image block.
+		className: needsImage ? `${ BLOCK_CLASS }--empty` : undefined,
 		style: getStyle( attributes ),
 	} );
 	const innerBlocksProps = useInnerBlocksProps( {
@@ -136,10 +148,6 @@ export default function Edit( {
 			renderedUrl: undefined,
 		} ),
 	} ) );
-
-	// Without an image there is nothing to show, so ask for one. The inspector stays,
-	// so the source can still be changed to a pattern.
-	const needsImage = isImage && ! url;
 
 	return (
 		<>
@@ -281,17 +289,26 @@ export default function Edit( {
 			{ needsImage ? (
 				<div { ...blockProps }>
 					<MediaPlaceholder
-						icon="art"
-						labels={ {
-							title: __( 'Kaliedo', 'wp-kaliedo' ),
-							instructions: __(
-								'Choose an image to turn into a kaleidoscope, or pick a pattern in the Source panel of the sidebar.',
-								'wp-kaliedo'
-							),
-						} }
+						icon={ <BlockIcon icon={ imageIcon } /> }
 						accept="image/*"
 						allowedTypes={ [ 'image' ] }
 						onSelect={ onSelectMedia }
+						// Same as the Image block: a core Placeholder with the diagonal
+						// illustration while the block is not selected.
+						placeholder={ ( content ) => (
+							<Placeholder
+								className="block-editor-media-placeholder"
+								icon={ <BlockIcon icon={ imageIcon } /> }
+								withIllustration={ ! isSelected }
+								label={ __( 'Kaliedo', 'wp-kaliedo' ) }
+								instructions={ __(
+									'Choose an image to turn into a kaleidoscope, or pick a pattern in the Source panel of the sidebar.',
+									'wp-kaliedo'
+								) }
+							>
+								{ content }
+							</Placeholder>
+						) }
 					/>
 				</div>
 			) : (
