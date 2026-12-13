@@ -13,9 +13,13 @@ import { describe, expect, it } from 'vitest';
  */
 import type { Attributes } from '../lib/types';
 import {
+	FEATURED_SIZE,
+	getBlockPicture,
 	getCaptureSvg,
+	getFeaturedPicture,
 	getPictureArea,
 	getRenderSize,
+	renderFeaturedImage,
 	renderImage,
 } from './capture';
 
@@ -70,12 +74,12 @@ describe( 'getCaptureSvg', () => {
 
 		// Laid out at the size it is given, and 16:9 in the file for stripes.
 		const sized = parse(
-			getCaptureSvg(
-				block,
-				'',
-				{ width: 800, height: 800 },
-				{ width: 2000, height: 2000 }
-			)
+			getCaptureSvg( block, '', {
+				area: { width: 800, height: 800 },
+				size: { width: 2000, height: 2000 },
+				facetWidth: 800,
+				bleed: 0,
+			} )
 		).documentElement;
 		expect( sized.getAttribute( 'viewBox' ) ).toBe( '0 0 800 800' );
 		expect( sized.getAttribute( 'width' ) ).toBe( '2000' );
@@ -191,9 +195,71 @@ describe( 'getRenderSize', () => {
 	} );
 } );
 
+describe( 'getFeaturedPicture', () => {
+	it( 'has the size of a link preview, whatever the pattern', () => {
+		expect( FEATURED_SIZE ).toEqual( { width: 1200, height: 630 } );
+		expect( getFeaturedPicture( 'radial' ).size ).toEqual( FEATURED_SIZE );
+		expect( getFeaturedPicture( 'slanted' ).size ).toEqual( FEATURED_SIZE );
+	} );
+
+	it( 'is laid out at two thirds of the file, with the same ratio', () => {
+		expect( getFeaturedPicture( 'vertical' ).area ).toEqual( {
+			width: 800,
+			height: 420,
+		} );
+	} );
+
+	it( 'makes the facets of a radial pattern 120% of the background, to fill the corners', () => {
+		// The background is the picture and the 16px past each side of it: 832px.
+		expect( getFeaturedPicture( 'radial' ).facetWidth ).toBeCloseTo(
+			998.4
+		);
+		expect( getFeaturedPicture( 'horizontal' ).facetWidth ).toBe( 832 );
+	} );
+
+	it( 'reaches past the picture, as the block does, to hide the ragged edge of the glass', () => {
+		expect( getFeaturedPicture( 'radial' ).bleed ).toBe( 16 );
+		expect( getBlockPicture( 'radial' ).bleed ).toBe( 0 );
+	} );
+
+	it( 'lays the SVG out with the facet width it is given, and shows its middle', () => {
+		const parsed = parse(
+			getCaptureSvg( block, '', getFeaturedPicture( 'radial' ) )
+		);
+		const root = parsed.documentElement;
+
+		// 16px more on every side than the picture, which the view box cuts off.
+		expect( root.getAttribute( 'viewBox' ) ).toBe( '16 16 800 420' );
+		expect( root.getAttribute( 'width' ) ).toBe( '1200' );
+		expect( root.getAttribute( 'height' ) ).toBe( '630' );
+		expect(
+			parsed.querySelector( 'foreignObject' )?.getAttribute( 'width' )
+		).toBe( '832' );
+		expect( parsed.querySelector( 'style' )?.textContent ).toContain(
+			'__facet { width: 998.4px; }'
+		);
+		expect( parsed.querySelector( 'style' )?.textContent ).toContain(
+			'width: 832px; height: 452px;'
+		);
+	} );
+} );
+
+describe( 'getBlockPicture', () => {
+	it( 'uses the area of the block, and one pixel per device pixel of it', () => {
+		const picture = getBlockPicture( 'radial' );
+
+		expect( picture.area ).toEqual( { width: 1080, height: 1080 } );
+		expect( picture.size ).toEqual( { width: 1440, height: 1440 } );
+		expect( picture.facetWidth ).toBe( 1080 );
+	} );
+} );
+
 describe( 'renderImage', () => {
 	it( 'refuses to draw in Safari', async () => {
 		// jsdom says it is made by Apple, as Safari does.
 		await expect( renderImage( block ) ).rejects.toThrow( 'Safari' );
+		await expect( renderFeaturedImage( block ) ).rejects.toThrow(
+			'Safari'
+		);
 	} );
 } );

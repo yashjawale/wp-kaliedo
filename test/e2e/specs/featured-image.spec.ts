@@ -1,0 +1,114 @@
+/**
+ * @file End-to-end test for creating a featured image from the Featured image panel. The
+ * browser draws the image, so this needs a real one.
+ */
+
+/**
+ * External dependencies
+ */
+import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+
+test.describe( 'Featured image', () => {
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllPosts();
+		await requestUtils.deleteAllMedia();
+	} );
+
+	test( 'is created from the panel, and can be edited again', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		await admin.createNewPost();
+		await editor.openDocumentSettingsSidebar();
+
+		await page
+			.getByRole( 'button', { name: 'Create with Kaliedo' } )
+			.click();
+		const dialog = page.getByRole( 'dialog', {
+			name: 'Create a featured image',
+		} );
+
+		// The preview is drawn from the same SVG as the image.
+		await expect(
+			dialog.getByRole( 'img', { name: 'Preview of the featured image' } )
+		).toHaveAttribute( 'src', /^data:image\/svg\+xml/ );
+
+		await dialog
+			.getByRole( 'combobox', { name: 'Direction' } )
+			.selectOption( 'vertical' );
+		await dialog
+			.getByRole( 'button', { name: 'Set as featured image' } )
+			.click();
+
+		// Drawing, uploading and resizing the image in the browser takes several seconds.
+		await expect( dialog ).toBeHidden( { timeout: 30_000 } );
+		const button = page.getByRole( 'button', {
+			name: 'Edit Kaliedo image',
+		} );
+		await expect( button ).toBeVisible();
+
+		const id = await page.evaluate( () =>
+			(
+				window as unknown as {
+					wp: {
+						data: {
+							select: ( store: string ) => {
+								getEditedPostAttribute: (
+									name: string
+								) => number;
+							};
+						};
+					};
+				}
+			 ).wp.data
+				.select( 'core/editor' )
+				.getEditedPostAttribute( 'featured_media' )
+		);
+		expect( id ).toBeGreaterThan( 0 );
+
+		// A JPEG the size of a link preview, marked so it is cleaned up once unused.
+		const media = await requestUtils.rest< {
+			mime_type: string;
+			media_details: { width: number; height: number };
+			meta: Record< string, unknown >;
+		} >( { path: `/wp/v2/media/${ id }` } );
+		expect( media.mime_type ).toBe( 'image/jpeg' );
+		expect( media.media_details.width ).toBe( 1200 );
+		expect( media.media_details.height ).toBe( 630 );
+		expect( media.meta._wp_kaliedo_render ).toBe( true );
+
+		// The settings come back when the image is edited.
+		await button.click();
+		await expect(
+			dialog.getByRole( 'combobox', { name: 'Direction' } )
+		).toHaveValue( 'vertical' );
+	} );
+
+	test( 'needs an image when it is made from one', async ( {
+		page,
+		admin,
+		editor,
+	} ) => {
+		await admin.createNewPost();
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.getByRole( 'button', { name: 'Create with Kaliedo' } )
+			.click();
+
+		const dialog = page.getByRole( 'dialog', {
+			name: 'Create a featured image',
+		} );
+		await dialog
+			.getByRole( 'combobox', { name: 'Made from' } )
+			.selectOption( 'image' );
+
+		await expect(
+			dialog.getByRole( 'button', { name: 'Set as featured image' } )
+		).toBeDisabled();
+		await expect(
+			dialog.getByRole( 'button', { name: 'Choose image' } )
+		).toBeVisible();
+	} );
+} );

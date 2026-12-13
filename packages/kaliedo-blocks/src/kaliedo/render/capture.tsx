@@ -31,6 +31,24 @@ declare global {
 type Size = { width: number; height: number };
 
 /**
+ * How an image is laid out and drawn: the area it shows, the size of the file, the width
+ * of the facets of a radial pattern, and how far the effect is laid out past each side of
+ * the area. The block does the same: its background reaches 1rem past it, as the rippled
+ * glass is ragged at its edges.
+ */
+export type Picture = {
+	area: Size;
+	size: Size;
+	facetWidth: number;
+	bleed: number;
+};
+
+/**
+ * Size of a featured image. The ratio is the one link previews use, so they do not crop it.
+ */
+export const FEATURED_SIZE: Size = { width: 1200, height: 630 };
+
+/**
  * Gets the size, in CSS pixels, of the area the picture covers in the editor, which is
  * what it will be shown at. Laying the capture out at this size keeps the parts of the
  * effect that have a size in pixels (the diamonds, the tiles of the built-in patterns,
@@ -109,6 +127,55 @@ export function getRenderSize( pattern: Pattern, area: Size, pixelRatio = 1 ) {
 }
 
 /**
+ * Gets how the image of a block is made: at the size the block is shown in the editor.
+ *
+ * @param pattern Arrangement of the kaleidoscope.
+ * @param block   The block in the editor, if it can be found.
+ * @return The picture.
+ */
+export function getBlockPicture(
+	pattern: Pattern,
+	block?: HTMLElement | null
+): Picture {
+	const area = getPictureArea( pattern, block );
+
+	return {
+		area,
+		size: getRenderSize( pattern, area, window.devicePixelRatio ),
+		facetWidth: area.width,
+		// The area already is the background, which reaches past the block.
+		bleed: 0,
+	};
+}
+
+/**
+ * Gets how a featured image is made. It has a fixed size, so the same picture comes out
+ * wherever it is made. It is laid out at two thirds of the file size, so the parts with a
+ * size in pixels (the diamonds, the tiles, the ripple) are as large as in a block about
+ * 800px wide, and stay visible when the image is shown small.
+ *
+ * @param pattern Arrangement of the kaleidoscope.
+ * @return The picture.
+ */
+export function getFeaturedPicture( pattern: Pattern ): Picture {
+	const area = {
+		width: ( FEATURED_SIZE.width * 2 ) / 3,
+		height: ( FEATURED_SIZE.height * 2 ) / 3,
+	};
+	const bleed = 16;
+	// The background, which is what the facets are sized from.
+	const background = area.width + 2 * bleed;
+
+	return {
+		area,
+		size: FEATURED_SIZE,
+		// As in style.scss, the facets are 120% of the background, so they fill the corners.
+		facetWidth: pattern === 'radial' ? 1.2 * background : background,
+		bleed,
+	};
+}
+
+/**
  * Writes an SVG that shows a block's background, in the size of the image.
  *
  * Nothing outside the SVG can be reached from inside it, so the stylesheet is part of
@@ -116,17 +183,18 @@ export function getRenderSize( pattern: Pattern, area: Size, pixelRatio = 1 ) {
  *
  * @param attributes Block attributes.
  * @param css        The block's stylesheet.
- * @param area       Size to lay the block out at, from getPictureArea().
- * @param size       Size of the image in pixels, from getRenderSize().
+ * @param picture    How the picture is made, from getBlockPicture() or getFeaturedPicture().
  * @return The SVG.
  */
 export function getCaptureSvg(
 	attributes: Attributes,
 	css: string,
-	area: Size = getPictureArea( attributes.pattern ),
-	size: Size = getImageSize( attributes.pattern )
+	picture: Picture = getBlockPicture( attributes.pattern )
 ) {
-	const { width, height } = area;
+	const { area, size, facetWidth, bleed } = picture;
+	// The block is laid out with the bleed on every side, and the SVG shows its middle.
+	const width = area.width + 2 * bleed;
+	const height = area.height + 2 * bleed;
 	const settings = { ...attributes };
 
 	// A var() color comes from the theme, which cannot be reached either. One would
@@ -151,11 +219,11 @@ export function getCaptureSvg(
 	style.textContent = `${ css }
 		.${ BLOCK_CLASS } { width: ${ width }px; height: ${ height }px; min-height: 0; margin: 0; padding: 0; }
 		.${ BLOCK_CLASS }__background { inset: 0; }
-		.${ BLOCK_CLASS }__facet { width: ${ width }px; }`;
+		.${ BLOCK_CLASS }__facet { width: ${ facetWidth }px; }`;
 	wrapper.prepend( style );
 
 	// XMLSerializer writes the HTML as XML, which an SVG needs.
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${ size.width }" height="${ size.height }" viewBox="0 0 ${ width } ${ height }"><foreignObject width="${ width }" height="${ height }">${ new XMLSerializer().serializeToString(
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${ size.width }" height="${ size.height }" viewBox="${ bleed } ${ bleed } ${ area.width } ${ area.height }"><foreignObject width="${ width }" height="${ height }">${ new XMLSerializer().serializeToString(
 		wrapper
 	) }</foreignObject></svg>`;
 }
@@ -198,6 +266,12 @@ function drawOnCanvas(
 }
 
 /**
+ * The last image that was turned into a data URL. A preview that is redrawn as the
+ * colors change would otherwise decode the same image again and again.
+ */
+let lastDataUrl: { key: string; dataUrl: Promise< string > } | undefined;
+
+/**
  * Turns the block's image into a data URL, no larger than needed to cover the picture.
  *
  * It fails if the image comes from another site that does not allow it.
@@ -207,7 +281,30 @@ function drawOnCanvas(
  * @param height Height of the picture.
  * @return The data URL.
  */
-async function toDataUrl( url: string, width: number, height: number ) {
+function toDataUrl( url: string, width: number, height: number ) {
+	const key = `${ url } ${ width } ${ height }`;
+
+	if ( lastDataUrl?.key !== key ) {
+		const dataUrl = makeDataUrl( url, width, height );
+		lastDataUrl = { key, dataUrl };
+		// A failure is not kept, so the next try reads the image again.
+		dataUrl.catch( () => {
+			lastDataUrl = undefined;
+		} );
+	}
+
+	return lastDataUrl!.dataUrl;
+}
+
+/**
+ * Reads the image and scales it down. See toDataUrl().
+ *
+ * @param url    Address of the image.
+ * @param width  Width of the picture.
+ * @param height Height of the picture.
+ * @return The data URL.
+ */
+async function makeDataUrl( url: string, width: number, height: number ) {
 	const image = await loadImage( url ).catch( () => {
 		throw new Error(
 			__(
@@ -229,18 +326,96 @@ async function toDataUrl( url: string, width: number, height: number ) {
 }
 
 /**
- * Makes the image of a block.
+ * The block's stylesheet, which is only fetched once.
+ */
+let stylesheet: Promise< string > | undefined;
+
+/**
+ * Gets the block's stylesheet.
+ *
+ * @return The CSS.
+ */
+function getStylesheet() {
+	if ( ! stylesheet ) {
+		stylesheet = window
+			.fetch( window.wpKaliedoStyleUrl! )
+			.then( ( response ) => {
+				if ( ! response.ok ) {
+					throw new Error(
+						__(
+							'The block stylesheet could not be loaded.',
+							'wp-kaliedo'
+						)
+					);
+				}
+				return response.text();
+			} )
+			.catch( ( error ) => {
+				// Try again next time.
+				stylesheet = undefined;
+				throw error;
+			} );
+	}
+
+	return stylesheet;
+}
+
+/**
+ * Tells whether this browser cannot make images. Safari, and every browser on iOS, can
+ * draw the SVG black or at the wrong size.
+ *
+ * @return Whether it cannot.
+ */
+export function cannotRender() {
+	return window.navigator.vendor.startsWith( 'Apple' );
+}
+
+/**
+ * Gets the SVG of a picture. Its image, if it has one, is turned into a data URL.
  *
  * @param attributes Block attributes.
- * @param block      The block in the editor, to make the image at the size it is shown.
- * @return The image, as WebP.
+ * @param picture    How the picture is made.
+ * @return The SVG.
  */
-export async function renderImage(
+export async function getPictureSvg(
 	attributes: Attributes,
-	block?: HTMLElement | null
+	picture: Picture
 ) {
-	// Safari, and every browser on iOS, can draw the SVG black or at the wrong size.
-	if ( window.navigator.vendor.startsWith( 'Apple' ) ) {
+	const { backdrop, url } = attributes;
+	const css = await getStylesheet();
+
+	return getCaptureSvg(
+		backdrop === 'image'
+			? {
+					...attributes,
+					url: await toDataUrl(
+						url!,
+						picture.size.width,
+						picture.size.height
+					),
+				}
+			: attributes,
+		css,
+		picture
+	);
+}
+
+/**
+ * Draws a picture with the browser and encodes it as an image file.
+ *
+ * @param attributes Block attributes.
+ * @param picture    How the picture is made.
+ * @param type       MIME type of the file.
+ * @param quality    Quality of the file, from 0 to 1.
+ * @return The image.
+ */
+async function renderPicture(
+	attributes: Attributes,
+	picture: Picture,
+	type: string,
+	quality: number
+) {
+	if ( cannotRender() ) {
 		throw new Error(
 			__(
 				'Safari cannot make Kaliedo images. Use another browser, such as Chrome or Firefox.',
@@ -249,37 +424,54 @@ export async function renderImage(
 		);
 	}
 
-	const { backdrop, pattern, url } = attributes;
-	const area = getPictureArea( pattern, block );
-	const { width, height } = getRenderSize(
-		pattern,
-		area,
-		window.devicePixelRatio
-	);
-	const response = await window.fetch( window.wpKaliedoStyleUrl! );
-
-	if ( ! response.ok ) {
-		throw new Error(
-			__( 'The block stylesheet could not be loaded.', 'wp-kaliedo' )
-		);
-	}
-
-	const svg = getCaptureSvg(
-		backdrop === 'image'
-			? { ...attributes, url: await toDataUrl( url!, width, height ) }
-			: attributes,
-		await response.text(),
-		area,
-		{ width, height }
-	);
+	const svg = await getPictureSvg( attributes, picture );
 	// A data URL, as a canvas with an SVG from a blob URL cannot be read.
-	const picture = await loadImage(
+	const image = await loadImage(
 		`data:image/svg+xml;charset=utf-8,${ encodeURIComponent( svg ) }`
 	);
-	const canvas = drawOnCanvas( picture, width, height );
+	const canvas = drawOnCanvas(
+		image,
+		picture.size.width,
+		picture.size.height
+	);
 
 	// Unlike toDataURL(), toBlob() lets the page carry on while it encodes.
 	return new Promise< Blob >( ( resolve ) =>
-		canvas.toBlob( ( blob ) => resolve( blob! ), 'image/webp', 0.9 )
+		canvas.toBlob( ( blob ) => resolve( blob! ), type, quality )
+	);
+}
+
+/**
+ * Makes the image of a block.
+ *
+ * @param attributes Block attributes.
+ * @param block      The block in the editor, to make the image at the size it is shown.
+ * @return The image, as WebP.
+ */
+export function renderImage(
+	attributes: Attributes,
+	block?: HTMLElement | null
+) {
+	return renderPicture(
+		attributes,
+		getBlockPicture( attributes.pattern, block ),
+		'image/webp',
+		0.9
+	);
+}
+
+/**
+ * Makes a featured image. It is a JPEG, as the sites that show link previews do not all
+ * accept WebP.
+ *
+ * @param attributes Block attributes.
+ * @return The image, as JPEG.
+ */
+export function renderFeaturedImage( attributes: Attributes ) {
+	return renderPicture(
+		attributes,
+		getFeaturedPicture( attributes.pattern ),
+		'image/jpeg',
+		0.85
 	);
 }
