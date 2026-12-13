@@ -39,7 +39,10 @@ test.describe( 'Rendered image', () => {
 		const inEditor = editor.canvas.locator(
 			'.wp-block-wp-kaliedo-kaliedo__image'
 		);
-		await expect( inEditor ).toHaveAttribute( 'src', /\.webp$/ );
+		// Drawing, uploading and resizing the image in the browser takes several seconds.
+		await expect( inEditor ).toHaveAttribute( 'src', /\.webp$/, {
+			timeout: 30_000,
+		} );
 		const postId = await editor.publishPost();
 
 		// An upright phone screen, where the image is shown wider than the screen.
