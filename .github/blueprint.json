@@ -10,10 +10,8 @@
 		{
 			"step": "installPlugin",
 			"pluginData": {
-				"resource": "git:directory",
-				"url": "https://github.com/yashjawale/wp-kaliedo",
-				"ref": "playground-main",
-				"refType": "branch"
+				"resource": "url",
+				"url": "https://raw.githubusercontent.com/yashjawale/wp-kaliedo/playground-main/wp-kaliedo.zip"
 			},
 			"options": {
 				"activate": true,
