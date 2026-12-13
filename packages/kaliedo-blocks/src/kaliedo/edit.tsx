@@ -300,9 +300,9 @@ export default function Edit( {
 								className="block-editor-media-placeholder"
 								icon={ <BlockIcon icon={ imageIcon } /> }
 								withIllustration={ ! isSelected }
-								label={ __( 'Image', 'wp-kaliedo' ) }
+								label={ __( 'Kaliedo', 'wp-kaliedo' ) }
 								instructions={ __(
-									'Drag and drop an image, upload, or choose from your library. Or pick a pattern in the Source panel of the sidebar.',
+									'Choose an image to turn into a kaleidoscope, or pick a pattern in the Source panel of the sidebar.',
 									'wp-kaliedo'
 								) }
 							>
