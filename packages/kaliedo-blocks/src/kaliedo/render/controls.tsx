@@ -12,7 +12,7 @@ import {
 import type { BlockEditProps } from '@wordpress/blocks';
 import { Button, Notice, PanelBody } from '@wordpress/components';
 import { useRegistry, useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import { useState, type RefObject } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -77,16 +77,18 @@ function upload( mediaUpload: MediaUpload, file: File ) {
  * @param props.clientId      ID of the block.
  * @param props.attributes    Block attributes.
  * @param props.setAttributes Updates block attributes.
+ * @param props.blockRef      The block in the editor, which sets the size of the image.
  * @return The panel, or nothing for users who cannot upload files.
  */
 export default function RenderControls( {
 	clientId,
 	attributes,
 	setAttributes,
+	blockRef,
 }: Pick<
 	BlockEditProps< Attributes >,
 	'clientId' | 'attributes' | 'setAttributes'
-> ) {
+> & { blockRef: RefObject< HTMLElement | null > } ) {
 	const mediaUpload = useSelect(
 		( select ) =>
 			(
@@ -137,7 +139,7 @@ export default function RenderControls( {
 		setIsRendering( true );
 
 		try {
-			const blob = await renderImage( attributes );
+			const blob = await renderImage( attributes, blockRef.current );
 
 			if ( ! hasChanged() ) {
 				const media = await upload(
