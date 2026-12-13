@@ -12,9 +12,11 @@ block editor ready. Nothing to install; close the tab and it is gone.
 
 Every pull request gets a comment with its own **Test in WordPress Playground** button,
 which runs the changes of that pull request. These previews come from
-`.github/workflows/playground.yml`, which builds the plugin and publishes it to a
-`playground-main` or `playground-pr-<number>` branch for Playground to install, using
-`.github/blueprint.json`. The previews of pull requests are deleted when the pull
+`.github/workflows/playground.yml`, which builds the plugin and publishes it, as
+`wp-kaliedo.zip`, to a `playground-main` or `playground-pr-<number>` branch for Playground
+to install, using `.github/blueprint.json`. It is a zip fetched from
+`raw.githubusercontent.com`, not a `git:directory` resource, as that goes through
+Playground's CORS proxy, which can fail with "Failed to fetch". The previews of pull requests are deleted when the pull
 request closes, and are not made for pull requests from forks.
 
 ## Development

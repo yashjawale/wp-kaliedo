@@ -1,6 +1,6 @@
-# WordPress Playground previews: builds the plugin and publishes it, with a blueprint,
-# to a branch that Playground installs from. The README links to the preview of main,
-# and every pull request gets a comment linking to a preview of its own changes.
+# WordPress Playground previews: builds the plugin and publishes it, as a zip with a
+# blueprint, to a branch that Playground installs from. The README links to the preview
+# of main, and every pull request gets a comment linking to a preview of its own changes.
 name: Playground preview
 
 on:
@@ -44,14 +44,18 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # Only the files WordPress needs, as the plugin sits at the root of the branch.
+      # Only the files WordPress needs, zipped with the plugin folder at its root. The
+      # blueprint downloads this zip from raw.githubusercontent.com, which browsers can
+      # fetch directly. A `git:directory` resource would go through Playground's CORS
+      # proxy, which fails to fetch for some visitors.
       # The blueprint is .github/blueprint.json, pointed at this run's branch.
       - name: Assemble the plugin and its blueprint
         run: |
-          mkdir "$RUNNER_TEMP/preview"
-          cp -r wp-kaliedo.php includes build "$RUNNER_TEMP/preview/"
-          jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --arg ref "$PREVIEW_BRANCH" \
-            '.steps[0].pluginData.url = $url | .steps[0].pluginData.ref = $ref' \
+          mkdir -p "$RUNNER_TEMP/stage/wp-kaliedo" "$RUNNER_TEMP/preview"
+          cp -r wp-kaliedo.php includes build "$RUNNER_TEMP/stage/wp-kaliedo/"
+          (cd "$RUNNER_TEMP/stage" && zip --quiet --recurse-paths "$RUNNER_TEMP/preview/wp-kaliedo.zip" wp-kaliedo)
+          jq --arg url "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$PREVIEW_BRANCH/wp-kaliedo.zip" \
+            '.steps[0].pluginData.url = $url' \
             .github/blueprint.json > "$RUNNER_TEMP/preview/blueprint.json"
 
       # The branch holds a single commit, replaced on every run.
