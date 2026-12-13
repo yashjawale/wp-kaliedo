@@ -166,6 +166,15 @@ $stripe-size: 8%;
 		min-height: unset;
 	}
 
+	// Asking for an image: no dark background, so the placeholder looks like the one of
+	// the Image block.
+	&--empty {
+		min-height: unset;
+		padding: 0;
+		overflow: visible;
+		background: none;
+	}
+
 	&__filter {
 		position: absolute;
 		width: 0;
