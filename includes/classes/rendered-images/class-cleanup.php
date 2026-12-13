@@ -6,6 +6,10 @@
  * touched. They are looked at when a post is saved or deleted for good, and not before:
  * until then the saved content still shows the old image.
  *
+ * Images of a saved post are deleted at the end of the request, not as the post is updated.
+ * The block editor saves the featured image after the content, in the same request, so right
+ * after the update an image that has just been made the featured image still looks unused.
+ *
  * @package wp-kaliedo
  */
 
@@ -26,6 +30,13 @@ class Cleanup {
 	use Singleton;
 
 	/**
+	 * IDs of the images of saved posts, which are looked at when the request ends.
+	 *
+	 * @var int[]
+	 */
+	private $pending = array();
+
+	/**
 	 * Adds the hooks.
 	 *
 	 * @return void
@@ -33,12 +44,14 @@ class Cleanup {
 	protected function init() {
 		add_action( 'post_updated', array( $this, 'clean_up_saved_post' ), 10, 3 );
 		add_action( 'deleted_post', array( $this, 'clean_up_deleted_post' ), 10, 2 );
+		add_action( 'shutdown', array( $this, 'delete_pending' ) );
 	}
 
 	/**
-	 * Cleans up after a post is saved. Looks at the images it showed before, and at those
+	 * Cleans up after a post is saved. Picks the images it showed before, and those
 	 * uploaded to it over a day ago, which includes renders that were replaced before ever
 	 * being saved. A newer one may still be in the editor of somebody who has not saved yet.
+	 * They are looked at, and deleted if unused, by delete_pending() at the end of the request.
 	 *
 	 * @param int     $post_id     Post ID.
 	 * @param WP_Post $post_after  The saved post.
@@ -64,7 +77,20 @@ class Cleanup {
 			)
 		);
 
-		$this->delete_unused( array_merge( Image_Usage::get_ids( $post_before->post_content ), $uploaded ) );
+		$this->pending = array_merge( $this->pending, Image_Usage::get_ids( $post_before->post_content ), $uploaded );
+	}
+
+	/**
+	 * Deletes the pending images that are not used. This is the end of the request, so the
+	 * featured image and the other data of the save are stored.
+	 *
+	 * @return void
+	 */
+	public function delete_pending() {
+		$ids           = $this->pending;
+		$this->pending = array();
+
+		$this->delete_unused( $ids );
 	}
 
 	/**
