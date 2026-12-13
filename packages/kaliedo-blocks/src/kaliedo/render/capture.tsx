@@ -15,7 +15,7 @@ import { __ } from '@wordpress/i18n';
  */
 import Background from '../components/background';
 import GlassFilter from '../components/glass-filter';
-import type { Attributes } from '../lib/types';
+import type { Attributes, Pattern } from '../lib/types';
 import { BLOCK_CLASS, COLORS, getImageSize, getStyle } from '../lib/utils';
 
 declare global {
@@ -26,6 +26,61 @@ declare global {
 }
 
 /**
+ * Size in CSS pixels that the picture is laid out at before it is drawn.
+ */
+type Area = { width: number; height: number };
+
+/**
+ * Gets the size, in CSS pixels, of the area the picture covers in the editor, which is
+ * what it will be shown at. Laying the capture out at this size keeps the parts of the
+ * effect that have a size in pixels (the diamonds, the tiles of the built-in patterns,
+ * the ripple) as large as in the CSS preview. Otherwise they would be scaled along with
+ * the image.
+ *
+ * This mirrors the placement in style.scss: radial images are a square as wide as the
+ * facets, 120% of the background (the block and the 1rem it reaches past on each side),
+ * or 120vh if that is more; the others cover the background as a 16:9 image.
+ *
+ * @param pattern Arrangement of the kaleidoscope.
+ * @param block   The block in the editor, if it can be found. Without it, a default
+ *                size is used.
+ * @return The size of the area.
+ */
+export function getPictureArea( pattern: Pattern, block?: HTMLElement | null ) {
+	const { width, height } = getImageSize( pattern );
+	const fallback: Area =
+		pattern === 'radial'
+			? { width: 1080, height: 1080 }
+			: { width: 720, height: ( 720 * height ) / width };
+
+	if ( ! block?.ownerDocument.defaultView ) {
+		return fallback;
+	}
+
+	const view = block.ownerDocument.defaultView;
+	const rem = parseFloat(
+		view.getComputedStyle( block.ownerDocument.documentElement ).fontSize
+	);
+	// The background, which reaches 1rem past the block on every side.
+	const boxWidth = block.offsetWidth + 2 * rem;
+	const boxHeight = block.offsetHeight + 2 * rem;
+
+	if ( ! boxWidth || ! boxHeight ) {
+		return fallback;
+	}
+
+	if ( pattern === 'radial' ) {
+		const side = Math.max( 1.2 * boxWidth, 1.2 * view.innerHeight );
+		return { width: side, height: side };
+	}
+
+	// object-fit: cover, so the image is as large as it takes to fill the area.
+	const ratio = width / height;
+	const coverWidth = Math.max( boxWidth, boxHeight * ratio );
+	return { width: coverWidth, height: coverWidth / ratio };
+}
+
+/**
  * Writes an SVG that shows a block's background, in the size of the image.
  *
  * Nothing outside the SVG can be reached from inside it, so the stylesheet is part of
@@ -33,15 +88,16 @@ declare global {
  *
  * @param attributes Block attributes.
  * @param css        The block's stylesheet.
+ * @param area       Size to lay the block out at, from getPictureArea().
  * @return The SVG.
  */
-export function getCaptureSvg( attributes: Attributes, css: string ) {
-	const { pattern } = attributes;
-	// About the width the picture is shown at, as the diamonds, the ripple and the
-	// built-in patterns have sizes in pixels.
-	const width = pattern === 'radial' ? 1080 : 720;
-	const size = getImageSize( pattern );
-	const height = ( width * size.height ) / size.width;
+export function getCaptureSvg(
+	attributes: Attributes,
+	css: string,
+	area: Area = getPictureArea( attributes.pattern )
+) {
+	const { width, height } = area;
+	const size = getImageSize( attributes.pattern );
 	const settings = { ...attributes };
 
 	// A var() color comes from the theme, which cannot be reached either. One would
@@ -147,9 +203,13 @@ async function toDataUrl( url: string, width: number, height: number ) {
  * Makes the image of a block.
  *
  * @param attributes Block attributes.
+ * @param block      The block in the editor, to make the image at the size it is shown.
  * @return The image, as WebP.
  */
-export async function renderImage( attributes: Attributes ) {
+export async function renderImage(
+	attributes: Attributes,
+	block?: HTMLElement | null
+) {
 	// Safari, and every browser on iOS, can draw the SVG black or at the wrong size.
 	if ( window.navigator.vendor.startsWith( 'Apple' ) ) {
 		throw new Error(
@@ -174,7 +234,8 @@ export async function renderImage( attributes: Attributes ) {
 		backdrop === 'image'
 			? { ...attributes, url: await toDataUrl( url!, width, height ) }
 			: attributes,
-		await response.text()
+		await response.text(),
+		getPictureArea( pattern, block )
 	);
 	// A data URL, as a canvas with an SVG from a blob URL cannot be read.
 	const picture = await loadImage(

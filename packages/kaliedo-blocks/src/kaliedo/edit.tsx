@@ -26,6 +26,7 @@ import {
 	ToggleControl,
 	SelectControl,
 } from '@wordpress/components';
+import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -72,7 +73,12 @@ export default function Edit( {
 	const { colors, disableCustomColors } =
 		useMultipleOriginColorsAndGradients();
 
-	const blockProps = useBlockProps( { style: getStyle( attributes ) } );
+	// Lets the Render image panel measure the block, to make the image at its size.
+	const blockRef = useRef< HTMLDivElement >( null );
+	const blockProps = useBlockProps( {
+		ref: blockRef,
+		style: getStyle( attributes ),
+	} );
 	const innerBlocksProps = useInnerBlocksProps( {
 		className: `${ BLOCK_CLASS }__content`,
 	} );
@@ -294,6 +300,7 @@ export default function Edit( {
 						clientId={ clientId }
 						attributes={ attributes }
 						setAttributes={ setAttributes }
+						blockRef={ blockRef }
 					/>
 
 					<div { ...blockProps }>
