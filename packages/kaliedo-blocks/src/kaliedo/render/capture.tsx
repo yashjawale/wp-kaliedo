@@ -14,6 +14,10 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import Background from '../components/background';
+import DuotoneFilter, {
+	DUOTONE_FILTER_ID,
+	isDuotone,
+} from '../components/duotone-filter';
 import GlassFilter from '../components/glass-filter';
 import type { Attributes, Pattern } from '../lib/types';
 import { BLOCK_CLASS, COLORS, getImageSize, getStyle } from '../lib/utils';
@@ -34,13 +38,15 @@ type Size = { width: number; height: number };
  * How an image is laid out and drawn: the area it shows, the size of the file, the width
  * of the facets of a radial pattern, and how far the effect is laid out past each side of
  * the area. The block does the same: its background reaches 1rem past it, as the rippled
- * glass is ragged at its edges.
+ * glass is ragged at its edges. A picture also says whether it has the duotone of the
+ * attributes. A block's image does not, as core applies the duotone of a block live.
  */
 export type Picture = {
 	area: Size;
 	size: Size;
 	facetWidth: number;
 	bleed: number;
+	duotone: boolean;
 };
 
 /**
@@ -145,6 +151,7 @@ export function getBlockPicture(
 		facetWidth: area.width,
 		// The area already is the background, which reaches past the block.
 		bleed: 0,
+		duotone: false,
 	};
 }
 
@@ -172,6 +179,8 @@ export function getFeaturedPicture( pattern: Pattern ): Picture {
 		// As in style.scss, the facets are 120% of the background, so they fill the corners.
 		facetWidth: pattern === 'radial' ? 1.2 * background : background,
 		bleed,
+		// It is a flat image, so nothing can apply a duotone to it later.
+		duotone: true,
 	};
 }
 
@@ -205,11 +214,26 @@ export function getCaptureSvg(
 		}
 	}
 
+	// The duotone goes on an element around the background, as in the block, so it comes
+	// after the ripple of the glass.
+	const duotone = settings.style?.color?.duotone;
+	const background = <Background attributes={ settings } />;
+
 	const wrapper = document.createElement( 'div' );
 	wrapper.innerHTML = renderToString(
 		<div className={ BLOCK_CLASS } style={ getStyle( settings ) }>
 			<GlassFilter />
-			<Background attributes={ settings } />
+			{ picture.duotone && isDuotone( duotone ) ? (
+				<div
+					className={ `${ BLOCK_CLASS }__visual` }
+					style={ { filter: `url(#${ DUOTONE_FILTER_ID })` } }
+				>
+					<DuotoneFilter colors={ duotone } />
+					{ background }
+				</div>
+			) : (
+				background
+			) }
 		</div>
 	);
 

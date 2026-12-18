@@ -27,6 +27,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { isDuotone } from '../components/duotone-filter';
 import {
 	GlassControls,
 	PatternControls,
@@ -45,6 +46,7 @@ import {
 	type MediaUpload as Upload,
 } from '../render/upload';
 import ColorControl from './color-control';
+import DuotoneControl from './duotone-control';
 import { ATTRIBUTES_META_KEY, getRandomLook, serializeLook } from './look';
 
 /**
@@ -94,6 +96,7 @@ export default function FeaturedImageDialog( {
 		useMultipleOriginColorsAndGradients();
 
 	const { backdrop, pattern, url } = attributes;
+	const duotone = attributes.style?.color?.duotone;
 	const isImage = backdrop === 'image';
 	const needsImage = isImage && ! url;
 
@@ -245,6 +248,16 @@ export default function FeaturedImageDialog( {
 								}
 							/>
 						) ) }
+						<DuotoneControl
+							value={ isDuotone( duotone ) ? duotone : undefined }
+							onChange={ ( next ) =>
+								change( {
+									style: next
+										? { color: { duotone: next } }
+										: undefined,
+								} )
+							}
+						/>
 						<Button
 							variant="tertiary"
 							onClick={ shuffle }
