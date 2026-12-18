@@ -6,6 +6,7 @@
 /**
  * Internal dependencies
  */
+import metadata from '../block.json';
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
 import type { Attributes } from '../lib/types';
@@ -18,24 +19,19 @@ import { PATTERNS } from '../lib/utils';
 export const ATTRIBUTES_META_KEY = '_wp_kaliedo_attributes';
 
 /**
- * The attributes that make the picture, and the type of each. The alternative text and the
- * rendered image of a block are not part of it.
+ * Block attributes that are not part of the picture: the alternative text, which is for
+ * the block, and the image it was rendered to.
  */
-const PICTURE_ATTRIBUTES = {
-	backdrop: 'string',
-	mediaId: 'number',
-	url: 'string',
-	focalPoint: 'object',
-	pattern: 'string',
-	mirrored: 'boolean',
-	ripple: 'boolean',
-	glassStrength: 'number',
-	diamondSize: 'number',
-	primaryColor: 'string',
-	secondaryColor: 'string',
-	accentColor: 'string',
-	backgroundColor: 'string',
-} as const;
+const NOT_PART_OF_PICTURE = [ 'alt', 'renderedId', 'renderedUrl' ];
+
+/**
+ * The attributes that make the picture, from block.json, so a new attribute is saved with
+ * the image without being listed here. Each has its type, and the choices if it has a list
+ * of them.
+ */
+const PICTURE_ATTRIBUTES = Object.entries(
+	metadata.attributes as Record< string, { type: string; enum?: string[] } >
+).filter( ( [ name ] ) => ! NOT_PART_OF_PICTURE.includes( name ) );
 
 /**
  * Writes the settings of a picture, to store them with the image.
@@ -46,12 +42,10 @@ const PICTURE_ATTRIBUTES = {
 export function serializeLook( attributes: Attributes ) {
 	return JSON.stringify(
 		Object.fromEntries(
-			Object.keys( PICTURE_ATTRIBUTES )
-				.map( ( name ) => [
-					name,
-					attributes[ name as keyof Attributes ],
-				] )
-				.filter( ( [ , value ] ) => value !== undefined )
+			PICTURE_ATTRIBUTES.map( ( [ name ] ) => [
+				name,
+				attributes[ name as keyof Attributes ],
+			] ).filter( ( [ , value ] ) => value !== undefined )
 		)
 	);
 }
@@ -79,23 +73,17 @@ export function parseLook( json: unknown ): Attributes | undefined {
 
 	const look: Record< string, unknown > = { ...DEFAULT_ATTRIBUTES };
 
-	for ( const [ name, type ] of Object.entries( PICTURE_ATTRIBUTES ) ) {
+	for ( const [ name, { type, enum: choices } ] of PICTURE_ATTRIBUTES ) {
 		const value = ( stored as Record< string, unknown > )[ name ];
 
 		if ( typeof value === type && value !== null ) {
+			// Only the choices the block has, as the others would make no picture.
+			if ( choices && ! choices.includes( value as string ) ) {
+				return undefined;
+			}
+
 			look[ name ] = value;
 		}
-	}
-
-	// Only the choices the block has, as the others would make no picture.
-	if (
-		! [
-			'image',
-			...PATTERN_BACKDROPS.map( ( { value } ) => value ),
-		].includes( look.backdrop as string ) ||
-		! PATTERNS.some( ( { value } ) => value === look.pattern )
-	) {
-		return undefined;
 	}
 
 	return look as Attributes;

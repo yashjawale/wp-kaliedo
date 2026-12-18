@@ -19,9 +19,7 @@ import {
 	FlexItem,
 	Modal,
 	Notice,
-	SelectControl,
 	Spinner,
-	ToggleControl,
 } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -29,9 +27,13 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { PATTERN_BACKDROPS } from '../lib/backdrops';
-import type { Attributes, Backdrop, Pattern } from '../lib/types';
-import { COLORS, PATTERNS } from '../lib/utils';
+import {
+	GlassControls,
+	PatternControls,
+	SourceControls,
+} from '../components/look-controls';
+import type { Attributes } from '../lib/types';
+import { COLORS } from '../lib/utils';
 import {
 	getFeaturedPicture,
 	getPictureSvg,
@@ -91,7 +93,7 @@ export default function FeaturedImageDialog( {
 	const { colors, disableCustomColors } =
 		useMultipleOriginColorsAndGradients();
 
-	const { backdrop, pattern, url, mirrored, ripple } = attributes;
+	const { backdrop, pattern, url } = attributes;
 	const isImage = backdrop === 'image';
 	const needsImage = isImage && ! url;
 
@@ -255,82 +257,52 @@ export default function FeaturedImageDialog( {
 
 				<FlexItem style={ { width: 280 } }>
 					<Flex direction="column" gap={ 4 }>
-						<SelectControl
-							label={ __( 'Made from', 'wp-kaliedo' ) }
-							value={ backdrop }
-							options={ [
-								{
-									value: 'image',
-									label: __( 'Image', 'wp-kaliedo' ),
-								},
-								...PATTERN_BACKDROPS,
-							] }
-							onChange={ ( value ) =>
-								change( { backdrop: value as Backdrop } )
-							}
-							__next40pxDefaultSize
+						<SourceControls
+							attributes={ attributes }
+							onChange={ change }
+						>
+							{ isImage && (
+								<MediaUploadCheck>
+									<MediaUpload
+										allowedTypes={ [ 'image' ] }
+										value={ attributes.mediaId }
+										onSelect={ ( media: {
+											id: number;
+											url: string;
+										} ) =>
+											change( {
+												mediaId: media.id,
+												url: media.url,
+											} )
+										}
+										render={ ( { open } ) => (
+											<Button
+												variant="secondary"
+												onClick={ open }
+												__next40pxDefaultSize
+											>
+												{ url
+													? __(
+															'Replace image',
+															'wp-kaliedo'
+														)
+													: __(
+															'Choose image',
+															'wp-kaliedo'
+														) }
+											</Button>
+										) }
+									/>
+								</MediaUploadCheck>
+							) }
+						</SourceControls>
+						<PatternControls
+							attributes={ attributes }
+							onChange={ change }
 						/>
-						{ isImage && (
-							<MediaUploadCheck>
-								<MediaUpload
-									allowedTypes={ [ 'image' ] }
-									value={ attributes.mediaId }
-									onSelect={ ( media: {
-										id: number;
-										url: string;
-									} ) =>
-										change( {
-											mediaId: media.id,
-											url: media.url,
-										} )
-									}
-									render={ ( { open } ) => (
-										<Button
-											variant="secondary"
-											onClick={ open }
-											__next40pxDefaultSize
-										>
-											{ url
-												? __(
-														'Replace image',
-														'wp-kaliedo'
-													)
-												: __(
-														'Choose image',
-														'wp-kaliedo'
-													) }
-										</Button>
-									) }
-								/>
-							</MediaUploadCheck>
-						) }
-						<SelectControl
-							label={ __( 'Direction', 'wp-kaliedo' ) }
-							value={ pattern }
-							options={ PATTERNS }
-							onChange={ ( value ) =>
-								change( { pattern: value as Pattern } )
-							}
-							__next40pxDefaultSize
-						/>
-						{ pattern !== 'radial' && (
-							<ToggleControl
-								label={ __(
-									'Mirror alternate stripes',
-									'wp-kaliedo'
-								) }
-								checked={ mirrored }
-								onChange={ ( value ) =>
-									change( { mirrored: value } )
-								}
-							/>
-						) }
-						<ToggleControl
-							label={ __( 'Rippled glass', 'wp-kaliedo' ) }
-							checked={ ripple }
-							onChange={ ( value ) =>
-								change( { ripple: value } )
-							}
+						<GlassControls
+							attributes={ attributes }
+							onChange={ change }
 						/>
 					</Flex>
 				</FlexItem>

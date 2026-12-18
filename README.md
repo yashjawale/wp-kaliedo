@@ -130,6 +130,19 @@ a height or aspect ratio to use it as an image. Controls:
   block's own Background color uses that attribute name, and no layout support, as it
   would apply to the background layers too.
 
+### Adding a setting
+
+The block and the featured image dialog share their attributes and controls, so a setting
+is added once and shows up in both:
+
+1. Add the attribute, with its default, to `block.json`, and its type to `lib/types.ts`.
+   A featured image saves every attribute in `block.json` except those listed in
+   `featured-image/look.ts`.
+2. Make it change the picture: a CSS custom property in `getStyle()` (`lib/utils.ts`), or
+   the markup in `components/background.tsx`.
+3. Add its control to a group in `components/look-controls.tsx`, which the block's sidebar
+   and the dialog both use.
+
 ### Duotone
 
 `block.json` turns on `supports.filter.duotone` and points `selectors.filter.duotone` at
@@ -181,7 +194,7 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
 
 The Featured image panel of the post editor has a **Create with Kaliedo** link under
 **Set featured image**. It opens a dialog with a live preview and the main settings: the
-source (a pattern or an image), the direction, rippled glass, the four colors and a
+source (a pattern or an image), the direction, the glass, the four colors and a
 **Shuffle** button. **Set as featured image** draws the picture, adds it to the Media
 Library and makes it the featured image. No block is needed in the post.
 

@@ -23,10 +23,7 @@ import {
 	FocalPointPicker,
 	PanelBody,
 	Placeholder,
-	RangeControl,
 	TextareaControl,
-	ToggleControl,
-	SelectControl,
 } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -35,10 +32,14 @@ import { image as imageIcon } from '@wordpress/icons';
 /**
  * Internal dependencies
  */
-import { PATTERN_BACKDROPS } from './lib/backdrops';
+import {
+	GlassControls,
+	PatternControls,
+	SourceControls,
+} from './components/look-controls';
 import RenderControls from './render/controls';
-import type { Attributes, Backdrop, Pattern } from './lib/types';
-import { BLOCK_CLASS, PATTERNS, COLORS, getStyle } from './lib/utils';
+import type { Attributes } from './lib/types';
+import { BLOCK_CLASS, COLORS, getStyle } from './lib/utils';
 import Visual from './components/visual';
 
 /**
@@ -62,18 +63,8 @@ export default function Edit( {
 	attributes,
 	setAttributes,
 }: BlockEditProps< Attributes > ) {
-	const {
-		backdrop,
-		url,
-		mediaId,
-		alt,
-		focalPoint,
-		pattern,
-		mirrored,
-		ripple,
-	} = attributes;
+	const { backdrop, url, mediaId, alt, focalPoint } = attributes;
 	const isImage = backdrop === 'image';
-	const isRadial = pattern === 'radial';
 
 	const { colors, disableCustomColors } =
 		useMultipleOriginColorsAndGradients();
@@ -166,62 +157,21 @@ export default function Edit( {
 
 			<InspectorControls>
 				<PanelBody title={ __( 'Source', 'wp-kaliedo' ) }>
-					<SelectControl
-						label={ __( 'Made from', 'wp-kaliedo' ) }
-						value={ backdrop }
-						options={ [
-							{
-								value: 'image',
-								label: __( 'Image', 'wp-kaliedo' ),
-							},
-							...PATTERN_BACKDROPS,
-						] }
-						onChange={ ( value ) =>
-							change( { backdrop: value as Backdrop } )
-						}
+					<SourceControls
+						attributes={ attributes }
+						onChange={ change }
 						help={ __(
 							'Patterns use the colors in the Styles tab.',
 							'wp-kaliedo'
 						) }
-						__next40pxDefaultSize
 					/>
 				</PanelBody>
 
 				<PanelBody title={ __( 'Pattern', 'wp-kaliedo' ) }>
-					<SelectControl
-						label={ __( 'Direction', 'wp-kaliedo' ) }
-						value={ pattern }
-						options={ PATTERNS }
-						onChange={ ( value ) =>
-							change( { pattern: value as Pattern } )
-						}
-						__next40pxDefaultSize
+					<PatternControls
+						attributes={ attributes }
+						onChange={ change }
 					/>
-					{ ! isRadial && (
-						<ToggleControl
-							label={ __(
-								'Mirror alternate stripes',
-								'wp-kaliedo'
-							) }
-							checked={ mirrored }
-							onChange={ ( value ) =>
-								change( { mirrored: value } )
-							}
-						/>
-					) }
-					{ isRadial && (
-						<RangeControl
-							label={ __( 'Diamond size', 'wp-kaliedo' ) }
-							value={ attributes.diamondSize }
-							onChange={ ( value ) =>
-								change( { diamondSize: value ?? 96 } )
-							}
-							min={ 24 }
-							max={ 240 }
-							step={ 4 }
-							__next40pxDefaultSize
-						/>
-					) }
 				</PanelBody>
 
 				{ isImage && ! needsImage && (
@@ -252,25 +202,9 @@ export default function Edit( {
 					title={ __( 'Glass effect', 'wp-kaliedo' ) }
 					initialOpen={ false }
 				>
-					<ToggleControl
-						label={ __( 'Rippled glass', 'wp-kaliedo' ) }
-						help={ __(
-							'Distorts the kaleidoscope slightly. Turn off for a flatter look.',
-							'wp-kaliedo'
-						) }
-						checked={ ripple }
-						onChange={ ( value ) => change( { ripple: value } ) }
-					/>
-					<RangeControl
-						label={ __( 'Glass strength', 'wp-kaliedo' ) }
-						value={ attributes.glassStrength }
-						onChange={ ( value ) =>
-							change( { glassStrength: value ?? 0.45 } )
-						}
-						min={ 0 }
-						max={ 1 }
-						step={ 0.05 }
-						__next40pxDefaultSize
+					<GlassControls
+						attributes={ attributes }
+						onChange={ change }
 					/>
 				</PanelBody>
 			</InspectorControls>

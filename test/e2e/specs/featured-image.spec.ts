@@ -35,6 +35,14 @@ test.describe( 'Featured image', () => {
 			dialog.getByRole( 'img', { name: 'Preview of the featured image' } )
 		).toHaveAttribute( 'src', /^data:image\/svg\+xml/ );
 
+		// It has the same controls as the block's sidebar, as both use look-controls.tsx.
+		await expect(
+			dialog.getByRole( 'slider', { name: 'Diamond size' } )
+		).toBeVisible();
+		await expect(
+			dialog.getByRole( 'slider', { name: 'Glass strength' } )
+		).toBeVisible();
+
 		await dialog
 			.getByRole( 'combobox', { name: 'Direction' } )
 			.selectOption( 'vertical' );
