@@ -90,15 +90,16 @@ test.describe( 'Featured image', () => {
 		);
 		expect( id ).toBeGreaterThan( 0 );
 
-		// A JPEG the size of a link preview, marked so it is cleaned up once unused.
+		// A JPEG with the shape of a link preview, at twice its usual size. It is marked, so
+		// it is cleaned up once unused.
 		const media = await requestUtils.rest< {
 			mime_type: string;
 			media_details: { width: number; height: number };
 			meta: Record< string, unknown >;
 		} >( { path: `/wp/v2/media/${ id }` } );
 		expect( media.mime_type ).toBe( 'image/jpeg' );
-		expect( media.media_details.width ).toBe( 1200 );
-		expect( media.media_details.height ).toBe( 630 );
+		expect( media.media_details.width ).toBe( 2400 );
+		expect( media.media_details.height ).toBe( 1260 );
 		expect( media.meta._wp_kaliedo_render ).toBe( true );
 		expect(
 			JSON.parse( String( media.meta._wp_kaliedo_attributes ) )

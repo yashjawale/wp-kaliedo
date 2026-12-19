@@ -206,8 +206,9 @@ Library and makes it the featured image. No block is needed in the post.
 - `featured-image/dialog.tsx` shows the same SVG that the image is made from
   (`render/capture.tsx`), so the preview is what is saved, and uploads it with the same
   code as a rendered image.
-- The image is a 1200 × 630 JPEG, the shape link previews use, whatever the pattern. The
-  diamonds, ripple and patterns are sized as in a block 800 px wide. The effect is laid
+- The image is a 2400 × 1260 JPEG, twice the 1200 × 630 shape link previews use, so it is
+  sharp where a theme shows it wide on a high-density screen. The pattern does not matter.
+  The diamonds, ripple and patterns are sized as in a block 800 px wide. The effect is laid
   out 16 px past each side and cropped, as the block does, to hide the ragged edge of the
   glass.
 - The settings are stored with the image (`_wp_kaliedo_attributes`, see

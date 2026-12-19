@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
  */
 import type { Attributes } from '../lib/types';
 import {
+	FEATURED_SCALE,
 	FEATURED_SIZE,
 	getBlockPicture,
 	getCaptureSvg,
@@ -201,6 +202,16 @@ describe( 'getFeaturedPicture', () => {
 		expect( FEATURED_SIZE ).toEqual( { width: 1200, height: 630 } );
 		expect( getFeaturedPicture( 'radial' ).size ).toEqual( FEATURED_SIZE );
 		expect( getFeaturedPicture( 'slanted' ).size ).toEqual( FEATURED_SIZE );
+	} );
+
+	it( 'has more pixels at a larger scale, laid out the same', () => {
+		const picture = getFeaturedPicture( 'radial', FEATURED_SCALE );
+
+		expect( picture.size ).toEqual( { width: 2400, height: 1260 } );
+		expect( picture.area ).toEqual( getFeaturedPicture( 'radial' ).area );
+		expect( picture.facetWidth ).toBe(
+			getFeaturedPicture( 'radial' ).facetWidth
+		);
 	} );
 
 	it( 'is laid out at two thirds of the file, with the same ratio', () => {
