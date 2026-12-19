@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
  */
 import type { Attributes } from '../lib/types';
 import {
+	FEATURED_SCALE,
 	FEATURED_SIZE,
 	getBlockPicture,
 	getCaptureSvg,
@@ -79,6 +80,7 @@ describe( 'getCaptureSvg', () => {
 				size: { width: 2000, height: 2000 },
 				facetWidth: 800,
 				bleed: 0,
+				duotone: false,
 			} )
 		).documentElement;
 		expect( sized.getAttribute( 'viewBox' ) ).toBe( '0 0 800 800' );
@@ -202,6 +204,16 @@ describe( 'getFeaturedPicture', () => {
 		expect( getFeaturedPicture( 'slanted' ).size ).toEqual( FEATURED_SIZE );
 	} );
 
+	it( 'has more pixels at a larger scale, laid out the same', () => {
+		const picture = getFeaturedPicture( 'radial', FEATURED_SCALE );
+
+		expect( picture.size ).toEqual( { width: 2400, height: 1260 } );
+		expect( picture.area ).toEqual( getFeaturedPicture( 'radial' ).area );
+		expect( picture.facetWidth ).toBe(
+			getFeaturedPicture( 'radial' ).facetWidth
+		);
+	} );
+
 	it( 'is laid out at two thirds of the file, with the same ratio', () => {
 		expect( getFeaturedPicture( 'vertical' ).area ).toEqual( {
 			width: 800,
@@ -241,6 +253,61 @@ describe( 'getFeaturedPicture', () => {
 		expect( parsed.querySelector( 'style' )?.textContent ).toContain(
 			'width: 832px; height: 452px;'
 		);
+	} );
+} );
+
+describe( 'duotone', () => {
+	const duotone = {
+		...block,
+		style: { color: { duotone: [ '#000000', '#ff8000' ] } },
+	};
+
+	it( 'is part of a featured image, as a filter on the picture', () => {
+		const parsed = parse(
+			getCaptureSvg( duotone, '', getFeaturedPicture( 'radial' ) )
+		);
+		const visual = parsed.querySelector(
+			'.wp-block-wp-kaliedo-kaliedo__visual'
+		);
+
+		expect( visual?.getAttribute( 'style' ) ).toContain(
+			'filter:url(#wp-kaliedo-duotone)'
+		);
+		// The filter is in the picture, as nothing outside the SVG can be reached.
+		expect( visual?.querySelector( '#wp-kaliedo-duotone' ) ).not.toBeNull();
+		expect(
+			visual?.querySelector( 'feFuncR' )?.getAttribute( 'tableValues' )
+		).toBe( '0 1' );
+		expect(
+			visual?.querySelector( 'feFuncG' )?.getAttribute( 'tableValues' )
+		).toBe( `0 ${ 128 / 255 }` );
+		expect(
+			visual?.querySelector( 'feFuncB' )?.getAttribute( 'tableValues' )
+		).toBe( '0 0' );
+	} );
+
+	it( 'is not part of the image of a block, as core applies it live', () => {
+		const svg = getCaptureSvg( duotone, '', getBlockPicture( 'radial' ) );
+
+		expect( svg ).not.toContain( 'wp-kaliedo-duotone' );
+		expect( svg ).not.toContain( '__visual' );
+	} );
+
+	it( 'leaves the picture as it was when there is none, or it cannot be read', () => {
+		for ( const value of [
+			undefined,
+			'var:preset|duotone|x',
+			[ 'red' ],
+			[ 'var(--a)', '#fff' ],
+		] ) {
+			const svg = getCaptureSvg(
+				{ ...block, style: { color: { duotone: value } } },
+				'',
+				getFeaturedPicture( 'radial' )
+			);
+
+			expect( svg ).not.toContain( 'wp-kaliedo-duotone' );
+		}
 	} );
 } );
 

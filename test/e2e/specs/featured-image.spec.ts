@@ -46,6 +46,20 @@ test.describe( 'Featured image', () => {
 		await dialog
 			.getByRole( 'combobox', { name: 'Direction' } )
 			.selectOption( 'vertical' );
+
+		// A duotone from the theme's presets is in the picture, so in the preview too.
+		const preview = dialog.getByRole( 'img', {
+			name: 'Preview of the featured image',
+		} );
+		await expect( preview ).not.toHaveAttribute(
+			'src',
+			/wp-kaliedo-duotone/
+		);
+		await dialog.getByRole( 'button', { name: 'Duotone' } ).click();
+		await page.getByRole( 'option', { name: 'Dark grayscale' } ).click();
+		await page.keyboard.press( 'Escape' );
+		await expect( preview ).toHaveAttribute( 'src', /wp-kaliedo-duotone/ );
+
 		await dialog
 			.getByRole( 'button', { name: 'Set as featured image' } )
 			.click();
@@ -76,22 +90,31 @@ test.describe( 'Featured image', () => {
 		);
 		expect( id ).toBeGreaterThan( 0 );
 
-		// A JPEG the size of a link preview, marked so it is cleaned up once unused.
+		// A JPEG with the shape of a link preview, at twice its usual size. It is marked, so
+		// it is cleaned up once unused.
 		const media = await requestUtils.rest< {
 			mime_type: string;
 			media_details: { width: number; height: number };
 			meta: Record< string, unknown >;
 		} >( { path: `/wp/v2/media/${ id }` } );
 		expect( media.mime_type ).toBe( 'image/jpeg' );
-		expect( media.media_details.width ).toBe( 1200 );
-		expect( media.media_details.height ).toBe( 630 );
+		expect( media.media_details.width ).toBe( 2400 );
+		expect( media.media_details.height ).toBe( 1260 );
 		expect( media.meta._wp_kaliedo_render ).toBe( true );
+		expect(
+			JSON.parse( String( media.meta._wp_kaliedo_attributes ) )
+		).toMatchObject( {
+			duotone: [ '#000000', '#7f7f7f' ],
+		} );
 
 		// The settings come back when the image is edited.
 		await button.click();
 		await expect(
 			dialog.getByRole( 'combobox', { name: 'Direction' } )
 		).toHaveValue( 'vertical' );
+		await expect(
+			dialog.getByRole( 'img', { name: 'Preview of the featured image' } )
+		).toHaveAttribute( 'src', /wp-kaliedo-duotone/ );
 	} );
 
 	test( 'needs an image when it is made from one', async ( {
