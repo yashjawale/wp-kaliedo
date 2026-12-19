@@ -91,8 +91,9 @@ npm test             # all of the above
   - `traits/` – the `Singleton` trait, in the `WP_Kaliedo\Traits` namespace.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block. Inside, `index.ts`, `edit.tsx`
   and `save.tsx` register the block, `components/` has the pieces the editor and saved
-  views share, `lib/` has types, constants and helpers, and `render/` makes the rendered
-  image. Tests sit next to the code they test.
+  views share, `lib/` has types, constants and helpers, `render/` makes the rendered
+  image, and `featured-image/` is the dialog of the Featured image panel. Tests sit next to
+  the code they test.
 - `test/` – test setup, PHP tests and end-to-end tests.
 - `build/` – generated output, not committed. Cleared before `build` and `dev`.
 
@@ -129,6 +130,19 @@ a height or aspect ratio to use it as an image. Controls:
   block's own Background color uses that attribute name, and no layout support, as it
   would apply to the background layers too.
 
+### Adding a setting
+
+The block and the featured image dialog share their attributes and controls, so a setting
+is added once and shows up in both:
+
+1. Add the attribute, with its default, to `block.json`, and its type to `lib/types.ts`.
+   A featured image saves every attribute in `block.json` except those listed in
+   `featured-image/look.ts`.
+2. Make it change the picture: a CSS custom property in `getStyle()` (`lib/utils.ts`), or
+   the markup in `components/background.tsx`.
+3. Add its control to a group in `components/look-controls.tsx`, which the block's sidebar
+   and the dialog both use.
+
 ### Duotone
 
 `block.json` turns on `supports.filter.duotone` and points `selectors.filter.duotone` at
@@ -161,7 +175,8 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
   can show a missing image, as can undoing past a save.
 - A rendered image can be used as a featured image. Choose it from the Media Library as
   with any image: it counts as used, so it is not deleted. It is 1440 px square for radial
-  and 16:9 for stripes, in WebP, which not every site that previews links accepts.
+  and 16:9 for stripes, in WebP, which not every site that previews links accepts. To make
+  a featured image without a block, see below.
 - Deleting the image from the Media Library leaves the block with a broken image. Choose
   **Use CSS effect** in the inspector, then render again.
 - **Safari, and every browser on iOS, cannot render**, as it can draw the SVG black or at
@@ -174,6 +189,31 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
   variables, so the image uses the default color instead.
 - The browser has to be able to read the source image's pixels, so images served from
   another origin without CORS headers cannot be rendered.
+
+### Featured image
+
+The Featured image panel of the post editor has a **Create with Kaliedo** link under
+**Set featured image**. It opens a dialog with a live preview and the main settings: the
+source (a pattern or an image), the direction, the glass, the four colors and a
+**Shuffle** button. **Set as featured image** draws the picture, adds it to the Media
+Library and makes it the featured image. No block is needed in the post.
+
+- `featured-image/index.tsx` adds the link by wrapping the panel with the
+  `editor.PostFeaturedImage` filter, so it is only in the post editor. Users who cannot
+  upload files do not see it.
+- `featured-image/dialog.tsx` shows the same SVG that the image is made from
+  (`render/capture.tsx`), so the preview is what is saved, and uploads it with the same
+  code as a rendered image.
+- The image is a 1200 × 630 JPEG, the shape link previews use, whatever the pattern. The
+  diamonds, ripple and patterns are sized as in a block 800 px wide. The effect is laid
+  out 16 px past each side and cropped, as the block does, to hide the ragged edge of the
+  glass.
+- The settings are stored with the image (`_wp_kaliedo_attributes`, see
+  `includes/classes/rendered-images/class-rendered-images.php`), so the link becomes
+  **Edit Kaliedo image** and the dialog opens with them. Saving makes a new image. The old
+  one is a rendered image like any other, so it is deleted once nothing uses it.
+- It has the same limits as a rendered image. In Safari the link is replaced by a note
+  that it cannot make images.
 
 ## Adding a PHP feature
 

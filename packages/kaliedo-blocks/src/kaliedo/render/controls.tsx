@@ -20,54 +20,7 @@ import { __ } from '@wordpress/i18n';
  */
 import type { Attributes } from '../lib/types';
 import { renderImage } from './capture';
-
-/**
- * An image in the Media Library.
- */
-type Media = { id?: number; url: string };
-
-/**
- * The editor's upload function, as far as it is used here.
- */
-type MediaUpload = ( options: {
-	additionalData: { meta: Record< string, boolean > };
-	allowedTypes: string[];
-	filesList: File[];
-	onFileChange: ( media: Media[] ) => void;
-	onError: ( error: Error ) => void;
-} ) => void;
-
-/**
- * Adds a file to the Media Library.
- *
- * @param mediaUpload The editor's upload function.
- * @param file        The file.
- * @return The new image.
- */
-function upload( mediaUpload: MediaUpload, file: File ) {
-	return new Promise< Media >( ( resolve, reject ) => {
-		mediaUpload( {
-			// Marks the image, so includes/classes/rendered-images/class-cleanup.php may delete it once unused.
-			additionalData: { meta: { _wp_kaliedo_render: true } },
-			allowedTypes: [ 'image' ],
-			filesList: [ file ],
-			/**
-			 * Waits for the stored image. A temporary blob: address comes first.
-			 *
-			 * @param media The uploaded files.
-			 */
-			onFileChange: ( media ) => {
-				if (
-					media[ 0 ]?.id &&
-					! media[ 0 ].url.startsWith( 'blob:' )
-				) {
-					resolve( media[ 0 ] );
-				}
-			},
-			onError: reject,
-		} );
-	} );
-}
+import { uploadImage, type MediaUpload } from './upload';
 
 /**
  * Renders the panel. It is rendered with the block, not only while the block is
@@ -142,7 +95,7 @@ export default function RenderControls( {
 			const blob = await renderImage( attributes, blockRef.current );
 
 			if ( ! hasChanged() ) {
-				const media = await upload(
+				const media = await uploadImage(
 					mediaUpload,
 					new File(
 						[ blob ],

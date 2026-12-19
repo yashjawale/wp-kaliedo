@@ -13,6 +13,7 @@ import { registerBlockType, type BlockConfiguration } from '@wordpress/blocks';
 import metadata from './block.json';
 import type { Attributes } from './lib/types';
 import Edit from './edit';
+import './featured-image';
 import save from './save';
 
 registerBlockType< Attributes >( metadata as BlockConfiguration< Attributes >, {

@@ -1,0 +1,154 @@
+/**
+ * @file The controls that change how a Kaliedo picture looks. The block's sidebar and the
+ * featured image dialog both show them, so a control added here is in both.
+ */
+
+/**
+ * WordPress dependencies
+ */
+import {
+	RangeControl,
+	SelectControl,
+	ToggleControl,
+} from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import { PATTERN_BACKDROPS } from '../lib/backdrops';
+import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
+import type { Attributes, Backdrop, Pattern } from '../lib/types';
+import { PATTERNS } from '../lib/utils';
+
+/**
+ * Props of every group of controls.
+ */
+type LookControlsProps = {
+	attributes: Attributes;
+	/** Called with the attributes to change. */
+	onChange: ( next: Partial< Attributes > ) => void;
+};
+
+/**
+ * What the picture is made from.
+ *
+ * @param props            Component props.
+ * @param props.attributes Attributes of the picture.
+ * @param props.onChange   Called with the attributes to change.
+ * @param props.help       Text under the select.
+ * @param props.children   Controls to show under the select, such as one to choose an image.
+ * @return The controls.
+ */
+export function SourceControls( {
+	attributes,
+	onChange,
+	help,
+	children,
+}: LookControlsProps & { help?: string; children?: React.ReactNode } ) {
+	return (
+		<>
+			<SelectControl
+				label={ __( 'Made from', 'wp-kaliedo' ) }
+				value={ attributes.backdrop }
+				options={ [
+					{ value: 'image', label: __( 'Image', 'wp-kaliedo' ) },
+					...PATTERN_BACKDROPS,
+				] }
+				onChange={ ( value ) =>
+					onChange( { backdrop: value as Backdrop } )
+				}
+				help={ help }
+				__next40pxDefaultSize
+			/>
+			{ children }
+		</>
+	);
+}
+
+/**
+ * How the kaleidoscope is arranged.
+ *
+ * @param props            Component props.
+ * @param props.attributes Attributes of the picture.
+ * @param props.onChange   Called with the attributes to change.
+ * @return The controls.
+ */
+export function PatternControls( { attributes, onChange }: LookControlsProps ) {
+	const isRadial = attributes.pattern === 'radial';
+
+	return (
+		<>
+			<SelectControl
+				label={ __( 'Direction', 'wp-kaliedo' ) }
+				value={ attributes.pattern }
+				options={ PATTERNS }
+				onChange={ ( value ) =>
+					onChange( { pattern: value as Pattern } )
+				}
+				__next40pxDefaultSize
+			/>
+			{ ! isRadial && (
+				<ToggleControl
+					label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
+					checked={ attributes.mirrored }
+					onChange={ ( value ) => onChange( { mirrored: value } ) }
+				/>
+			) }
+			{ isRadial && (
+				<RangeControl
+					label={ __( 'Diamond size', 'wp-kaliedo' ) }
+					value={ attributes.diamondSize }
+					onChange={ ( value ) =>
+						onChange( {
+							diamondSize:
+								value ?? DEFAULT_ATTRIBUTES.diamondSize,
+						} )
+					}
+					min={ 24 }
+					max={ 240 }
+					step={ 4 }
+					__next40pxDefaultSize
+				/>
+			) }
+		</>
+	);
+}
+
+/**
+ * How the glass in front of the picture looks.
+ *
+ * @param props            Component props.
+ * @param props.attributes Attributes of the picture.
+ * @param props.onChange   Called with the attributes to change.
+ * @return The controls.
+ */
+export function GlassControls( { attributes, onChange }: LookControlsProps ) {
+	return (
+		<>
+			<ToggleControl
+				label={ __( 'Rippled glass', 'wp-kaliedo' ) }
+				help={ __(
+					'Distorts the kaleidoscope slightly. Turn off for a flatter look.',
+					'wp-kaliedo'
+				) }
+				checked={ attributes.ripple }
+				onChange={ ( value ) => onChange( { ripple: value } ) }
+			/>
+			<RangeControl
+				label={ __( 'Glass strength', 'wp-kaliedo' ) }
+				value={ attributes.glassStrength }
+				onChange={ ( value ) =>
+					onChange( {
+						glassStrength:
+							value ?? DEFAULT_ATTRIBUTES.glassStrength,
+					} )
+				}
+				min={ 0 }
+				max={ 1 }
+				step={ 0.05 }
+				__next40pxDefaultSize
+			/>
+		</>
+	);
+}
