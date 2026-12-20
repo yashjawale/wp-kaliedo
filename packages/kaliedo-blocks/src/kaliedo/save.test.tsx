@@ -29,6 +29,7 @@ const defaults: Attributes = {
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeOffset: 0,
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,

@@ -3,20 +3,28 @@
  */
 
 @use "sass:map";
+@use "sass:math";
 
-// Pattern name => stripe angle, and the transform that mirrors a stripe.
+// Pattern name => stripe angle, the transform that mirrors a stripe, and the direction
+// along the stripes, as x and y, which is the one the stripe offset moves them in.
 $linear-patterns: (
 	vertical: (
 		angle: 90deg,
 		flip: scaleX(-1),
+		x: 0,
+		y: 1,
 	),
 	horizontal: (
 		angle: 0deg,
 		flip: scaleY(-1),
+		x: 1,
+		y: 0,
 	),
 	slanted: (
 		angle: 135deg,
 		flip: rotate(45deg) scaleY(-1) rotate(-45deg),
+		x: 0.707,
+		y: -0.707,
 	),
 );
 $stripe-size: 8%;
@@ -146,6 +154,7 @@ $stripe-size: 8%;
 	--kaliedo-source-size: cover;
 	--kaliedo-position: 50% 50%;
 	--kaliedo-diamond-size: 96px;
+	--kaliedo-stripe-offset: 0px;
 	--kaliedo-glass-blur: 0.1px;
 	--kaliedo-glass-strength: 0.45;
 	--kaliedo-facet-left: 37.06%;
@@ -250,19 +259,39 @@ $stripe-size: 8%;
 	@each $name, $pattern in $linear-patterns {
 		$angle: map.get($pattern, angle);
 		$flip: map.get($pattern, flip);
+		$x: map.get($pattern, x);
+		$y: map.get($pattern, y);
 
+		// The offset is split: the background moves one way, and the copy on top of it
+		// the other. The background grows by as much as it moves, so it leaves no gap.
 		&__background--#{$name} {
+			$offset: var(--kaliedo-stripe-offset);
+			// Half of the offset, negative whichever way it goes.
+			$half: calc(-0.5 * max(#{$offset}, -1 * #{$offset}));
+
 			@include color-stripes($angle);
+			margin: calc(#{$half} * #{math.abs($y)})
+				calc(#{$half} * #{math.abs($x)});
+			translate: calc(var(--kaliedo-stripe-offset) * #{$x * -0.5})
+				calc(var(--kaliedo-stripe-offset) * #{$y * -0.5});
 		}
 
 		&__mirror--#{$name} {
 			@include color-stripes($angle);
 			transform: $flip;
+			// Twice as far as the background, which it moves along with.
+			translate: calc(var(--kaliedo-stripe-offset) * #{$x})
+				calc(var(--kaliedo-stripe-offset) * #{$y});
 			mask-image: repeating-linear-gradient(
 				$angle,
 				#000 0 $stripe-size,
 				transparent $stripe-size calc(#{$stripe-size} * 2)
 			);
 		}
+	}
+
+	// The copy of stripes that are offset but not mirrored.
+	& &__mirror--unflipped {
+		transform: none;
 	}
 }

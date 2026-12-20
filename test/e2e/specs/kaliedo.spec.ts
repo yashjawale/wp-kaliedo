@@ -100,4 +100,30 @@ test.describe( 'Kaliedo block', () => {
 			visual.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
 		).toHaveCSS( 'filter', /wp-kaliedo-ripple/ );
 	} );
+
+	test( 'moves alternate stripes apart by the stripe offset', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'wp-kaliedo/kaliedo',
+			attributes: { pattern: 'vertical' },
+		} );
+		await editor.openDocumentSettingsSidebar();
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Stripe offset' } )
+			.fill( '40' );
+
+		// The background goes one way and the copy on it twice as far back.
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCSS( 'translate', '0px -20px' );
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__mirror' )
+		).toHaveCSS( 'translate', '0px 40px' );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'--kaliedo-stripe-offset:40px'
+		);
+	} );
 } );

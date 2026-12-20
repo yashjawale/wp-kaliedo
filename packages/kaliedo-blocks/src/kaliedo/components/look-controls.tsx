@@ -89,11 +89,33 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 				__next40pxDefaultSize
 			/>
 			{ ! isRadial && (
-				<ToggleControl
-					label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
-					checked={ attributes.mirrored }
-					onChange={ ( value ) => onChange( { mirrored: value } ) }
-				/>
+				<>
+					<ToggleControl
+						label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
+						checked={ attributes.mirrored }
+						onChange={ ( value ) =>
+							onChange( { mirrored: value } )
+						}
+					/>
+					<RangeControl
+						label={ __( 'Stripe offset', 'wp-kaliedo' ) }
+						help={ __(
+							'Moves alternate stripes apart, along their length.',
+							'wp-kaliedo'
+						) }
+						value={ attributes.stripeOffset }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeOffset:
+									value ?? DEFAULT_ATTRIBUTES.stripeOffset,
+							} )
+						}
+						min={ -200 }
+						max={ 200 }
+						step={ 4 }
+						__next40pxDefaultSize
+					/>
+				</>
 			) }
 			{ isRadial && (
 				<RangeControl

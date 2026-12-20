@@ -22,6 +22,7 @@ const defaults: Attributes = {
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeOffset: 0,
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -90,6 +91,25 @@ describe( 'getStyle', () => {
 		} );
 
 		expect( style ).toHaveProperty( '--kaliedo-position', '25% 100%' );
+	} );
+
+	it( 'sets the offset of stripes only when they have one', () => {
+		const offset = '--kaliedo-stripe-offset';
+
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical' } )
+		).not.toHaveProperty( offset );
+		expect(
+			getStyle( {
+				...defaults,
+				pattern: 'vertical',
+				stripeOffset: -40,
+			} )
+		).toHaveProperty( offset, '-40px' );
+		// The radial pattern has no stripes.
+		expect(
+			getStyle( { ...defaults, stripeOffset: 40 } )
+		).not.toHaveProperty( offset );
 	} );
 
 	it( 'only sets the colors that are chosen', () => {

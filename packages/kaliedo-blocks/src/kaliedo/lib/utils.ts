@@ -75,13 +75,25 @@ export const PATTERNS: { value: Pattern; label: string }[] = [
  * @return Inline style for the block wrapper.
  */
 export function getStyle( attributes: Attributes ): React.CSSProperties {
-	const { backdrop, url, focalPoint, glassStrength, diamondSize } =
-		attributes;
+	const {
+		backdrop,
+		url,
+		focalPoint,
+		glassStrength,
+		diamondSize,
+		pattern,
+		stripeOffset,
+	} = attributes;
 	const style: Record< string, string | number > = {
 		'--kaliedo-position': `${ focalPoint.x * 100 }% ${ focalPoint.y * 100 }%`,
 		'--kaliedo-glass-strength': glassStrength,
 		'--kaliedo-diamond-size': `${ diamondSize }px`,
 	};
+
+	// Only set when used, so that the saved markup of other blocks stays as it was.
+	if ( pattern !== 'radial' && stripeOffset ) {
+		style[ '--kaliedo-stripe-offset' ] = `${ stripeOffset }px`;
+	}
 
 	let source: Source | undefined;
 	if ( backdrop !== 'image' ) {

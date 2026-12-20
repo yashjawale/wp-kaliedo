@@ -24,6 +24,7 @@ const defaults: Attributes = {
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeOffset: 0,
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -77,6 +78,24 @@ describe( 'Background', () => {
 				mirrored: true,
 			} ).querySelector( mirror )
 		).not.toBeNull();
+	} );
+
+	it( 'adds an unflipped copy for stripes that are only offset', () => {
+		const copy = `.${ BLOCK_CLASS }__mirror`;
+		const unflipped = `${ BLOCK_CLASS }__mirror--unflipped`;
+		const offset = { pattern: 'vertical', stripeOffset: 40 } as const;
+
+		expect( renderBackground( offset ).querySelector( copy ) ).toHaveClass(
+			unflipped
+		);
+		expect(
+			renderBackground( { ...offset, mirrored: true } ).querySelector(
+				copy
+			)
+		).not.toHaveClass( unflipped );
+		expect(
+			renderBackground( { stripeOffset: 40 } ).querySelector( copy )
+		).toBeNull();
 	} );
 
 	it( 'adds the rippled class only when the glass effect is on', () => {

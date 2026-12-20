@@ -20,7 +20,8 @@ export default function Background( {
 }: {
 	attributes: Attributes;
 } ) {
-	const { backdrop, pattern, mirrored, ripple, alt } = attributes;
+	const { backdrop, pattern, mirrored, stripeOffset, ripple, alt } =
+		attributes;
 	const isRadial = pattern === 'radial';
 	const classes = [
 		`${ BLOCK_CLASS }__background`,
@@ -51,9 +52,16 @@ export default function Background( {
 						}
 					/>
 				) ) }
-			{ ! isRadial && mirrored && (
+			{ /* The copy that makes every other stripe differ. */ }
+			{ ! isRadial && ( mirrored || !! stripeOffset ) && (
 				<span
-					className={ `${ BLOCK_CLASS }__mirror ${ BLOCK_CLASS }__mirror--${ pattern }` }
+					className={ [
+						`${ BLOCK_CLASS }__mirror`,
+						`${ BLOCK_CLASS }__mirror--${ pattern }`,
+						mirrored ? '' : `${ BLOCK_CLASS }__mirror--unflipped`,
+					]
+						.filter( Boolean )
+						.join( ' ' ) }
 				/>
 			) }
 		</div>

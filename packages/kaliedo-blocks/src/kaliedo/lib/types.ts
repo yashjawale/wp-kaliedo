@@ -24,6 +24,8 @@ export type Attributes = {
 	focalPoint: { x: number; y: number };
 	pattern: Pattern;
 	mirrored: boolean;
+	/** How far apart alternate stripes are moved, in pixels. */
+	stripeOffset: number;
 	ripple: boolean;
 	glassStrength: number;
 	diamondSize: number;

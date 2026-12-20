@@ -27,6 +27,7 @@
 			"default": "radial"
 		},
 		"mirrored": { "type": "boolean", "default": false },
+		"stripeOffset": { "type": "number", "default": 0 },
 		"ripple": { "type": "boolean", "default": true },
 		"glassStrength": { "type": "number", "default": 0.45 },
 		"diamondSize": { "type": "number", "default": 96 },
