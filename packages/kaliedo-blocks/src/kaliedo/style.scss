@@ -5,6 +5,13 @@
 @use "sass:map";
 @use "sass:math";
 
+// The width of a stripe, which the number of stripes changes, and where the last one
+// ends, counted from the other side.
+$stripe-size: var(--kaliedo-stripe-size);
+$far-end: calc(100% - #{$stripe-size});
+// How far the shadow of a stripe reaches.
+$shadow-size: calc(#{$stripe-size} * 0.375);
+
 // Pattern name => stripe angle, the transform that mirrors a stripe, and the direction
 // along the stripes, as x and y, which is the one the stripe offset moves them in.
 // Shadows fall in the direction of `shade`, to the right or down. `start` and
@@ -17,7 +24,7 @@ $linear-patterns: (
 		y: 1,
 		shade: 90deg,
 		start: 0%,
-		mirrored-start: 12%,
+		mirrored-start: $far-end,
 	),
 	horizontal: (
 		angle: 0deg,
@@ -25,7 +32,7 @@ $linear-patterns: (
 		x: 1,
 		y: 0,
 		shade: 180deg,
-		start: 12%,
+		start: $far-end,
 		mirrored-start: 0%,
 	),
 	slanted: (
@@ -38,9 +45,6 @@ $linear-patterns: (
 		mirrored-start: 0%,
 	),
 );
-$stripe-size: 8%;
-// How far the shadow of a stripe reaches.
-$shadow-size: 3%;
 
 // Slices of the radial pattern: a facet mirrored on every other slice.
 @mixin facet {
@@ -139,8 +143,12 @@ $shadow-size: 3%;
 // starts at $start, and every second stripe after it is one too.
 @mixin stripe-shadow($style, $angle, $start) {
 	$shadow: rgb(0 0 0 / var(--kaliedo-stripe-shadow));
-	$end: $start + $stripe-size;
-	$next: $start + $stripe-size * 2;
+	$end: calc(#{$start} + #{$stripe-size});
+	$next: calc(#{$start} + #{$stripe-size} * 2);
+	$after-start: calc(#{$start} + #{$shadow-size});
+	$before-end: calc(#{$end} - #{$shadow-size});
+	$after-end: calc(#{$end} + #{$shadow-size});
+	$before-next: calc(#{$next} - #{$shadow-size});
 
 	@if $style == outwards {
 		// On both sides of a copied stripe.
@@ -148,7 +156,7 @@ $shadow-size: 3%;
 			$angle,
 			transparent $start $end,
 			$shadow $end,
-			transparent $end + $shadow-size $next - $shadow-size,
+			transparent $after-end $before-next,
 			$shadow $next
 		);
 	} @else if $style == inwards {
@@ -156,7 +164,7 @@ $shadow-size: 3%;
 		background-image: repeating-linear-gradient(
 			$angle,
 			$shadow $start,
-			transparent $start + $shadow-size $end - $shadow-size,
+			transparent $after-start $before-end,
 			$shadow $end,
 			transparent $end $next
 		);
@@ -166,14 +174,14 @@ $shadow-size: 3%;
 			$angle,
 			transparent $start $end,
 			$shadow $end,
-			transparent $end + $shadow-size $next
+			transparent $after-end $next
 		);
 	} @else {
 		// After every stripe.
 		background-image: repeating-linear-gradient(
 			$angle,
 			$shadow $start,
-			transparent $start + $shadow-size $end
+			transparent $after-start $end
 		);
 	}
 }
@@ -210,6 +218,7 @@ $shadow-size: 3%;
 	--kaliedo-source-size: cover;
 	--kaliedo-position: 50% 50%;
 	--kaliedo-diamond-size: 96px;
+	--kaliedo-stripe-size: 8%;
 	--kaliedo-stripe-offset: 0px;
 	--kaliedo-stripe-shadow: 0;
 	--kaliedo-glass-blur: 0.1px;

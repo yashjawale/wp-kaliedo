@@ -30,6 +30,8 @@ export type Attributes = {
 	focalPoint: { x: number; y: number };
 	pattern: Pattern;
 	mirrored: boolean;
+	/** How many stripes fit across the picture. */
+	stripeCount: number;
 	/** How far apart alternate stripes are moved, in pixels. */
 	stripeOffset: number;
 	/** How dark the shadow of alternate stripes is, from 0 to 1. */

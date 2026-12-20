@@ -90,6 +90,20 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 			/>
 			{ ! isRadial && (
 				<>
+					<RangeControl
+						label={ __( 'Number of stripes', 'wp-kaliedo' ) }
+						value={ attributes.stripeCount }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeCount:
+									value ?? DEFAULT_ATTRIBUTES.stripeCount,
+							} )
+						}
+						min={ 4 }
+						max={ 40 }
+						step={ 0.5 }
+						__next40pxDefaultSize
+					/>
 					<ToggleControl
 						label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
 						checked={ attributes.mirrored }

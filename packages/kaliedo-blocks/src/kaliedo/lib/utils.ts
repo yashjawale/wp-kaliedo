@@ -11,6 +11,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { PATTERN_SOURCES, type Source } from './backdrops';
+import { DEFAULT_ATTRIBUTES } from './defaults';
 import type { Attributes, Pattern, ShadowStyle } from './types';
 
 /**
@@ -98,6 +99,7 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		glassStrength,
 		diamondSize,
 		pattern,
+		stripeCount,
 		stripeOffset,
 		stripeShadow,
 	} = attributes;
@@ -108,6 +110,15 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 	};
 
 	// Only set when used, so that the saved markup of other blocks stays as it was.
+	if (
+		pattern !== 'radial' &&
+		stripeCount &&
+		stripeCount !== DEFAULT_ATTRIBUTES.stripeCount
+	) {
+		// The width of a stripe, as a part of the whole.
+		style[ '--kaliedo-stripe-size' ] =
+			`${ Number( ( 100 / stripeCount ).toFixed( 4 ) ) }%`;
+	}
 	if ( pattern !== 'radial' && stripeOffset ) {
 		style[ '--kaliedo-stripe-offset' ] = `${ stripeOffset }px`;
 	}

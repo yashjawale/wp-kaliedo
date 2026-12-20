@@ -101,7 +101,7 @@ test.describe( 'Kaliedo block', () => {
 		).toHaveCSS( 'filter', /wp-kaliedo-ripple/ );
 	} );
 
-	test( 'moves alternate stripes apart by the stripe offset', async ( {
+	test( 'changes the stripes with their controls', async ( {
 		editor,
 		page,
 	} ) => {
@@ -141,5 +141,15 @@ test.describe( 'Kaliedo block', () => {
 			.selectOption( 'every' );
 
 		await expect( shadow ).toHaveClass( /__shadow--every/ );
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Number of stripes' } )
+			.fill( '20' );
+
+		// Twenty stripes are 5% wide each, shadows too.
+		await expect( shadow ).toHaveCSS( 'background-image', /5%/ );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'--kaliedo-stripe-size:5%'
+		);
 	} );
 } );

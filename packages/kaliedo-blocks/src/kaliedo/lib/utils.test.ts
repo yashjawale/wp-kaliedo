@@ -22,6 +22,7 @@ const defaults: Attributes = {
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeCount: 12.5,
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
@@ -93,6 +94,25 @@ describe( 'getStyle', () => {
 		} );
 
 		expect( style ).toHaveProperty( '--kaliedo-position', '25% 100%' );
+	} );
+
+	it( 'sets the width of stripes only when their number is changed', () => {
+		const size = '--kaliedo-stripe-size';
+		const vertical = { ...defaults, pattern: 'vertical' } as const;
+
+		// 12.5 stripes of 8% are the default of style.scss.
+		expect( getStyle( vertical ) ).not.toHaveProperty( size );
+		expect( getStyle( { ...vertical, stripeCount: 20 } ) ).toHaveProperty(
+			size,
+			'5%'
+		);
+		expect( getStyle( { ...vertical, stripeCount: 7 } ) ).toHaveProperty(
+			size,
+			'14.2857%'
+		);
+		expect(
+			getStyle( { ...defaults, stripeCount: 20 } )
+		).not.toHaveProperty( size );
 	} );
 
 	it( 'sets the offset of stripes only when they have one', () => {
