@@ -7,6 +7,7 @@
  * Internal dependencies
  */
 import metadata from '../block.json';
+import { isDuotone } from '../components/duotone-filter';
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
 import type { Attributes } from '../lib/types';
@@ -40,14 +41,18 @@ const PICTURE_ATTRIBUTES = Object.entries(
  * @return The settings as JSON.
  */
 export function serializeLook( attributes: Attributes ) {
-	return JSON.stringify(
-		Object.fromEntries(
+	// The duotone is in `style`, which block supports add, so block.json does not list it.
+	const duotone = attributes.style?.color?.duotone;
+
+	return JSON.stringify( {
+		...Object.fromEntries(
 			PICTURE_ATTRIBUTES.map( ( [ name ] ) => [
 				name,
 				attributes[ name as keyof Attributes ],
 			] ).filter( ( [ , value ] ) => value !== undefined )
-		)
-	);
+		),
+		duotone: isDuotone( duotone ) ? duotone : undefined,
+	} );
 }
 
 /**
@@ -71,10 +76,11 @@ export function parseLook( json: unknown ): Attributes | undefined {
 		return undefined;
 	}
 
+	const values = stored as Record< string, unknown >;
 	const look: Record< string, unknown > = { ...DEFAULT_ATTRIBUTES };
 
 	for ( const [ name, { type, enum: choices } ] of PICTURE_ATTRIBUTES ) {
-		const value = ( stored as Record< string, unknown > )[ name ];
+		const value = values[ name ];
 
 		if ( typeof value === type && value !== null ) {
 			// Only the choices the block has, as the others would make no picture.
@@ -84,6 +90,10 @@ export function parseLook( json: unknown ): Attributes | undefined {
 
 			look[ name ] = value;
 		}
+	}
+
+	if ( isDuotone( values.duotone ) ) {
+		look.style = { color: { duotone: values.duotone } };
 	}
 
 	return look as Attributes;

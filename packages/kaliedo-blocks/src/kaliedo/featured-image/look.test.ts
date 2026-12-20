@@ -49,6 +49,43 @@ describe( 'serializeLook', () => {
 	} );
 } );
 
+describe( 'the duotone of a look', () => {
+	const duotone = [ '#101010', 'rgb(255, 128, 0)' ];
+
+	it( 'is stored and read back', () => {
+		const look: Attributes = {
+			...DEFAULT_ATTRIBUTES,
+			style: { color: { duotone } },
+		};
+
+		expect( JSON.parse( serializeLook( look ) ).duotone ).toEqual(
+			duotone
+		);
+		expect( parseLook( serializeLook( look ) ) ).toEqual( look );
+	} );
+
+	it( 'is left out when it is not colors that make one', () => {
+		for ( const value of [
+			'var:preset|duotone|x',
+			[ '#000' ],
+			[ '#000', 5 ],
+			[ '#000', 'not a color' ],
+		] ) {
+			expect( parseLook( JSON.stringify( { duotone: value } ) ) ).toEqual(
+				DEFAULT_ATTRIBUTES
+			);
+		}
+
+		// A preset of a block is not stored, as the dialog only makes colors.
+		expect(
+			serializeLook( {
+				...DEFAULT_ATTRIBUTES,
+				style: { color: { duotone: 'var:preset|duotone|x' } },
+			} )
+		).not.toContain( 'duotone' );
+	} );
+} );
+
 describe( 'parseLook', () => {
 	it( 'fills in the defaults of what is missing', () => {
 		expect( parseLook( '{"pattern":"vertical"}' ) ).toEqual( {

@@ -14,6 +14,10 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import Background from '../components/background';
+import DuotoneFilter, {
+	DUOTONE_FILTER_ID,
+	isDuotone,
+} from '../components/duotone-filter';
 import GlassFilter from '../components/glass-filter';
 import type { Attributes, Pattern } from '../lib/types';
 import { BLOCK_CLASS, COLORS, getImageSize, getStyle } from '../lib/utils';
@@ -34,19 +38,29 @@ type Size = { width: number; height: number };
  * How an image is laid out and drawn: the area it shows, the size of the file, the width
  * of the facets of a radial pattern, and how far the effect is laid out past each side of
  * the area. The block does the same: its background reaches 1rem past it, as the rippled
- * glass is ragged at its edges.
+ * glass is ragged at its edges. A picture also says whether it has the duotone of the
+ * attributes. A block's image does not, as core applies the duotone of a block live.
  */
 export type Picture = {
 	area: Size;
 	size: Size;
 	facetWidth: number;
 	bleed: number;
+	duotone: boolean;
 };
 
 /**
- * Size of a featured image. The ratio is the one link previews use, so they do not crop it.
+ * Size of a featured image at one pixel per CSS pixel, which is what the effect is laid
+ * out from. The ratio is the one link previews use, so they do not crop it.
  */
 export const FEATURED_SIZE: Size = { width: 1200, height: 630 };
+
+/**
+ * Pixels of the featured image file per pixel of FEATURED_SIZE. The file is twice as large,
+ * so it is sharp where a theme shows it wide on a high-density screen. The effect is drawn
+ * at that size, not scaled up, and the layout stays the same.
+ */
+export const FEATURED_SCALE = 2;
 
 /**
  * Gets the size, in CSS pixels, of the area the picture covers in the editor, which is
@@ -145,6 +159,7 @@ export function getBlockPicture(
 		facetWidth: area.width,
 		// The area already is the background, which reaches past the block.
 		bleed: 0,
+		duotone: false,
 	};
 }
 
@@ -152,12 +167,15 @@ export function getBlockPicture(
  * Gets how a featured image is made. It has a fixed size, so the same picture comes out
  * wherever it is made. It is laid out at two thirds of the file size, so the parts with a
  * size in pixels (the diamonds, the tiles, the ripple) are as large as in a block about
- * 800px wide, and stay visible when the image is shown small.
+ * 800px wide, and stay visible when the image is shown small. The scale only changes how
+ * many pixels the file has, not how it looks.
  *
  * @param pattern Arrangement of the kaleidoscope.
+ * @param scale   Pixels of the file per pixel of FEATURED_SIZE. The preview does not need
+ *                more than one.
  * @return The picture.
  */
-export function getFeaturedPicture( pattern: Pattern ): Picture {
+export function getFeaturedPicture( pattern: Pattern, scale = 1 ): Picture {
 	const area = {
 		width: ( FEATURED_SIZE.width * 2 ) / 3,
 		height: ( FEATURED_SIZE.height * 2 ) / 3,
@@ -168,10 +186,15 @@ export function getFeaturedPicture( pattern: Pattern ): Picture {
 
 	return {
 		area,
-		size: FEATURED_SIZE,
+		size: {
+			width: FEATURED_SIZE.width * scale,
+			height: FEATURED_SIZE.height * scale,
+		},
 		// As in style.scss, the facets are 120% of the background, so they fill the corners.
 		facetWidth: pattern === 'radial' ? 1.2 * background : background,
 		bleed,
+		// It is a flat image, so nothing can apply a duotone to it later.
+		duotone: true,
 	};
 }
 
@@ -205,11 +228,26 @@ export function getCaptureSvg(
 		}
 	}
 
+	// The duotone goes on an element around the background, as in the block, so it comes
+	// after the ripple of the glass.
+	const duotone = settings.style?.color?.duotone;
+	const background = <Background attributes={ settings } />;
+
 	const wrapper = document.createElement( 'div' );
 	wrapper.innerHTML = renderToString(
 		<div className={ BLOCK_CLASS } style={ getStyle( settings ) }>
 			<GlassFilter />
-			<Background attributes={ settings } />
+			{ picture.duotone && isDuotone( duotone ) ? (
+				<div
+					className={ `${ BLOCK_CLASS }__visual` }
+					style={ { filter: `url(#${ DUOTONE_FILTER_ID })` } }
+				>
+					<DuotoneFilter colors={ duotone } />
+					{ background }
+				</div>
+			) : (
+				background
+			) }
 		</div>
 	);
 
@@ -470,8 +508,8 @@ export function renderImage(
 export function renderFeaturedImage( attributes: Attributes ) {
 	return renderPicture(
 		attributes,
-		getFeaturedPicture( attributes.pattern ),
+		getFeaturedPicture( attributes.pattern, FEATURED_SCALE ),
 		'image/jpeg',
-		0.85
+		0.9
 	);
 }

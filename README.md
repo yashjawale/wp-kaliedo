@@ -155,6 +155,8 @@ has a duotone, and in nothing otherwise, which keeps the markup of blocks withou
 A duotone is applied live, on top of the CSS effect or of the rendered image, and is not part
 of the rendered image. Changing it does not remove the rendered image.
 
+A featured image is a flat file, so its duotone is part of it (see "Featured image").
+
 ### Rendered image
 
 The **Render image** button in the block inspector turns the effect into a regular image,
@@ -194,8 +196,8 @@ saves it (`renderedId`, `renderedUrl`) as an `<img>` in place of the CSS layers.
 
 The Featured image panel of the post editor has a **Create with Kaliedo** link under
 **Set featured image**. It opens a dialog with a live preview and the main settings: the
-source (a pattern or an image), the direction, the glass, the four colors and a
-**Shuffle** button. **Set as featured image** draws the picture, adds it to the Media
+source (a pattern or an image), the direction, the glass, the four colors, an optional
+duotone and a **Shuffle** button. **Set as featured image** draws the picture, adds it to the Media
 Library and makes it the featured image. No block is needed in the post.
 
 - `featured-image/index.tsx` adds the link by wrapping the panel with the
@@ -204,14 +206,22 @@ Library and makes it the featured image. No block is needed in the post.
 - `featured-image/dialog.tsx` shows the same SVG that the image is made from
   (`render/capture.tsx`), so the preview is what is saved, and uploads it with the same
   code as a rendered image.
-- The image is a 1200 × 630 JPEG, the shape link previews use, whatever the pattern. The
-  diamonds, ripple and patterns are sized as in a block 800 px wide. The effect is laid
+- The image is a 2400 × 1260 JPEG, twice the 1200 × 630 shape link previews use, so it is
+  sharp where a theme shows it wide on a high-density screen. The pattern does not matter.
+  The diamonds, ripple and patterns are sized as in a block 800 px wide. The effect is laid
   out 16 px past each side and cropped, as the block does, to hide the ragged edge of the
   glass.
 - The settings are stored with the image (`_wp_kaliedo_attributes`, see
   `includes/classes/rendered-images/class-rendered-images.php`), so the link becomes
   **Edit Kaliedo image** and the dialog opens with them. Saving makes a new image. The old
   one is a rendered image like any other, so it is deleted once nothing uses it.
+- The duotone is picked with core's `DuotonePicker`, with the theme's presets. It is a
+  filter in the same SVG (`components/duotone-filter.tsx`, as core makes it) on the
+  element that holds the picture, so it comes after the ripple of the glass, as in a
+  block. Only a block's featured image has it baked in: `Picture.duotone` is `false` for
+  a block's rendered image, as core applies the duotone of a block live. It is stored
+  with the other settings as `duotone`, as a list of colors. A color that is written
+  as `var()` cannot be read inside the SVG, so the picture has no duotone then.
 - It has the same limits as a rendered image. In Safari the link is replaced by a note
   that it cannot make images.
 
