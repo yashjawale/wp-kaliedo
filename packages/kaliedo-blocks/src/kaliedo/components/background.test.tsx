@@ -25,6 +25,8 @@ const defaults: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeOffset: 0,
+	stripeShadow: 0,
+	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -95,6 +97,35 @@ describe( 'Background', () => {
 		).not.toHaveClass( unflipped );
 		expect(
 			renderBackground( { stripeOffset: 40 } ).querySelector( copy )
+		).toBeNull();
+	} );
+
+	it( 'adds the shadows of stripes in the chosen style', () => {
+		const shadow = `.${ BLOCK_CLASS }__shadow`;
+
+		expect(
+			renderBackground( {
+				pattern: 'vertical',
+				stripeShadow: 0.5,
+				stripeShadowStyle: 'every',
+			} ).querySelector( shadow )
+		).toHaveClass(
+			`${ BLOCK_CLASS }__shadow--vertical`,
+			`${ BLOCK_CLASS }__shadow--every`
+		);
+		expect(
+			renderBackground( {
+				pattern: 'vertical',
+				mirrored: true,
+				stripeShadow: 0.5,
+			} ).querySelector( shadow )
+		).toHaveClass( `${ BLOCK_CLASS }__shadow--mirrored` );
+		// Neither without a shadow, nor for the radial pattern.
+		expect(
+			renderBackground( { pattern: 'vertical' } ).querySelector( shadow )
+		).toBeNull();
+		expect(
+			renderBackground( { stripeShadow: 0.5 } ).querySelector( shadow )
 		).toBeNull();
 	} );
 

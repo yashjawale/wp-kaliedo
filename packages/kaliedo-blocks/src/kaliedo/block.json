@@ -28,6 +28,12 @@
 		},
 		"mirrored": { "type": "boolean", "default": false },
 		"stripeOffset": { "type": "number", "default": 0 },
+		"stripeShadow": { "type": "number", "default": 0 },
+		"stripeShadowStyle": {
+			"type": "string",
+			"enum": [ "outwards", "inwards", "side", "every" ],
+			"default": "outwards"
+		},
 		"ripple": { "type": "boolean", "default": true },
 		"glassStrength": { "type": "number", "default": 0.45 },
 		"diamondSize": { "type": "number", "default": 96 },

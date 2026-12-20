@@ -18,8 +18,8 @@ import { __ } from '@wordpress/i18n';
  */
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
-import type { Attributes, Backdrop, Pattern } from '../lib/types';
-import { PATTERNS } from '../lib/utils';
+import type { Attributes, Backdrop, Pattern, ShadowStyle } from '../lib/types';
+import { PATTERNS, SHADOW_STYLES } from '../lib/utils';
 
 /**
  * Props of every group of controls.
@@ -115,6 +115,37 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 						step={ 4 }
 						__next40pxDefaultSize
 					/>
+					<RangeControl
+						label={ __( 'Stripe shadow', 'wp-kaliedo' ) }
+						help={ __(
+							'Adds depth between the stripes.',
+							'wp-kaliedo'
+						) }
+						value={ attributes.stripeShadow }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeShadow:
+									value ?? DEFAULT_ATTRIBUTES.stripeShadow,
+							} )
+						}
+						min={ 0 }
+						max={ 1 }
+						step={ 0.05 }
+						__next40pxDefaultSize
+					/>
+					{ !! attributes.stripeShadow && (
+						<SelectControl
+							label={ __( 'Shadow style', 'wp-kaliedo' ) }
+							value={ attributes.stripeShadowStyle }
+							options={ SHADOW_STYLES }
+							onChange={ ( value ) =>
+								onChange( {
+									stripeShadowStyle: value as ShadowStyle,
+								} )
+							}
+							__next40pxDefaultSize
+						/>
+					) }
 				</>
 			) }
 			{ isRadial && (

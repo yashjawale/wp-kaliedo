@@ -11,7 +11,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { PATTERN_SOURCES, type Source } from './backdrops';
-import type { Attributes, Pattern } from './types';
+import type { Attributes, Pattern, ShadowStyle } from './types';
 
 /**
  * Class name WordPress adds to the block, used as the prefix of its elements.
@@ -69,6 +69,22 @@ export const PATTERNS: { value: Pattern; label: string }[] = [
 ];
 
 /**
+ * Choices for the shadow of stripes.
+ */
+export const SHADOW_STYLES: { value: ShadowStyle; label: string }[] = [
+	{
+		value: 'outwards',
+		label: __( 'Alternate stripes, outwards', 'wp-kaliedo' ),
+	},
+	{
+		value: 'inwards',
+		label: __( 'Alternate stripes, inwards', 'wp-kaliedo' ),
+	},
+	{ value: 'side', label: __( 'Alternate stripes, one side', 'wp-kaliedo' ) },
+	{ value: 'every', label: __( 'Every stripe, one side', 'wp-kaliedo' ) },
+];
+
+/**
  * Builds the CSS custom properties that style.scss reads.
  *
  * @param attributes Block attributes.
@@ -83,6 +99,7 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		diamondSize,
 		pattern,
 		stripeOffset,
+		stripeShadow,
 	} = attributes;
 	const style: Record< string, string | number > = {
 		'--kaliedo-position': `${ focalPoint.x * 100 }% ${ focalPoint.y * 100 }%`,
@@ -93,6 +110,9 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 	// Only set when used, so that the saved markup of other blocks stays as it was.
 	if ( pattern !== 'radial' && stripeOffset ) {
 		style[ '--kaliedo-stripe-offset' ] = `${ stripeOffset }px`;
+	}
+	if ( pattern !== 'radial' && stripeShadow ) {
+		style[ '--kaliedo-stripe-shadow' ] = stripeShadow;
 	}
 
 	let source: Source | undefined;

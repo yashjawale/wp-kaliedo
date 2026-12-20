@@ -23,6 +23,8 @@ const defaults: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeOffset: 0,
+	stripeShadow: 0,
+	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -110,6 +112,24 @@ describe( 'getStyle', () => {
 		expect(
 			getStyle( { ...defaults, stripeOffset: 40 } )
 		).not.toHaveProperty( offset );
+	} );
+
+	it( 'sets the shadow of stripes only when they have one', () => {
+		const shadow = '--kaliedo-stripe-shadow';
+
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical' } )
+		).not.toHaveProperty( shadow );
+		expect(
+			getStyle( {
+				...defaults,
+				pattern: 'vertical',
+				stripeShadow: 0.5,
+			} )
+		).toHaveProperty( shadow, 0.5 );
+		expect(
+			getStyle( { ...defaults, stripeShadow: 0.5 } )
+		).not.toHaveProperty( shadow );
 	} );
 
 	it( 'only sets the colors that are chosen', () => {

@@ -8,6 +8,12 @@
 export type Pattern = 'radial' | 'vertical' | 'horizontal' | 'slanted';
 
 /**
+ * Where the shadow of stripes falls: around alternate stripes, inside them, on one side
+ * of them, or on one side of every stripe.
+ */
+export type ShadowStyle = 'outwards' | 'inwards' | 'side' | 'every';
+
+/**
  * What the kaleidoscope is made from: the chosen image, or a built-in pattern.
  */
 export type Backdrop =
@@ -26,6 +32,9 @@ export type Attributes = {
 	mirrored: boolean;
 	/** How far apart alternate stripes are moved, in pixels. */
 	stripeOffset: number;
+	/** How dark the shadow of alternate stripes is, from 0 to 1. */
+	stripeShadow: number;
+	stripeShadowStyle: ShadowStyle;
 	ripple: boolean;
 	glassStrength: number;
 	diamondSize: number;

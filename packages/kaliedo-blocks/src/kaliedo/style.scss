@@ -7,27 +7,40 @@
 
 // Pattern name => stripe angle, the transform that mirrors a stripe, and the direction
 // along the stripes, as x and y, which is the one the stripe offset moves them in.
+// Shadows fall in the direction of `shade`, to the right or down. `start` and
+// `mirrored-start` are where a stripe of the copy starts when measured that way.
 $linear-patterns: (
 	vertical: (
 		angle: 90deg,
 		flip: scaleX(-1),
 		x: 0,
 		y: 1,
+		shade: 90deg,
+		start: 0%,
+		mirrored-start: 12%,
 	),
 	horizontal: (
 		angle: 0deg,
 		flip: scaleY(-1),
 		x: 1,
 		y: 0,
+		shade: 180deg,
+		start: 12%,
+		mirrored-start: 0%,
 	),
 	slanted: (
 		angle: 135deg,
 		flip: rotate(45deg) scaleY(-1) rotate(-45deg),
 		x: 0.707,
 		y: -0.707,
+		shade: 135deg,
+		start: 0%,
+		mirrored-start: 0%,
 	),
 );
 $stripe-size: 8%;
+// How far the shadow of a stripe reaches.
+$shadow-size: 3%;
 
 // Slices of the radial pattern: a facet mirrored on every other slice.
 @mixin facet {
@@ -122,6 +135,49 @@ $stripe-size: 8%;
 	}
 }
 
+// Shadows at the edges of stripes, drawn as a gradient over them. A copied stripe
+// starts at $start, and every second stripe after it is one too.
+@mixin stripe-shadow($style, $angle, $start) {
+	$shadow: rgb(0 0 0 / var(--kaliedo-stripe-shadow));
+	$end: $start + $stripe-size;
+	$next: $start + $stripe-size * 2;
+
+	@if $style == outwards {
+		// On both sides of a copied stripe.
+		background-image: repeating-linear-gradient(
+			$angle,
+			transparent $start $end,
+			$shadow $end,
+			transparent $end + $shadow-size $next - $shadow-size,
+			$shadow $next
+		);
+	} @else if $style == inwards {
+		// Inside both edges of a copied stripe.
+		background-image: repeating-linear-gradient(
+			$angle,
+			$shadow $start,
+			transparent $start + $shadow-size $end - $shadow-size,
+			$shadow $end,
+			transparent $end $next
+		);
+	} @else if $style == side {
+		// After a copied stripe.
+		background-image: repeating-linear-gradient(
+			$angle,
+			transparent $start $end,
+			$shadow $end,
+			transparent $end + $shadow-size $next
+		);
+	} @else {
+		// After every stripe.
+		background-image: repeating-linear-gradient(
+			$angle,
+			$shadow $start,
+			transparent $start + $shadow-size $end
+		);
+	}
+}
+
 // The image under four colored stripes.
 @mixin color-stripes($angle) {
 	background-image:
@@ -155,6 +211,7 @@ $stripe-size: 8%;
 	--kaliedo-position: 50% 50%;
 	--kaliedo-diamond-size: 96px;
 	--kaliedo-stripe-offset: 0px;
+	--kaliedo-stripe-shadow: 0;
 	--kaliedo-glass-blur: 0.1px;
 	--kaliedo-glass-strength: 0.45;
 	--kaliedo-facet-left: 37.06%;
@@ -249,8 +306,10 @@ $stripe-size: 8%;
 		}
 	}
 
-	// A copy of the stripes, flipped and masked to every other stripe.
-	&__mirror {
+	// A copy of the stripes, flipped or offset and masked to every other stripe, and the
+	// shadows of the stripes, which lie on top of it.
+	&__mirror,
+	&__shadow {
 		position: absolute;
 		z-index: 0;
 		inset: 0;
@@ -261,6 +320,7 @@ $stripe-size: 8%;
 		$flip: map.get($pattern, flip);
 		$x: map.get($pattern, x);
 		$y: map.get($pattern, y);
+		$shade: map.get($pattern, shade);
 
 		// The offset is split: the background moves one way, and the copy on top of it
 		// the other. The background grows by as much as it moves, so it leaves no gap.
@@ -274,6 +334,24 @@ $stripe-size: 8%;
 				calc(#{$half} * #{math.abs($x)});
 			translate: calc(var(--kaliedo-stripe-offset) * #{$x * -0.5})
 				calc(var(--kaliedo-stripe-offset) * #{$y * -0.5});
+		}
+
+		@each $style in outwards, inwards, side, every {
+			&__shadow--#{$name}#{&}__shadow--#{$style} {
+				@include stripe-shadow(
+					$style,
+					$shade,
+					map.get($pattern, start)
+				);
+			}
+
+			&__shadow--#{$name}#{&}__shadow--#{$style}#{&}__shadow--mirrored {
+				@include stripe-shadow(
+					$style,
+					$shade,
+					map.get($pattern, mirrored-start)
+				);
+			}
 		}
 
 		&__mirror--#{$name} {

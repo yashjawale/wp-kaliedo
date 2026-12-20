@@ -32,6 +32,8 @@ const block: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeOffset: 0,
+	stripeShadow: 0,
+	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,

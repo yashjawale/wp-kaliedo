@@ -115,7 +115,9 @@ a height or aspect ratio to use it as an image. Controls:
   images because WordPress strips `data:` URLs from saved block styles for users without
   `unfiltered_html`.
 - Pattern: radial, vertical, horizontal or slanted; mirrored stripes; stripe offset, which
-  moves alternate stripes apart along their length (stripes); diamond size (radial).
+  moves alternate stripes apart along their length (stripes); stripe shadow and its
+  style: around or inside alternate stripes, on one side of them, or on one side of every
+  stripe (stripes); diamond size (radial).
 - Image (when the source is an image): replace, focal point, alternative text.
 - Glass effect: rippled glass on or off, glass strength.
 - Colors, in the Styles tab with the other color settings: primary, secondary, accent and

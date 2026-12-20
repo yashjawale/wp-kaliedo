@@ -125,5 +125,21 @@ test.describe( 'Kaliedo block', () => {
 		expect( await editor.getEditedPostContent() ).toContain(
 			'--kaliedo-stripe-offset:40px'
 		);
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Stripe shadow' } )
+			.fill( '0.5' );
+
+		const shadow = editor.canvas.locator(
+			'.wp-block-wp-kaliedo-kaliedo__shadow'
+		);
+
+		await expect( shadow ).toHaveCSS( 'background-image', /gradient/ );
+
+		await page
+			.getByRole( 'combobox', { name: 'Shadow style' } )
+			.selectOption( 'every' );
+
+		await expect( shadow ).toHaveClass( /__shadow--every/ );
 	} );
 } );
