@@ -175,4 +175,33 @@ test.describe( 'Kaliedo block', () => {
 			'--kaliedo-stripe-count:20'
 		);
 	} );
+
+	// WordPress ignores a block support under a key it does not know, so check that the
+	// controls are really there.
+	test( 'has border, radius and font family controls', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'tab', { name: 'Styles' } ).click();
+
+		await page.getByRole( 'button', { name: 'Borders options' } ).click();
+
+		await expect(
+			page.getByRole( 'menuitemcheckbox', { name: /Border/ } )
+		).toBeVisible();
+		await expect(
+			page.getByRole( 'menuitemcheckbox', { name: /Radius/ } )
+		).toBeVisible();
+
+		await page.keyboard.press( 'Escape' );
+		await page
+			.getByRole( 'button', { name: 'Typography options' } )
+			.click();
+
+		await expect(
+			page.getByRole( 'menuitemcheckbox', { name: /^Font,/ } )
+		).toBeVisible();
+	} );
 } );
