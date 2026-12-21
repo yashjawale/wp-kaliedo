@@ -32,6 +32,8 @@ export type Attributes = {
 	mirrored: boolean;
 	/** How many stripes fit across the picture. */
 	stripeCount: number;
+	/** Whether whole stripes of equal width fill the block, with none cut off. */
+	stripeFit: boolean;
 	/** How wide the see-through gap between stripes is, in pixels. */
 	stripeGap: number;
 	/** How far apart alternate stripes are moved, in pixels. */

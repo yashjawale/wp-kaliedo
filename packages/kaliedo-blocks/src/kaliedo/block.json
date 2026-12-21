@@ -28,6 +28,7 @@
 		},
 		"mirrored": { "type": "boolean", "default": false },
 		"stripeCount": { "type": "number", "default": 12.5 },
+		"stripeFit": { "type": "boolean", "default": false },
 		"stripeGap": { "type": "number", "default": 0 },
 		"stripeOffset": { "type": "number", "default": 0 },
 		"stripeShadow": { "type": "number", "default": 0 },

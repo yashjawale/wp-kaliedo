@@ -23,6 +23,7 @@ const defaults: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeCount: 12.5,
+	stripeFit: false,
 	stripeGap: 0,
 	stripeOffset: 0,
 	stripeShadow: 0,
@@ -114,6 +115,22 @@ describe( 'getStyle', () => {
 		expect(
 			getStyle( { ...defaults, stripeCount: 20 } )
 		).not.toHaveProperty( size );
+	} );
+
+	it( 'sets a whole number of stripes to fit, instead of their width', () => {
+		const style = getStyle( {
+			...defaults,
+			pattern: 'vertical',
+			stripeFit: true,
+			stripeCount: 7.5,
+		} );
+
+		expect( style ).toHaveProperty( '--kaliedo-stripe-count', 8 );
+		expect( style ).not.toHaveProperty( '--kaliedo-stripe-size' );
+		// The radial pattern has no stripes.
+		expect(
+			getStyle( { ...defaults, stripeFit: true } )
+		).not.toHaveProperty( '--kaliedo-stripe-count' );
 	} );
 
 	it( 'sets the offset of stripes only when they have one', () => {

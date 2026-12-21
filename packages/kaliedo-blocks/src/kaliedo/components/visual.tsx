@@ -9,7 +9,7 @@
 import Background from './background';
 import GlassFilter from './glass-filter';
 import type { Attributes } from '../lib/types';
-import { BLOCK_CLASS, getImageSize } from '../lib/utils';
+import { BLOCK_CLASS, getImageSize, isFitted } from '../lib/utils';
 
 /**
  * Renders the picture of the block, with its duotone if it has one.
@@ -54,11 +54,15 @@ function Picture( { attributes }: { attributes: Attributes } ) {
 
 	const shape = pattern === 'radial' ? 'radial' : 'stripes';
 	const { width, height } = getImageSize( pattern );
+	// Made to the shape of the block, so that no stripe is cut off.
+	const fitted = isFitted( attributes )
+		? ` ${ BLOCK_CLASS }__image--fitted`
+		: '';
 
 	return (
 		<img
 			// WordPress adds srcset to images with the wp-image-{id} class.
-			className={ `${ BLOCK_CLASS }__image ${ BLOCK_CLASS }__image--${ shape } wp-image-${ renderedId }` }
+			className={ `${ BLOCK_CLASS }__image ${ BLOCK_CLASS }__image--${ shape }${ fitted } wp-image-${ renderedId }` }
 			src={ renderedUrl }
 			alt={ backdrop === 'image' ? alt : '' }
 			width={ width }

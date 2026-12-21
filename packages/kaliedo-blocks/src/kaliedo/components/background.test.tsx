@@ -25,6 +25,7 @@ const defaults: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeCount: 12.5,
+	stripeFit: false,
 	stripeGap: 0,
 	stripeOffset: 0,
 	stripeShadow: 0,
@@ -122,6 +123,17 @@ describe( 'Background', () => {
 		).not.toHaveClass( mirrored );
 		expect( renderBackground( { stripeGap: 8 } ) ).not.toHaveClass(
 			gapped
+		);
+	} );
+
+	it( 'marks stripes that are fitted to the block', () => {
+		const fitted = `${ BLOCK_CLASS }__background--fitted`;
+
+		expect(
+			renderBackground( { pattern: 'slanted', stripeFit: true } )
+		).toHaveClass( fitted );
+		expect( renderBackground( { stripeFit: true } ) ).not.toHaveClass(
+			fitted
 		);
 	} );
 

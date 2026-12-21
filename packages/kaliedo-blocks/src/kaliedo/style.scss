@@ -5,10 +5,15 @@
 @use "sass:map";
 @use "sass:math";
 
-// The width of a stripe, which the number of stripes changes, and where the last one
-// ends, counted from the other side.
+// The width of a stripe, which the number of stripes changes, where the first one starts,
+// and where it starts counted from the other side.
 $stripe-size: var(--kaliedo-stripe-size);
-$far-end: calc(100% - #{$stripe-size});
+$origin: var(--kaliedo-stripe-origin);
+$far-end: calc(100% - #{$origin} - #{$stripe-size});
+// How far the slanted stripes of the background start before those of the block, along
+// the slant: its 1rem, and half the offset it grows by.
+$offset: var(--kaliedo-stripe-offset);
+$slanted-past: calc(1.4142rem + max(#{$offset}, -1 * #{$offset}) / 2);
 // How far the shadow of a stripe reaches.
 $shadow-size: calc(#{$stripe-size} * 0.375);
 // Half of the gap between stripes, which each of the two loses. A gap is never more than
@@ -18,7 +23,8 @@ $half-gap: calc(min(var(--kaliedo-stripe-gap), #{$stripe-size} * 0.8) / 2);
 // Pattern name => stripe angle, the transform that mirrors a stripe, and the direction
 // along the stripes, as x and y, which is the one the stripe offset moves them in.
 // Shadows fall in the direction of `shade`, to the right or down. `start` and
-// `mirrored-start` are where a stripe of the copy starts when measured that way.
+// `mirrored-start` are where a stripe of the copy starts when measured that way. `past`
+// is how far the background reaches past the block, measured across the stripes.
 $linear-patterns: (
 	vertical: (
 		angle: 90deg,
@@ -26,7 +32,8 @@ $linear-patterns: (
 		x: 0,
 		y: 1,
 		shade: 90deg,
-		start: 0%,
+		past: 1rem,
+		start: $origin,
 		mirrored-start: $far-end,
 	),
 	horizontal: (
@@ -35,8 +42,9 @@ $linear-patterns: (
 		x: 1,
 		y: 0,
 		shade: 180deg,
+		past: 1rem,
 		start: $far-end,
-		mirrored-start: 0%,
+		mirrored-start: $origin,
 	),
 	slanted: (
 		angle: 135deg,
@@ -44,8 +52,9 @@ $linear-patterns: (
 		x: 0.707,
 		y: -0.707,
 		shade: 135deg,
-		start: 0%,
-		mirrored-start: 0%,
+		past: $slanted-past,
+		start: $origin,
+		mirrored-start: $origin,
 	),
 );
 
@@ -216,17 +225,23 @@ $linear-patterns: (
 
 // The image under four colored stripes.
 @mixin color-stripes($angle) {
+	// Where each of the first four stripes ends.
+	$first: calc(#{$origin} + #{$stripe-size});
+	$second: calc(#{$origin} + #{$stripe-size} * 2);
+	$third: calc(#{$origin} + #{$stripe-size} * 3);
+	$fourth: calc(#{$origin} + #{$stripe-size} * 4);
+
 	background-image:
 		repeating-linear-gradient(
 			$angle,
-			color-mix(in srgb, var(--kaliedo-primary) 18%, transparent) 0
-				$stripe-size,
-			color-mix(in srgb, var(--kaliedo-secondary) 16%, transparent)
-				$stripe-size calc(#{$stripe-size} * 2),
-			color-mix(in srgb, var(--kaliedo-accent) 14%, transparent)
-				calc(#{$stripe-size} * 2) calc(#{$stripe-size} * 3),
+			color-mix(in srgb, var(--kaliedo-primary) 18%, transparent) $origin
+				$first,
+			color-mix(in srgb, var(--kaliedo-secondary) 16%, transparent) $first
+				$second,
+			color-mix(in srgb, var(--kaliedo-accent) 14%, transparent) $second
+				$third,
 			color-mix(in srgb, var(--kaliedo-background) 22%, transparent)
-				calc(#{$stripe-size} * 3) calc(#{$stripe-size} * 4)
+				$third $fourth
 		),
 		var(--kaliedo-source);
 	background-position: center, var(--kaliedo-position);
@@ -247,6 +262,7 @@ $linear-patterns: (
 	--kaliedo-position: 50% 50%;
 	--kaliedo-diamond-size: 96px;
 	--kaliedo-stripe-size: 8%;
+	--kaliedo-stripe-origin: 0px;
 	--kaliedo-stripe-gap: 0px;
 	--kaliedo-stripe-offset: 0px;
 	--kaliedo-stripe-shadow: 0;
@@ -347,6 +363,15 @@ $linear-patterns: (
 			height: calc(100% + 2rem);
 			object-fit: cover;
 		}
+
+		// Fitted stripes: the image is the block, and is stretched with it, not cropped.
+		&--fitted {
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			object-fit: fill;
+		}
 	}
 
 	// A copy of the stripes, flipped or offset and masked to every other stripe, and the
@@ -377,6 +402,18 @@ $linear-patterns: (
 				calc(#{$half} * #{math.abs($x)});
 			translate: calc(var(--kaliedo-stripe-offset) * #{$x * -0.5})
 				calc(var(--kaliedo-stripe-offset) * #{$y * -0.5});
+		}
+
+		// Whole stripes across the block, rather than the background, which reaches past
+		// it. Gaps are only between them: the one at each edge falls outside the block.
+		&__background--#{$name}#{&}__background--fitted {
+			$past: map.get($pattern, past);
+			$gap: var(--kaliedo-stripe-gap);
+
+			--kaliedo-stripe-origin: calc(#{$past} - #{$gap} / 2);
+			--kaliedo-stripe-size: calc(
+				(100% - 2 * #{$past} + #{$gap}) / var(--kaliedo-stripe-count)
+			);
 		}
 
 		// The mask also covers the copy and the shadows, which are on the background.
@@ -412,10 +449,12 @@ $linear-patterns: (
 			// Twice as far as the background, which it moves along with.
 			translate: calc(var(--kaliedo-stripe-offset) * #{$x})
 				calc(var(--kaliedo-stripe-offset) * #{$y});
+			$end: calc(#{$origin} + #{$stripe-size});
+
 			mask-image: repeating-linear-gradient(
 				$angle,
-				#000 0 $stripe-size,
-				transparent $stripe-size calc(#{$stripe-size} * 2)
+				#000 $origin $end,
+				transparent $end calc(#{$origin} + #{$stripe-size} * 2)
 			);
 		}
 	}

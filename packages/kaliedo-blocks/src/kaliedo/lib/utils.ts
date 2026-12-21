@@ -86,6 +86,16 @@ export const SHADOW_STYLES: { value: ShadowStyle; label: string }[] = [
 ];
 
 /**
+ * Tells whether whole stripes fill the block.
+ *
+ * @param attributes Block attributes.
+ * @return Whether they do, which the radial pattern never does.
+ */
+export function isFitted( attributes: Attributes ) {
+	return attributes.pattern !== 'radial' && attributes.stripeFit;
+}
+
+/**
  * Builds the CSS custom properties that style.scss reads.
  *
  * @param attributes Block attributes.
@@ -111,7 +121,10 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 	};
 
 	// Only set when used, so that the saved markup of other blocks stays as it was.
-	if (
+	if ( isFitted( attributes ) ) {
+		// style.scss divides the block by it, as that needs a whole number.
+		style[ '--kaliedo-stripe-count' ] = Math.round( stripeCount );
+	} else if (
 		pattern !== 'radial' &&
 		stripeCount &&
 		stripeCount !== DEFAULT_ATTRIBUTES.stripeCount

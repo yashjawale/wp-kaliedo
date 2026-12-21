@@ -6,7 +6,7 @@
  * Internal dependencies
  */
 import type { Attributes } from '../lib/types';
-import { BLOCK_CLASS, FACET_ROTATIONS } from '../lib/utils';
+import { BLOCK_CLASS, FACET_ROTATIONS, isFitted } from '../lib/utils';
 
 /**
  * Renders the kaleidoscope behind the block content.
@@ -37,6 +37,10 @@ export default function Background( {
 		`${ BLOCK_CLASS }__background--${ pattern }`,
 		ripple ? `${ BLOCK_CLASS }__background--rippled` : '',
 	];
+
+	if ( isFitted( attributes ) ) {
+		classes.push( `${ BLOCK_CLASS }__background--fitted` );
+	}
 
 	// Gaps are cut where stripes meet, which mirroring moves.
 	if ( ! isRadial && stripeGap ) {

@@ -32,6 +32,7 @@ const block: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeCount: 12.5,
+	stripeFit: false,
 	stripeGap: 0,
 	stripeOffset: 0,
 	stripeShadow: 0,
@@ -182,6 +183,21 @@ describe( 'getPictureArea', () => {
 		const tall = getPictureArea( 'vertical', makeBlock( 200, 600 ) );
 		expect( tall.height ).toBe( 632 );
 		expect( tall.width ).toBeCloseTo( 1123.56, 1 );
+	} );
+} );
+
+describe( 'getBlockPicture', () => {
+	it( 'has the shape of the block when stripes are fitted to it', () => {
+		const element = document.createElement( 'div' );
+		Object.defineProperty( element, 'offsetWidth', { value: 400 } );
+		Object.defineProperty( element, 'offsetHeight', { value: 1600 } );
+
+		// Tall, so the longer side is held to the largest there is.
+		expect( getBlockPicture( 'vertical', element, true ) ).toMatchObject( {
+			area: { width: 400, height: 1600 },
+			size: { width: 720, height: 2880 },
+			bleed: 16,
+		} );
 	} );
 } );
 

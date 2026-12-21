@@ -20,7 +20,13 @@ import DuotoneFilter, {
 } from '../components/duotone-filter';
 import GlassFilter from '../components/glass-filter';
 import type { Attributes, Pattern } from '../lib/types';
-import { BLOCK_CLASS, COLORS, getImageSize, getStyle } from '../lib/utils';
+import {
+	BLOCK_CLASS,
+	COLORS,
+	getImageSize,
+	getStyle,
+	isFitted,
+} from '../lib/utils';
 
 declare global {
 	interface Window {
@@ -144,15 +150,42 @@ export function getRenderSize( pattern: Pattern, area: Size, pixelRatio = 1 ) {
 
 /**
  * Gets how the image of a block is made: at the size the block is shown in the editor.
+ * With fitted stripes, it has the shape of the block itself, so none is cut off.
  *
  * @param pattern Arrangement of the kaleidoscope.
  * @param block   The block in the editor, if it can be found.
+ * @param fitted  Whether whole stripes fill the block.
  * @return The picture.
  */
 export function getBlockPicture(
 	pattern: Pattern,
-	block?: HTMLElement | null
+	block?: HTMLElement | null,
+	fitted = false
 ): Picture {
+	if ( fitted ) {
+		const area =
+			block?.offsetWidth && block.offsetHeight
+				? { width: block.offsetWidth, height: block.offsetHeight }
+				: getPictureArea( pattern );
+		// A pixel per device pixel, at least MIN_WIDTH wide, and no side over MAX_WIDTH.
+		const scale = Math.min(
+			MAX_WIDTH / Math.max( area.width, area.height ),
+			Math.max( MIN_WIDTH / area.width, window.devicePixelRatio )
+		);
+
+		return {
+			area,
+			size: {
+				width: Math.round( area.width * scale ),
+				height: Math.round( area.height * scale ),
+			},
+			facetWidth: area.width,
+			// The 1rem that the background reaches past the block, inside the SVG.
+			bleed: 16,
+			duotone: false,
+		};
+	}
+
 	const area = getPictureArea( pattern, block );
 
 	return {
@@ -501,7 +534,7 @@ export function renderImage(
 ) {
 	return renderPicture(
 		attributes,
-		getBlockPicture( attributes.pattern, block ),
+		getBlockPicture( attributes.pattern, block, isFitted( attributes ) ),
 		'image/webp',
 		0.9
 	);

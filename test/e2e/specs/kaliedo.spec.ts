@@ -163,5 +163,16 @@ test.describe( 'Kaliedo block', () => {
 		expect( await editor.getEditedPostContent() ).toContain(
 			'--kaliedo-stripe-size:5%'
 		);
+
+		await page
+			.getByRole( 'checkbox', { name: 'Fit whole stripes' } )
+			.check();
+
+		// The first stripe starts at the edge of the block: the background reaches 16px
+		// past it, and half of the 8px gap falls outside too.
+		await expect( shadow ).toHaveCSS( 'background-image', /calc\(12px/ );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'--kaliedo-stripe-count:20'
+		);
 	} );
 } );

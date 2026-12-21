@@ -19,7 +19,7 @@ import { __ } from '@wordpress/i18n';
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
 import type { Attributes, Backdrop, Pattern, ShadowStyle } from '../lib/types';
-import { PATTERNS, SHADOW_STYLES } from '../lib/utils';
+import { isFitted, PATTERNS, SHADOW_STYLES } from '../lib/utils';
 
 /**
  * Props of every group of controls.
@@ -92,7 +92,11 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 				<>
 					<RangeControl
 						label={ __( 'Number of stripes', 'wp-kaliedo' ) }
-						value={ attributes.stripeCount }
+						value={
+							isFitted( attributes )
+								? Math.round( attributes.stripeCount )
+								: attributes.stripeCount
+						}
 						onChange={ ( value ) =>
 							onChange( {
 								stripeCount:
@@ -101,8 +105,27 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 						}
 						min={ 4 }
 						max={ 40 }
-						step={ 0.5 }
+						step={ isFitted( attributes ) ? 1 : 0.5 }
 						__next40pxDefaultSize
+					/>
+					<ToggleControl
+						label={ __( 'Fit whole stripes', 'wp-kaliedo' ) }
+						help={ __(
+							'Divides the picture into exactly this many equal stripes.',
+							'wp-kaliedo'
+						) }
+						checked={ attributes.stripeFit }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeFit: value,
+								// Only whole stripes can be fitted.
+								...( value && {
+									stripeCount: Math.round(
+										attributes.stripeCount
+									),
+								} ),
+							} )
+						}
 					/>
 					<RangeControl
 						label={ __( 'Gap between stripes', 'wp-kaliedo' ) }
