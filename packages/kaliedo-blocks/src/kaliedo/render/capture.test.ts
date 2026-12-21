@@ -31,6 +31,12 @@ const block: Attributes = {
 	focalPoint: { x: 0.25, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeCount: 12.5,
+	stripeFit: false,
+	stripeGap: 0,
+	stripeOffset: 0,
+	stripeShadow: 0,
+	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -89,6 +95,20 @@ describe( 'getCaptureSvg', () => {
 			getCaptureSvg( { ...block, pattern: 'vertical' }, '' )
 		).documentElement;
 		expect( stripes.getAttribute( 'height' ) ).toBe( '810' );
+	} );
+
+	it( 'fills the gaps between stripes only in a featured image', () => {
+		const striped: Attributes = {
+			...block,
+			pattern: 'vertical',
+			stripeGap: 8,
+		};
+		const fill = '[style*="--kaliedo-stripe-gap"] { background: #fff; }';
+
+		expect(
+			getCaptureSvg( striped, '', getFeaturedPicture( 'vertical' ) )
+		).toContain( fill );
+		expect( getCaptureSvg( striped, '' ) ).not.toContain( fill );
 	} );
 
 	it( 'keeps colors in any format, but leaves out a var()', () => {
@@ -163,6 +183,21 @@ describe( 'getPictureArea', () => {
 		const tall = getPictureArea( 'vertical', makeBlock( 200, 600 ) );
 		expect( tall.height ).toBe( 632 );
 		expect( tall.width ).toBeCloseTo( 1123.56, 1 );
+	} );
+} );
+
+describe( 'getBlockPicture', () => {
+	it( 'has the shape of the block when stripes are fitted to it', () => {
+		const element = document.createElement( 'div' );
+		Object.defineProperty( element, 'offsetWidth', { value: 400 } );
+		Object.defineProperty( element, 'offsetHeight', { value: 1600 } );
+
+		// Tall, so the longer side is held to the largest there is.
+		expect( getBlockPicture( 'vertical', element, true ) ).toMatchObject( {
+			area: { width: 400, height: 1600 },
+			size: { width: 720, height: 2880 },
+			bleed: 16,
+		} );
 	} );
 } );
 

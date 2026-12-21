@@ -6,7 +6,7 @@
  * Internal dependencies
  */
 import type { Attributes } from '../lib/types';
-import { BLOCK_CLASS, FACET_ROTATIONS } from '../lib/utils';
+import { BLOCK_CLASS, FACET_ROTATIONS, isFitted } from '../lib/utils';
 
 /**
  * Renders the kaleidoscope behind the block content.
@@ -20,13 +20,35 @@ export default function Background( {
 }: {
 	attributes: Attributes;
 } ) {
-	const { backdrop, pattern, mirrored, ripple, alt } = attributes;
+	const {
+		backdrop,
+		pattern,
+		mirrored,
+		stripeGap,
+		stripeOffset,
+		stripeShadow,
+		stripeShadowStyle,
+		ripple,
+		alt,
+	} = attributes;
 	const isRadial = pattern === 'radial';
 	const classes = [
 		`${ BLOCK_CLASS }__background`,
 		`${ BLOCK_CLASS }__background--${ pattern }`,
 		ripple ? `${ BLOCK_CLASS }__background--rippled` : '',
 	];
+
+	if ( isFitted( attributes ) ) {
+		classes.push( `${ BLOCK_CLASS }__background--fitted` );
+	}
+
+	// Gaps are cut where stripes meet, which mirroring moves.
+	if ( ! isRadial && stripeGap ) {
+		classes.push(
+			`${ BLOCK_CLASS }__background--gapped`,
+			mirrored ? `${ BLOCK_CLASS }__background--mirrored` : ''
+		);
+	}
 
 	// The image is decorative unless the author describes it. Patterns always are.
 	const accessibility =
@@ -51,9 +73,28 @@ export default function Background( {
 						}
 					/>
 				) ) }
-			{ ! isRadial && mirrored && (
+			{ /* The copy that makes every other stripe differ. */ }
+			{ ! isRadial && ( mirrored || !! stripeOffset ) && (
 				<span
-					className={ `${ BLOCK_CLASS }__mirror ${ BLOCK_CLASS }__mirror--${ pattern }` }
+					className={ [
+						`${ BLOCK_CLASS }__mirror`,
+						`${ BLOCK_CLASS }__mirror--${ pattern }`,
+						mirrored ? '' : `${ BLOCK_CLASS }__mirror--unflipped`,
+					]
+						.filter( Boolean )
+						.join( ' ' ) }
+				/>
+			) }
+			{ ! isRadial && !! stripeShadow && (
+				<span
+					className={ [
+						`${ BLOCK_CLASS }__shadow`,
+						`${ BLOCK_CLASS }__shadow--${ pattern }`,
+						`${ BLOCK_CLASS }__shadow--${ stripeShadowStyle }`,
+						mirrored ? `${ BLOCK_CLASS }__shadow--mirrored` : '',
+					]
+						.filter( Boolean )
+						.join( ' ' ) }
 				/>
 			) }
 		</div>

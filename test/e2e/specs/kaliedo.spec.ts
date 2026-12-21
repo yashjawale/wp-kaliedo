@@ -100,4 +100,79 @@ test.describe( 'Kaliedo block', () => {
 			visual.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
 		).toHaveCSS( 'filter', /wp-kaliedo-ripple/ );
 	} );
+
+	test( 'changes the stripes with their controls', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'wp-kaliedo/kaliedo',
+			attributes: { pattern: 'vertical' },
+		} );
+		await editor.openDocumentSettingsSidebar();
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Stripe offset' } )
+			.fill( '40' );
+
+		// The background goes one way and the copy on it twice as far back.
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCSS( 'translate', '0px -20px' );
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__mirror' )
+		).toHaveCSS( 'translate', '0px 40px' );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'--kaliedo-stripe-offset:40px'
+		);
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Gap between stripes' } )
+			.fill( '8' );
+
+		// The gaps are cut out, and the dark background behind them is gone.
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCSS( 'mask-image', /gradient/ );
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo' )
+		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Stripe shadow' } )
+			.fill( '0.5' );
+
+		const shadow = editor.canvas.locator(
+			'.wp-block-wp-kaliedo-kaliedo__shadow'
+		);
+
+		await expect( shadow ).toHaveCSS( 'background-image', /gradient/ );
+
+		await page
+			.getByRole( 'combobox', { name: 'Shadow style' } )
+			.selectOption( 'every' );
+
+		await expect( shadow ).toHaveClass( /__shadow--every/ );
+
+		await page
+			.getByRole( 'spinbutton', { name: 'Number of stripes' } )
+			.fill( '20' );
+
+		// Twenty stripes are 5% wide each, shadows too.
+		await expect( shadow ).toHaveCSS( 'background-image', /5%/ );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'--kaliedo-stripe-size:5%'
+		);
+
+		await page
+			.getByRole( 'checkbox', { name: 'Fit whole stripes' } )
+			.check();
+
+		// The first stripe starts at the edge of the block: the background reaches 16px
+		// past it, and half of the 8px gap falls outside too.
+		await expect( shadow ).toHaveCSS( 'background-image', /calc\(12px/ );
+		expect( await editor.getEditedPostContent() ).toContain(
+			'--kaliedo-stripe-count:20'
+		);
+	} );
 } );

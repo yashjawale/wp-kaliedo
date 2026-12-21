@@ -24,6 +24,12 @@ const defaults: Attributes = {
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeCount: 12.5,
+	stripeFit: false,
+	stripeGap: 0,
+	stripeOffset: 0,
+	stripeShadow: 0,
+	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -77,6 +83,87 @@ describe( 'Background', () => {
 				mirrored: true,
 			} ).querySelector( mirror )
 		).not.toBeNull();
+	} );
+
+	it( 'adds an unflipped copy for stripes that are only offset', () => {
+		const copy = `.${ BLOCK_CLASS }__mirror`;
+		const unflipped = `${ BLOCK_CLASS }__mirror--unflipped`;
+		const offset = { pattern: 'vertical', stripeOffset: 40 } as const;
+
+		expect( renderBackground( offset ).querySelector( copy ) ).toHaveClass(
+			unflipped
+		);
+		expect(
+			renderBackground( { ...offset, mirrored: true } ).querySelector(
+				copy
+			)
+		).not.toHaveClass( unflipped );
+		expect(
+			renderBackground( { stripeOffset: 40 } ).querySelector( copy )
+		).toBeNull();
+	} );
+
+	it( 'marks stripes with a gap, and whether they are mirrored', () => {
+		const gapped = `${ BLOCK_CLASS }__background--gapped`;
+		const mirrored = `${ BLOCK_CLASS }__background--mirrored`;
+
+		expect(
+			renderBackground( { pattern: 'vertical', stripeGap: 8 } )
+		).toHaveClass( gapped );
+		expect(
+			renderBackground( {
+				pattern: 'vertical',
+				stripeGap: 8,
+				mirrored: true,
+			} )
+		).toHaveClass( gapped, mirrored );
+		// Neither without a gap, nor for the radial pattern.
+		expect(
+			renderBackground( { pattern: 'vertical', mirrored: true } )
+		).not.toHaveClass( mirrored );
+		expect( renderBackground( { stripeGap: 8 } ) ).not.toHaveClass(
+			gapped
+		);
+	} );
+
+	it( 'marks stripes that are fitted to the block', () => {
+		const fitted = `${ BLOCK_CLASS }__background--fitted`;
+
+		expect(
+			renderBackground( { pattern: 'slanted', stripeFit: true } )
+		).toHaveClass( fitted );
+		expect( renderBackground( { stripeFit: true } ) ).not.toHaveClass(
+			fitted
+		);
+	} );
+
+	it( 'adds the shadows of stripes in the chosen style', () => {
+		const shadow = `.${ BLOCK_CLASS }__shadow`;
+
+		expect(
+			renderBackground( {
+				pattern: 'vertical',
+				stripeShadow: 0.5,
+				stripeShadowStyle: 'every',
+			} ).querySelector( shadow )
+		).toHaveClass(
+			`${ BLOCK_CLASS }__shadow--vertical`,
+			`${ BLOCK_CLASS }__shadow--every`
+		);
+		expect(
+			renderBackground( {
+				pattern: 'vertical',
+				mirrored: true,
+				stripeShadow: 0.5,
+			} ).querySelector( shadow )
+		).toHaveClass( `${ BLOCK_CLASS }__shadow--mirrored` );
+		// Neither without a shadow, nor for the radial pattern.
+		expect(
+			renderBackground( { pattern: 'vertical' } ).querySelector( shadow )
+		).toBeNull();
+		expect(
+			renderBackground( { stripeShadow: 0.5 } ).querySelector( shadow )
+		).toBeNull();
 	} );
 
 	it( 'adds the rippled class only when the glass effect is on', () => {

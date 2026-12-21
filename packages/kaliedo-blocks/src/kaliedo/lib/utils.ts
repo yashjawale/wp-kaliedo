@@ -11,7 +11,8 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { PATTERN_SOURCES, type Source } from './backdrops';
-import type { Attributes, Pattern } from './types';
+import { DEFAULT_ATTRIBUTES } from './defaults';
+import type { Attributes, Pattern, ShadowStyle } from './types';
 
 /**
  * Class name WordPress adds to the block, used as the prefix of its elements.
@@ -69,19 +70,78 @@ export const PATTERNS: { value: Pattern; label: string }[] = [
 ];
 
 /**
+ * Choices for the shadow of stripes.
+ */
+export const SHADOW_STYLES: { value: ShadowStyle; label: string }[] = [
+	{
+		value: 'outwards',
+		label: __( 'Alternate stripes, outwards', 'wp-kaliedo' ),
+	},
+	{
+		value: 'inwards',
+		label: __( 'Alternate stripes, inwards', 'wp-kaliedo' ),
+	},
+	{ value: 'side', label: __( 'Alternate stripes, one side', 'wp-kaliedo' ) },
+	{ value: 'every', label: __( 'Every stripe, one side', 'wp-kaliedo' ) },
+];
+
+/**
+ * Tells whether whole stripes fill the block.
+ *
+ * @param attributes Block attributes.
+ * @return Whether they do, which the radial pattern never does.
+ */
+export function isFitted( attributes: Attributes ) {
+	return attributes.pattern !== 'radial' && attributes.stripeFit;
+}
+
+/**
  * Builds the CSS custom properties that style.scss reads.
  *
  * @param attributes Block attributes.
  * @return Inline style for the block wrapper.
  */
 export function getStyle( attributes: Attributes ): React.CSSProperties {
-	const { backdrop, url, focalPoint, glassStrength, diamondSize } =
-		attributes;
+	const {
+		backdrop,
+		url,
+		focalPoint,
+		glassStrength,
+		diamondSize,
+		pattern,
+		stripeCount,
+		stripeGap,
+		stripeOffset,
+		stripeShadow,
+	} = attributes;
 	const style: Record< string, string | number > = {
 		'--kaliedo-position': `${ focalPoint.x * 100 }% ${ focalPoint.y * 100 }%`,
 		'--kaliedo-glass-strength': glassStrength,
 		'--kaliedo-diamond-size': `${ diamondSize }px`,
 	};
+
+	// Only set when used, so that the saved markup of other blocks stays as it was.
+	if ( isFitted( attributes ) ) {
+		// style.scss divides the block by it, as that needs a whole number.
+		style[ '--kaliedo-stripe-count' ] = Math.round( stripeCount );
+	} else if (
+		pattern !== 'radial' &&
+		stripeCount &&
+		stripeCount !== DEFAULT_ATTRIBUTES.stripeCount
+	) {
+		// The width of a stripe, as a part of the whole.
+		style[ '--kaliedo-stripe-size' ] =
+			`${ Number( ( 100 / stripeCount ).toFixed( 4 ) ) }%`;
+	}
+	if ( pattern !== 'radial' && stripeGap ) {
+		style[ '--kaliedo-stripe-gap' ] = `${ stripeGap }px`;
+	}
+	if ( pattern !== 'radial' && stripeOffset ) {
+		style[ '--kaliedo-stripe-offset' ] = `${ stripeOffset }px`;
+	}
+	if ( pattern !== 'radial' && stripeShadow ) {
+		style[ '--kaliedo-stripe-shadow' ] = stripeShadow;
+	}
 
 	let source: Source | undefined;
 	if ( backdrop !== 'image' ) {

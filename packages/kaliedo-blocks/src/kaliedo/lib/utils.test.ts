@@ -22,6 +22,12 @@ const defaults: Attributes = {
 	focalPoint: { x: 0.5, y: 0.5 },
 	pattern: 'radial',
 	mirrored: false,
+	stripeCount: 12.5,
+	stripeFit: false,
+	stripeGap: 0,
+	stripeOffset: 0,
+	stripeShadow: 0,
+	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
 	diamondSize: 96,
@@ -90,6 +96,92 @@ describe( 'getStyle', () => {
 		} );
 
 		expect( style ).toHaveProperty( '--kaliedo-position', '25% 100%' );
+	} );
+
+	it( 'sets the width of stripes only when their number is changed', () => {
+		const size = '--kaliedo-stripe-size';
+		const vertical = { ...defaults, pattern: 'vertical' } as const;
+
+		// 12.5 stripes of 8% are the default of style.scss.
+		expect( getStyle( vertical ) ).not.toHaveProperty( size );
+		expect( getStyle( { ...vertical, stripeCount: 20 } ) ).toHaveProperty(
+			size,
+			'5%'
+		);
+		expect( getStyle( { ...vertical, stripeCount: 7 } ) ).toHaveProperty(
+			size,
+			'14.2857%'
+		);
+		expect(
+			getStyle( { ...defaults, stripeCount: 20 } )
+		).not.toHaveProperty( size );
+	} );
+
+	it( 'sets a whole number of stripes to fit, instead of their width', () => {
+		const style = getStyle( {
+			...defaults,
+			pattern: 'vertical',
+			stripeFit: true,
+			stripeCount: 7.5,
+		} );
+
+		expect( style ).toHaveProperty( '--kaliedo-stripe-count', 8 );
+		expect( style ).not.toHaveProperty( '--kaliedo-stripe-size' );
+		// The radial pattern has no stripes.
+		expect(
+			getStyle( { ...defaults, stripeFit: true } )
+		).not.toHaveProperty( '--kaliedo-stripe-count' );
+	} );
+
+	it( 'sets the offset of stripes only when they have one', () => {
+		const offset = '--kaliedo-stripe-offset';
+
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical' } )
+		).not.toHaveProperty( offset );
+		expect(
+			getStyle( {
+				...defaults,
+				pattern: 'vertical',
+				stripeOffset: -40,
+			} )
+		).toHaveProperty( offset, '-40px' );
+		// The radial pattern has no stripes.
+		expect(
+			getStyle( { ...defaults, stripeOffset: 40 } )
+		).not.toHaveProperty( offset );
+	} );
+
+	it( 'sets the gap between stripes only when they have one', () => {
+		const gap = '--kaliedo-stripe-gap';
+
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical' } )
+		).not.toHaveProperty( gap );
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical', stripeGap: 8 } )
+		).toHaveProperty( gap, '8px' );
+		expect( getStyle( { ...defaults, stripeGap: 8 } ) ).not.toHaveProperty(
+			gap
+		);
+	} );
+
+	it( 'sets the shadow of stripes only when they have one', () => {
+		const shadow = '--kaliedo-stripe-shadow';
+
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical' } )
+		).not.toHaveProperty( shadow );
+		expect(
+			getStyle( {
+				...defaults,
+				pattern: 'vertical',
+				stripeShadow: 0.5,
+			} )
+		).toHaveProperty( shadow, 0.5 );
+		expect(
+			getStyle( { ...defaults, stripeShadow: 0.5 } )
+		).not.toHaveProperty( shadow );
 	} );
 
 	it( 'only sets the colors that are chosen', () => {

@@ -20,7 +20,13 @@ import DuotoneFilter, {
 } from '../components/duotone-filter';
 import GlassFilter from '../components/glass-filter';
 import type { Attributes, Pattern } from '../lib/types';
-import { BLOCK_CLASS, COLORS, getImageSize, getStyle } from '../lib/utils';
+import {
+	BLOCK_CLASS,
+	COLORS,
+	getImageSize,
+	getStyle,
+	isFitted,
+} from '../lib/utils';
 
 declare global {
 	interface Window {
@@ -40,6 +46,7 @@ type Size = { width: number; height: number };
  * the area. The block does the same: its background reaches 1rem past it, as the rippled
  * glass is ragged at its edges. A picture also says whether it has the duotone of the
  * attributes. A block's image does not, as core applies the duotone of a block live.
+ * `gapColor` fills the gaps between stripes, which are see-through without it.
  */
 export type Picture = {
 	area: Size;
@@ -47,6 +54,7 @@ export type Picture = {
 	facetWidth: number;
 	bleed: number;
 	duotone: boolean;
+	gapColor?: string;
 };
 
 /**
@@ -142,15 +150,42 @@ export function getRenderSize( pattern: Pattern, area: Size, pixelRatio = 1 ) {
 
 /**
  * Gets how the image of a block is made: at the size the block is shown in the editor.
+ * With fitted stripes, it has the shape of the block itself, so none is cut off.
  *
  * @param pattern Arrangement of the kaleidoscope.
  * @param block   The block in the editor, if it can be found.
+ * @param fitted  Whether whole stripes fill the block.
  * @return The picture.
  */
 export function getBlockPicture(
 	pattern: Pattern,
-	block?: HTMLElement | null
+	block?: HTMLElement | null,
+	fitted = false
 ): Picture {
+	if ( fitted ) {
+		const area =
+			block?.offsetWidth && block.offsetHeight
+				? { width: block.offsetWidth, height: block.offsetHeight }
+				: getPictureArea( pattern );
+		// A pixel per device pixel, at least MIN_WIDTH wide, and no side over MAX_WIDTH.
+		const scale = Math.min(
+			MAX_WIDTH / Math.max( area.width, area.height ),
+			Math.max( MIN_WIDTH / area.width, window.devicePixelRatio )
+		);
+
+		return {
+			area,
+			size: {
+				width: Math.round( area.width * scale ),
+				height: Math.round( area.height * scale ),
+			},
+			facetWidth: area.width,
+			// The 1rem that the background reaches past the block, inside the SVG.
+			bleed: 16,
+			duotone: false,
+		};
+	}
+
 	const area = getPictureArea( pattern, block );
 
 	return {
@@ -195,6 +230,8 @@ export function getFeaturedPicture( pattern: Pattern, scale = 1 ): Picture {
 		bleed,
 		// It is a flat image, so nothing can apply a duotone to it later.
 		duotone: true,
+		// A JPEG cannot be see-through, and would be black there.
+		gapColor: '#fff',
 	};
 }
 
@@ -214,7 +251,7 @@ export function getCaptureSvg(
 	css: string,
 	picture: Picture = getBlockPicture( attributes.pattern )
 ) {
-	const { area, size, facetWidth, bleed } = picture;
+	const { area, size, facetWidth, bleed, gapColor } = picture;
 	// The block is laid out with the bleed on every side, and the SVG shows its middle.
 	const width = area.width + 2 * bleed;
 	const height = area.height + 2 * bleed;
@@ -258,6 +295,11 @@ export function getCaptureSvg(
 		.${ BLOCK_CLASS } { width: ${ width }px; height: ${ height }px; min-height: 0; margin: 0; padding: 0; }
 		.${ BLOCK_CLASS }__background { inset: 0; }
 		.${ BLOCK_CLASS }__facet { width: ${ facetWidth }px; }`;
+	if ( gapColor ) {
+		// As specific as the rule in style.scss that removes the background.
+		style.textContent += `
+		.${ BLOCK_CLASS }[style*="--kaliedo-stripe-gap"] { background: ${ gapColor }; }`;
+	}
 	wrapper.prepend( style );
 
 	// XMLSerializer writes the HTML as XML, which an SVG needs.
@@ -492,7 +534,7 @@ export function renderImage(
 ) {
 	return renderPicture(
 		attributes,
-		getBlockPicture( attributes.pattern, block ),
+		getBlockPicture( attributes.pattern, block, isFitted( attributes ) ),
 		'image/webp',
 		0.9
 	);

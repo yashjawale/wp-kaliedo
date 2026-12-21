@@ -18,8 +18,8 @@ import { __ } from '@wordpress/i18n';
  */
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
-import type { Attributes, Backdrop, Pattern } from '../lib/types';
-import { PATTERNS } from '../lib/utils';
+import type { Attributes, Backdrop, Pattern, ShadowStyle } from '../lib/types';
+import { isFitted, PATTERNS, SHADOW_STYLES } from '../lib/utils';
 
 /**
  * Props of every group of controls.
@@ -89,11 +89,119 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 				__next40pxDefaultSize
 			/>
 			{ ! isRadial && (
-				<ToggleControl
-					label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
-					checked={ attributes.mirrored }
-					onChange={ ( value ) => onChange( { mirrored: value } ) }
-				/>
+				<>
+					<RangeControl
+						label={ __( 'Number of stripes', 'wp-kaliedo' ) }
+						value={
+							isFitted( attributes )
+								? Math.round( attributes.stripeCount )
+								: attributes.stripeCount
+						}
+						onChange={ ( value ) =>
+							onChange( {
+								stripeCount:
+									value ?? DEFAULT_ATTRIBUTES.stripeCount,
+							} )
+						}
+						min={ 4 }
+						max={ 40 }
+						step={ isFitted( attributes ) ? 1 : 0.5 }
+						__next40pxDefaultSize
+					/>
+					<ToggleControl
+						label={ __( 'Fit whole stripes', 'wp-kaliedo' ) }
+						help={ __(
+							'Divides the picture into exactly this many equal stripes.',
+							'wp-kaliedo'
+						) }
+						checked={ attributes.stripeFit }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeFit: value,
+								// Only whole stripes can be fitted.
+								...( value && {
+									stripeCount: Math.round(
+										attributes.stripeCount
+									),
+								} ),
+							} )
+						}
+					/>
+					<RangeControl
+						label={ __( 'Gap between stripes', 'wp-kaliedo' ) }
+						help={ __(
+							'Gaps are see-through, and white in a featured image.',
+							'wp-kaliedo'
+						) }
+						value={ attributes.stripeGap }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeGap:
+									value ?? DEFAULT_ATTRIBUTES.stripeGap,
+							} )
+						}
+						min={ 0 }
+						max={ 40 }
+						step={ 1 }
+						__next40pxDefaultSize
+					/>
+					<ToggleControl
+						label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
+						checked={ attributes.mirrored }
+						onChange={ ( value ) =>
+							onChange( { mirrored: value } )
+						}
+					/>
+					<RangeControl
+						label={ __( 'Stripe offset', 'wp-kaliedo' ) }
+						help={ __(
+							'Moves alternate stripes apart, along their length.',
+							'wp-kaliedo'
+						) }
+						value={ attributes.stripeOffset }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeOffset:
+									value ?? DEFAULT_ATTRIBUTES.stripeOffset,
+							} )
+						}
+						min={ -200 }
+						max={ 200 }
+						step={ 4 }
+						__next40pxDefaultSize
+					/>
+					<RangeControl
+						label={ __( 'Stripe shadow', 'wp-kaliedo' ) }
+						help={ __(
+							'Adds depth between the stripes.',
+							'wp-kaliedo'
+						) }
+						value={ attributes.stripeShadow }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeShadow:
+									value ?? DEFAULT_ATTRIBUTES.stripeShadow,
+							} )
+						}
+						min={ 0 }
+						max={ 1 }
+						step={ 0.05 }
+						__next40pxDefaultSize
+					/>
+					{ !! attributes.stripeShadow && (
+						<SelectControl
+							label={ __( 'Shadow style', 'wp-kaliedo' ) }
+							value={ attributes.stripeShadowStyle }
+							options={ SHADOW_STYLES }
+							onChange={ ( value ) =>
+								onChange( {
+									stripeShadowStyle: value as ShadowStyle,
+								} )
+							}
+							__next40pxDefaultSize
+						/>
+					) }
+				</>
 			) }
 			{ isRadial && (
 				<RangeControl
