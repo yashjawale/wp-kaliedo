@@ -32,6 +32,13 @@ const defaults: Attributes = {
 	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
+	glassStyle: 'rippled',
+	glassSeed: 8,
+	glassTintAmount: 0.3,
+	glassDistortion: 7,
+	glassScale: 1,
+	glassFrost: 0,
+	glassGlints: 1,
 	diamondSize: 96,
 };
 
@@ -173,6 +180,26 @@ describe( 'Background', () => {
 		expect( renderBackground( { ripple: false } ) ).not.toHaveClass(
 			rippled
 		);
+	} );
+
+	it( 'gives glass that is not the usual one a filter of its own', () => {
+		// The stylesheet applies the usual filter.
+		expect( renderBackground() ).not.toHaveAttribute( 'style' );
+		expect( renderBackground( { glassFrost: 3 } ).style.filter ).toContain(
+			'#wp-kaliedo-ripple-rippled-8-7-1-3-1'
+		);
+		// A tint too, written so that it cannot end the url().
+		expect(
+			renderBackground( { glassTint: 'rgb(0, 128, 0)' } ).style.filter
+		).toContain( '#wp-kaliedo-ripple-rippled-8-7-1-0-1-rgb_0_128_0_-0.3' );
+		// The strength of a tint changes nothing without one.
+		expect(
+			renderBackground( { glassTintAmount: 0.8 } )
+		).not.toHaveAttribute( 'style' );
+		// None while the glass is off.
+		expect(
+			renderBackground( { ripple: false, glassFrost: 3 } )
+		).not.toHaveAttribute( 'style' );
 	} );
 
 	it( 'hides the image from assistive technology without alt text', () => {

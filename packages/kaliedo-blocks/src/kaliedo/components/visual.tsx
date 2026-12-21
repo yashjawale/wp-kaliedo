@@ -41,12 +41,13 @@ export default function Visual( { attributes }: { attributes: Attributes } ) {
  * @return The image, or the CSS layers.
  */
 function Picture( { attributes }: { attributes: Attributes } ) {
-	const { backdrop, pattern, alt, renderedId, renderedUrl } = attributes;
+	const { backdrop, pattern, alt, ripple, renderedId, renderedUrl } =
+		attributes;
 
 	if ( ! renderedUrl ) {
 		return (
 			<>
-				<GlassFilter />
+				{ ripple && <GlassFilter attributes={ attributes } /> }
 				<Background attributes={ attributes } />
 			</>
 		);

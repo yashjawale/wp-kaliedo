@@ -1,5 +1,5 @@
 /**
- * @file A color of the featured image: a button that shows the color and opens the palette.
+ * @file A color choice: a button that shows the color and opens the palette.
  */
 
 /**

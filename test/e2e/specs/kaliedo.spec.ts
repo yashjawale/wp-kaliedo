@@ -83,6 +83,7 @@ test.describe( 'Kaliedo block', () => {
 		await editor.insertBlock( {
 			name: 'wp-kaliedo/kaliedo',
 			attributes: {
+				ripple: true,
 				style: {
 					color: { duotone: 'var:preset|duotone|purple-yellow' },
 				},
@@ -203,5 +204,47 @@ test.describe( 'Kaliedo block', () => {
 		await expect(
 			page.getByRole( 'menuitemcheckbox', { name: /^Font,/ } )
 		).toBeVisible();
+	} );
+	test( 'has no glass until it is turned on', async ( { editor, page } ) => {
+		await editor.insertBlock( { name: 'wp-kaliedo/kaliedo' } );
+		await editor.openDocumentSettingsSidebar();
+
+		const background = editor.canvas.locator(
+			'.wp-block-wp-kaliedo-kaliedo__background'
+		);
+
+		await expect( background ).toHaveCSS( 'filter', 'none' );
+
+		await page.getByRole( 'button', { name: 'Glass effect' } ).click();
+		await page
+			.getByRole( 'checkbox', { name: 'Glass', exact: true } )
+			.check();
+
+		await expect( background ).toHaveCSS(
+			'filter',
+			/#wp-kaliedo-ripple"?\)/
+		);
+
+		await page.getByRole( 'spinbutton', { name: 'Frost' } ).fill( '3' );
+
+		await expect( background ).toHaveCSS(
+			'filter',
+			/wp-kaliedo-ripple-rippled-8-7-1-3-1/
+		);
+		await expect(
+			editor.canvas.locator( '#wp-kaliedo-ripple-rippled-8-7-1-3-1' )
+		).toBeAttached();
+
+		// A style sets the sliders.
+		await page
+			.getByRole( 'combobox', { name: 'Glass style' } )
+			.selectOption( 'streaked' );
+
+		await expect(
+			page.getByRole( 'spinbutton', { name: 'Frost' } )
+		).toHaveValue( '0' );
+		await expect(
+			page.getByRole( 'spinbutton', { name: 'Distortion' } )
+		).toHaveValue( '14' );
 	} );
 } );

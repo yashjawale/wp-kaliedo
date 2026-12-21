@@ -6,7 +6,10 @@
 /**
  * WordPress dependencies
  */
+// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Gives the theme's palettes to the tint control, as the block's own colors do.
+import { __experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients } from '@wordpress/block-editor';
 import {
+	BaseControl,
 	RangeControl,
 	SelectControl,
 	ToggleControl,
@@ -18,7 +21,15 @@ import { __ } from '@wordpress/i18n';
  */
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
-import type { Attributes, Backdrop, Pattern, ShadowStyle } from '../lib/types';
+import { GLASS_STYLES } from '../lib/glass';
+import ColorControl from './color-control';
+import type {
+	Attributes,
+	Backdrop,
+	GlassStyle,
+	Pattern,
+	ShadowStyle,
+} from '../lib/types';
 import { isFitted, PATTERNS, SHADOW_STYLES } from '../lib/utils';
 
 /**
@@ -224,6 +235,50 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 }
 
 /**
+ * The sliders of the glass, shown while it is on.
+ */
+const GLASS_SETTINGS = [
+	{
+		attribute: 'glassDistortion',
+		label: __( 'Distortion', 'wp-kaliedo' ),
+		help: __( 'How far the glass bends the picture.', 'wp-kaliedo' ),
+		min: 0,
+		max: 30,
+		step: 1,
+	},
+	{
+		attribute: 'glassScale',
+		label: __( 'Ripple size', 'wp-kaliedo' ),
+		min: 0.25,
+		max: 4,
+		step: 0.25,
+	},
+	{
+		attribute: 'glassFrost',
+		label: __( 'Frost', 'wp-kaliedo' ),
+		help: __( 'Blurs the picture behind the glass.', 'wp-kaliedo' ),
+		min: 0,
+		max: 8,
+		step: 0.5,
+	},
+	{
+		attribute: 'glassGlints',
+		label: __( 'Glints', 'wp-kaliedo' ),
+		help: __( 'How bright the specks in the glass are.', 'wp-kaliedo' ),
+		min: 0,
+		max: 1,
+		step: 0.05,
+	},
+	{
+		attribute: 'glassStrength',
+		label: __( 'Light reflections', 'wp-kaliedo' ),
+		min: 0,
+		max: 1,
+		step: 0.05,
+	},
+] as const;
+
+/**
  * How the glass in front of the picture looks.
  *
  * @param props            Component props.
@@ -232,31 +287,110 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
  * @return The controls.
  */
 export function GlassControls( { attributes, onChange }: LookControlsProps ) {
+	const { colors, disableCustomColors } =
+		useMultipleOriginColorsAndGradients();
+	const { ripple, glassStyle, glassSeed, glassTint, glassTintAmount } =
+		attributes;
+
 	return (
 		<>
 			<ToggleControl
-				label={ __( 'Rippled glass', 'wp-kaliedo' ) }
+				label={ __( 'Glass', 'wp-kaliedo' ) }
 				help={ __(
-					'Distorts the kaleidoscope slightly. Turn off for a flatter look.',
+					'Puts textured glass in front of the kaleidoscope.',
 					'wp-kaliedo'
 				) }
-				checked={ attributes.ripple }
+				checked={ ripple }
 				onChange={ ( value ) => onChange( { ripple: value } ) }
 			/>
-			<RangeControl
-				label={ __( 'Glass strength', 'wp-kaliedo' ) }
-				value={ attributes.glassStrength }
-				onChange={ ( value ) =>
-					onChange( {
-						glassStrength:
-							value ?? DEFAULT_ATTRIBUTES.glassStrength,
-					} )
-				}
-				min={ 0 }
-				max={ 1 }
-				step={ 0.05 }
-				__next40pxDefaultSize
-			/>
+			{ ripple && (
+				<>
+					<SelectControl
+						label={ __( 'Glass style', 'wp-kaliedo' ) }
+						help={ __(
+							'Choosing a style sets the sliders below.',
+							'wp-kaliedo'
+						) }
+						value={ glassStyle }
+						options={ GLASS_STYLES.map( ( { value, label } ) => ( {
+							value,
+							label,
+						} ) ) }
+						onChange={ ( value ) =>
+							onChange( {
+								glassStyle: value as GlassStyle,
+								...GLASS_STYLES.find(
+									( style ) => style.value === value
+								)?.settings,
+							} )
+						}
+						__next40pxDefaultSize
+					/>
+					{ GLASS_SETTINGS.map( ( { attribute, ...setting } ) => (
+						<RangeControl
+							key={ attribute }
+							{ ...setting }
+							value={ attributes[ attribute ] }
+							onChange={ ( value ) =>
+								onChange( {
+									[ attribute ]:
+										value ??
+										DEFAULT_ATTRIBUTES[ attribute ],
+								} )
+							}
+							__next40pxDefaultSize
+						/>
+					) ) }
+					<RangeControl
+						label={ __( 'Pattern variation', 'wp-kaliedo' ) }
+						help={ __(
+							'Arranges the ripples and specks differently.',
+							'wp-kaliedo'
+						) }
+						value={ glassSeed }
+						onChange={ ( value ) =>
+							onChange( {
+								glassSeed:
+									value ?? DEFAULT_ATTRIBUTES.glassSeed,
+							} )
+						}
+						min={ 1 }
+						max={ 100 }
+						step={ 1 }
+						__next40pxDefaultSize
+					/>
+					<BaseControl>
+						<ColorControl
+							label={ __( 'Tint', 'wp-kaliedo' ) }
+							value={ glassTint }
+							// No color is clear glass.
+							fallback="transparent"
+							colors={ colors }
+							disableCustomColors={ disableCustomColors }
+							onChange={ ( value ) =>
+								onChange( { glassTint: value } )
+							}
+						/>
+					</BaseControl>
+					{ glassTint && (
+						<RangeControl
+							label={ __( 'Tint strength', 'wp-kaliedo' ) }
+							value={ glassTintAmount }
+							onChange={ ( value ) =>
+								onChange( {
+									glassTintAmount:
+										value ??
+										DEFAULT_ATTRIBUTES.glassTintAmount,
+								} )
+							}
+							min={ 0 }
+							max={ 1 }
+							step={ 0.05 }
+							__next40pxDefaultSize
+						/>
+					) }
+				</>
+			) }
 		</>
 	);
 }

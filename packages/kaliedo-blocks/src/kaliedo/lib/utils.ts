@@ -106,6 +106,7 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		backdrop,
 		url,
 		focalPoint,
+		ripple,
 		glassStrength,
 		diamondSize,
 		pattern,
@@ -116,7 +117,8 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 	} = attributes;
 	const style: Record< string, string | number > = {
 		'--kaliedo-position': `${ focalPoint.x * 100 }% ${ focalPoint.y * 100 }%`,
-		'--kaliedo-glass-strength': glassStrength,
+		// Without the glass there are no reflections on it either.
+		'--kaliedo-glass-strength': ripple ? glassStrength : 0,
 		'--kaliedo-diamond-size': `${ diamondSize }px`,
 	};
 

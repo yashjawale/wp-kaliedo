@@ -39,9 +39,13 @@ test.describe( 'Featured image', () => {
 		await expect(
 			dialog.getByRole( 'slider', { name: 'Diamond size' } )
 		).toBeVisible();
-		await expect(
-			dialog.getByRole( 'slider', { name: 'Glass strength' } )
-		).toBeVisible();
+		// The glass starts off, and its sliders appear when it is turned on.
+		const frost = dialog.getByRole( 'slider', { name: 'Frost' } );
+		await expect( frost ).toBeHidden();
+		await dialog
+			.getByRole( 'checkbox', { name: 'Glass', exact: true } )
+			.check();
+		await expect( frost ).toBeVisible();
 
 		await dialog
 			.getByRole( 'combobox', { name: 'Direction' } )

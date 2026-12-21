@@ -79,16 +79,16 @@ npm test             # all of the above
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and starts the plugin.
 - `includes/` – the PHP, loaded by `helpers/autoloader.php`.
-  - `classes/` – the features, in the `WP_Kaliedo\Classes` namespace, each a singleton
-    that adds its hooks in `init()`. `class-plugin.php` starts them.
-    - `class-blocks.php` registers the blocks.
-    - `rendered-images/` – the PHP side of the **Render image** button, in the
-      `WP_Kaliedo\Classes\Rendered_Images` namespace. `class-rendered-images.php` registers
-      the meta key that marks the images and starts the rest: `class-style-url.php` tells
-      the editor where the block's stylesheet is, `class-image-sizes.php` sets `sizes` on
-      the front end, and `class-cleanup.php` (with `class-image-usage.php`) deletes images
-      that are no longer used.
-  - `traits/` – the `Singleton` trait, in the `WP_Kaliedo\Traits` namespace.
+    - `classes/` – the features, in the `WP_Kaliedo\Classes` namespace, each a singleton
+      that adds its hooks in `init()`. `class-plugin.php` starts them.
+        - `class-blocks.php` registers the blocks.
+        - `rendered-images/` – the PHP side of the **Render image** button, in the
+          `WP_Kaliedo\Classes\Rendered_Images` namespace. `class-rendered-images.php` registers
+          the meta key that marks the images and starts the rest: `class-style-url.php` tells
+          the editor where the block's stylesheet is, `class-image-sizes.php` sets `sizes` on
+          the front end, and `class-cleanup.php` (with `class-image-usage.php`) deletes images
+          that are no longer used.
+    - `traits/` – the `Singleton` trait, in the `WP_Kaliedo\Traits` namespace.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block. Inside, `index.ts`, `edit.tsx`
   and `save.tsx` register the block, `components/` has the pieces the editor and saved
   views share, `lib/` has types, constants and helpers, `render/` makes the rendered
@@ -120,7 +120,10 @@ a height or aspect ratio to use it as an image. Controls:
   along their length; and stripe shadow and its style, around or inside alternate stripes,
   on one side of them, or on one side of every stripe.
 - Image (when the source is an image): replace, focal point, alternative text.
-- Glass effect: rippled glass on or off, glass strength.
+- Glass effect: textured glass, off by default. Turning it on shows the style (rippled,
+  frosted, hammered or streaked, see `lib/glass.ts`), distortion, ripple size, frost, glints,
+  light reflections, pattern variation and tint. A style sets the sliders. Blocks with other
+  than the usual glass get an SVG filter of their own (`components/glass-filter.tsx`).
 - Colors, in the Styles tab with the other color settings: primary, secondary, accent and
   background. They are saved as the `primaryColor`, `secondaryColor`, `accentColor` and
   `backgroundColor` attributes.

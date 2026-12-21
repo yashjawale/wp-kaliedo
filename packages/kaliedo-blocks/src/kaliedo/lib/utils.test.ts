@@ -30,6 +30,13 @@ const defaults: Attributes = {
 	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
+	glassStyle: 'rippled',
+	glassSeed: 8,
+	glassTintAmount: 0.3,
+	glassDistortion: 7,
+	glassScale: 1,
+	glassFrost: 0,
+	glassGlints: 1,
 	diamondSize: 96,
 };
 
