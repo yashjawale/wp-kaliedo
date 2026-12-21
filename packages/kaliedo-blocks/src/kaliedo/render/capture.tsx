@@ -40,6 +40,7 @@ type Size = { width: number; height: number };
  * the area. The block does the same: its background reaches 1rem past it, as the rippled
  * glass is ragged at its edges. A picture also says whether it has the duotone of the
  * attributes. A block's image does not, as core applies the duotone of a block live.
+ * `gapColor` fills the gaps between stripes, which are see-through without it.
  */
 export type Picture = {
 	area: Size;
@@ -47,6 +48,7 @@ export type Picture = {
 	facetWidth: number;
 	bleed: number;
 	duotone: boolean;
+	gapColor?: string;
 };
 
 /**
@@ -195,6 +197,8 @@ export function getFeaturedPicture( pattern: Pattern, scale = 1 ): Picture {
 		bleed,
 		// It is a flat image, so nothing can apply a duotone to it later.
 		duotone: true,
+		// A JPEG cannot be see-through, and would be black there.
+		gapColor: '#fff',
 	};
 }
 
@@ -214,7 +218,7 @@ export function getCaptureSvg(
 	css: string,
 	picture: Picture = getBlockPicture( attributes.pattern )
 ) {
-	const { area, size, facetWidth, bleed } = picture;
+	const { area, size, facetWidth, bleed, gapColor } = picture;
 	// The block is laid out with the bleed on every side, and the SVG shows its middle.
 	const width = area.width + 2 * bleed;
 	const height = area.height + 2 * bleed;
@@ -258,6 +262,11 @@ export function getCaptureSvg(
 		.${ BLOCK_CLASS } { width: ${ width }px; height: ${ height }px; min-height: 0; margin: 0; padding: 0; }
 		.${ BLOCK_CLASS }__background { inset: 0; }
 		.${ BLOCK_CLASS }__facet { width: ${ facetWidth }px; }`;
+	if ( gapColor ) {
+		// As specific as the rule in style.scss that removes the background.
+		style.textContent += `
+		.${ BLOCK_CLASS }[style*="--kaliedo-stripe-gap"] { background: ${ gapColor }; }`;
+	}
 	wrapper.prepend( style );
 
 	// XMLSerializer writes the HTML as XML, which an SVG needs.

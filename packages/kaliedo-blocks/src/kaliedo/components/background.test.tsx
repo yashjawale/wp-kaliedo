@@ -25,6 +25,7 @@ const defaults: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeCount: 12.5,
+	stripeGap: 0,
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
@@ -99,6 +100,29 @@ describe( 'Background', () => {
 		expect(
 			renderBackground( { stripeOffset: 40 } ).querySelector( copy )
 		).toBeNull();
+	} );
+
+	it( 'marks stripes with a gap, and whether they are mirrored', () => {
+		const gapped = `${ BLOCK_CLASS }__background--gapped`;
+		const mirrored = `${ BLOCK_CLASS }__background--mirrored`;
+
+		expect(
+			renderBackground( { pattern: 'vertical', stripeGap: 8 } )
+		).toHaveClass( gapped );
+		expect(
+			renderBackground( {
+				pattern: 'vertical',
+				stripeGap: 8,
+				mirrored: true,
+			} )
+		).toHaveClass( gapped, mirrored );
+		// Neither without a gap, nor for the radial pattern.
+		expect(
+			renderBackground( { pattern: 'vertical', mirrored: true } )
+		).not.toHaveClass( mirrored );
+		expect( renderBackground( { stripeGap: 8 } ) ).not.toHaveClass(
+			gapped
+		);
 	} );
 
 	it( 'adds the shadows of stripes in the chosen style', () => {

@@ -104,6 +104,24 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 						step={ 0.5 }
 						__next40pxDefaultSize
 					/>
+					<RangeControl
+						label={ __( 'Gap between stripes', 'wp-kaliedo' ) }
+						help={ __(
+							'Gaps are see-through, and white in a featured image.',
+							'wp-kaliedo'
+						) }
+						value={ attributes.stripeGap }
+						onChange={ ( value ) =>
+							onChange( {
+								stripeGap:
+									value ?? DEFAULT_ATTRIBUTES.stripeGap,
+							} )
+						}
+						min={ 0 }
+						max={ 40 }
+						step={ 1 }
+						__next40pxDefaultSize
+					/>
 					<ToggleControl
 						label={ __( 'Mirror alternate stripes', 'wp-kaliedo' ) }
 						checked={ attributes.mirrored }

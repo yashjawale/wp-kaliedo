@@ -100,6 +100,7 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		diamondSize,
 		pattern,
 		stripeCount,
+		stripeGap,
 		stripeOffset,
 		stripeShadow,
 	} = attributes;
@@ -118,6 +119,9 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		// The width of a stripe, as a part of the whole.
 		style[ '--kaliedo-stripe-size' ] =
 			`${ Number( ( 100 / stripeCount ).toFixed( 4 ) ) }%`;
+	}
+	if ( pattern !== 'radial' && stripeGap ) {
+		style[ '--kaliedo-stripe-gap' ] = `${ stripeGap }px`;
 	}
 	if ( pattern !== 'radial' && stripeOffset ) {
 		style[ '--kaliedo-stripe-offset' ] = `${ stripeOffset }px`;

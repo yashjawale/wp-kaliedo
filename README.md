@@ -115,7 +115,8 @@ a height or aspect ratio to use it as an image. Controls:
   images because WordPress strips `data:` URLs from saved block styles for users without
   `unfiltered_html`.
 - Pattern: radial, vertical, horizontal or slanted; diamond size (radial). For stripes: the
-  number of stripes; mirrored stripes; stripe offset, which moves alternate stripes apart
+  number of stripes; a see-through gap
+  between them, which is white in a featured image; mirrored stripes; stripe offset, which moves alternate stripes apart
   along their length; and stripe shadow and its style, around or inside alternate stripes,
   on one side of them, or on one side of every stripe.
 - Image (when the source is an image): replace, focal point, alternative text.

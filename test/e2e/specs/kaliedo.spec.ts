@@ -127,6 +127,18 @@ test.describe( 'Kaliedo block', () => {
 		);
 
 		await page
+			.getByRole( 'spinbutton', { name: 'Gap between stripes' } )
+			.fill( '8' );
+
+		// The gaps are cut out, and the dark background behind them is gone.
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
+		).toHaveCSS( 'mask-image', /gradient/ );
+		await expect(
+			editor.canvas.locator( '.wp-block-wp-kaliedo-kaliedo' )
+		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+
+		await page
 			.getByRole( 'spinbutton', { name: 'Stripe shadow' } )
 			.fill( '0.5' );
 

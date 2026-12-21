@@ -23,6 +23,7 @@ const defaults: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeCount: 12.5,
+	stripeGap: 0,
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
@@ -132,6 +133,20 @@ describe( 'getStyle', () => {
 		expect(
 			getStyle( { ...defaults, stripeOffset: 40 } )
 		).not.toHaveProperty( offset );
+	} );
+
+	it( 'sets the gap between stripes only when they have one', () => {
+		const gap = '--kaliedo-stripe-gap';
+
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical' } )
+		).not.toHaveProperty( gap );
+		expect(
+			getStyle( { ...defaults, pattern: 'vertical', stripeGap: 8 } )
+		).toHaveProperty( gap, '8px' );
+		expect( getStyle( { ...defaults, stripeGap: 8 } ) ).not.toHaveProperty(
+			gap
+		);
 	} );
 
 	it( 'sets the shadow of stripes only when they have one', () => {

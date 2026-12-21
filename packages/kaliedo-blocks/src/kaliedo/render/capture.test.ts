@@ -32,6 +32,7 @@ const block: Attributes = {
 	pattern: 'radial',
 	mirrored: false,
 	stripeCount: 12.5,
+	stripeGap: 0,
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
@@ -93,6 +94,20 @@ describe( 'getCaptureSvg', () => {
 			getCaptureSvg( { ...block, pattern: 'vertical' }, '' )
 		).documentElement;
 		expect( stripes.getAttribute( 'height' ) ).toBe( '810' );
+	} );
+
+	it( 'fills the gaps between stripes only in a featured image', () => {
+		const striped: Attributes = {
+			...block,
+			pattern: 'vertical',
+			stripeGap: 8,
+		};
+		const fill = '[style*="--kaliedo-stripe-gap"] { background: #fff; }';
+
+		expect(
+			getCaptureSvg( striped, '', getFeaturedPicture( 'vertical' ) )
+		).toContain( fill );
+		expect( getCaptureSvg( striped, '' ) ).not.toContain( fill );
 	} );
 
 	it( 'keeps colors in any format, but leaves out a var()', () => {

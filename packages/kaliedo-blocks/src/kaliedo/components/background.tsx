@@ -24,6 +24,7 @@ export default function Background( {
 		backdrop,
 		pattern,
 		mirrored,
+		stripeGap,
 		stripeOffset,
 		stripeShadow,
 		stripeShadowStyle,
@@ -36,6 +37,14 @@ export default function Background( {
 		`${ BLOCK_CLASS }__background--${ pattern }`,
 		ripple ? `${ BLOCK_CLASS }__background--rippled` : '',
 	];
+
+	// Gaps are cut where stripes meet, which mirroring moves.
+	if ( ! isRadial && stripeGap ) {
+		classes.push(
+			`${ BLOCK_CLASS }__background--gapped`,
+			mirrored ? `${ BLOCK_CLASS }__background--mirrored` : ''
+		);
+	}
 
 	// The image is decorative unless the author describes it. Patterns always are.
 	const accessibility =

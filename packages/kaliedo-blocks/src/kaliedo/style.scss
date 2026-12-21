@@ -11,6 +11,9 @@ $stripe-size: var(--kaliedo-stripe-size);
 $far-end: calc(100% - #{$stripe-size});
 // How far the shadow of a stripe reaches.
 $shadow-size: calc(#{$stripe-size} * 0.375);
+// Half of the gap between stripes, which each of the two loses. A gap is never more than
+// most of a stripe, so that narrow stripes do not disappear.
+$half-gap: calc(min(var(--kaliedo-stripe-gap), #{$stripe-size} * 0.8) / 2);
 
 // Pattern name => stripe angle, the transform that mirrors a stripe, and the direction
 // along the stripes, as x and y, which is the one the stripe offset moves them in.
@@ -140,50 +143,75 @@ $linear-patterns: (
 }
 
 // Shadows at the edges of stripes, drawn as a gradient over them. A copied stripe
-// starts at $start, and every second stripe after it is one too.
+// starts at $start, and every second stripe after it is one too. The shadows start at
+// the edges the gaps leave.
 @mixin stripe-shadow($style, $angle, $start) {
 	$shadow: rgb(0 0 0 / var(--kaliedo-stripe-shadow));
 	$end: calc(#{$start} + #{$stripe-size});
 	$next: calc(#{$start} + #{$stripe-size} * 2);
-	$after-start: calc(#{$start} + #{$shadow-size});
-	$before-end: calc(#{$end} - #{$shadow-size});
-	$after-end: calc(#{$end} + #{$shadow-size});
-	$before-next: calc(#{$next} - #{$shadow-size});
+	// The edges of a copied stripe, inside and outside it.
+	$inner-start: calc(#{$start} + #{$half-gap});
+	$inner-end: calc(#{$end} - #{$half-gap});
+	$outer-start: calc(#{$start} - #{$half-gap});
+	$outer-end: calc(#{$end} + #{$half-gap});
+	// Where the shadows that start at those edges fade out.
+	$inner-after-start: calc(#{$inner-start} + #{$shadow-size});
+	$inner-before-end: calc(#{$inner-end} - #{$shadow-size});
+	$outer-after-end: calc(#{$outer-end} + #{$shadow-size});
+	// Where the next copied stripe starts, inside and outside it.
+	$next-inner-start: calc(#{$next} + #{$half-gap});
+	$next-outer-start: calc(#{$next} - #{$half-gap});
 
 	@if $style == outwards {
 		// On both sides of a copied stripe.
+		$before-next: calc(#{$next-outer-start} - #{$shadow-size});
+
 		background-image: repeating-linear-gradient(
 			$angle,
-			transparent $start $end,
-			$shadow $end,
-			transparent $after-end $before-next,
-			$shadow $next
+			transparent $outer-start $outer-end,
+			$shadow $outer-end,
+			transparent $outer-after-end $before-next,
+			$shadow $next-outer-start
 		);
 	} @else if $style == inwards {
 		// Inside both edges of a copied stripe.
 		background-image: repeating-linear-gradient(
 			$angle,
-			$shadow $start,
-			transparent $after-start $before-end,
-			$shadow $end,
-			transparent $end $next
+			$shadow $inner-start,
+			transparent $inner-after-start $inner-before-end,
+			$shadow $inner-end,
+			transparent $inner-end $next-inner-start
 		);
 	} @else if $style == side {
 		// After a copied stripe.
 		background-image: repeating-linear-gradient(
 			$angle,
-			transparent $start $end,
-			$shadow $end,
-			transparent $after-end $next
+			transparent $inner-start $outer-end,
+			$shadow $outer-end,
+			transparent $outer-after-end $next-inner-start
 		);
 	} @else {
 		// After every stripe.
 		background-image: repeating-linear-gradient(
 			$angle,
-			$shadow $start,
-			transparent $after-start $end
+			$shadow $inner-start,
+			transparent $inner-after-start $outer-end
 		);
 	}
+}
+
+// Cuts see-through gaps where stripes meet: every stripe width from $start.
+@mixin stripe-gaps($angle, $start) {
+	$end: calc(#{$start} + #{$stripe-size});
+	$inner-start: calc(#{$start} + #{$half-gap});
+	$inner-end: calc(#{$end} - #{$half-gap});
+
+	mask-image: repeating-linear-gradient(
+		$angle,
+		transparent $start $inner-start,
+		#000 $inner-start $inner-end,
+		transparent $inner-end $end
+	);
 }
 
 // The image under four colored stripes.
@@ -219,6 +247,7 @@ $linear-patterns: (
 	--kaliedo-position: 50% 50%;
 	--kaliedo-diamond-size: 96px;
 	--kaliedo-stripe-size: 8%;
+	--kaliedo-stripe-gap: 0px;
 	--kaliedo-stripe-offset: 0px;
 	--kaliedo-stripe-shadow: 0;
 	--kaliedo-glass-blur: 0.1px;
@@ -239,6 +268,11 @@ $linear-patterns: (
 	// An aspect ratio sets the height instead.
 	&[style*="aspect-ratio"] {
 		min-height: unset;
+	}
+
+	// Gaps between stripes show what is behind the block.
+	&[style*="--kaliedo-stripe-gap"] {
+		background: none;
 	}
 
 	// Asking for an image: no dark background, so the placeholder looks like the one of
@@ -343,6 +377,15 @@ $linear-patterns: (
 				calc(#{$half} * #{math.abs($x)});
 			translate: calc(var(--kaliedo-stripe-offset) * #{$x * -0.5})
 				calc(var(--kaliedo-stripe-offset) * #{$y * -0.5});
+		}
+
+		// The mask also covers the copy and the shadows, which are on the background.
+		&__background--#{$name}#{&}__background--gapped {
+			@include stripe-gaps($shade, map.get($pattern, start));
+		}
+
+		&__background--#{$name}#{&}__background--gapped#{&}__background--mirrored {
+			@include stripe-gaps($shade, map.get($pattern, mirrored-start));
 		}
 
 		@each $style in outwards, inwards, side, every {
