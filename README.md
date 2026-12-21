@@ -79,16 +79,16 @@ npm test             # all of the above
 
 - `wp-kaliedo.php` – plugin entry; loads `build/build.php` and starts the plugin.
 - `includes/` – the PHP, loaded by `helpers/autoloader.php`.
-  - `classes/` – the features, in the `WP_Kaliedo\Classes` namespace, each a singleton
-    that adds its hooks in `init()`. `class-plugin.php` starts them.
-    - `class-blocks.php` registers the blocks.
-    - `rendered-images/` – the PHP side of the **Render image** button, in the
-      `WP_Kaliedo\Classes\Rendered_Images` namespace. `class-rendered-images.php` registers
-      the meta key that marks the images and starts the rest: `class-style-url.php` tells
-      the editor where the block's stylesheet is, `class-image-sizes.php` sets `sizes` on
-      the front end, and `class-cleanup.php` (with `class-image-usage.php`) deletes images
-      that are no longer used.
-  - `traits/` – the `Singleton` trait, in the `WP_Kaliedo\Traits` namespace.
+    - `classes/` – the features, in the `WP_Kaliedo\Classes` namespace, each a singleton
+      that adds its hooks in `init()`. `class-plugin.php` starts them.
+        - `class-blocks.php` registers the blocks.
+        - `rendered-images/` – the PHP side of the **Render image** button, in the
+          `WP_Kaliedo\Classes\Rendered_Images` namespace. `class-rendered-images.php` registers
+          the meta key that marks the images and starts the rest: `class-style-url.php` tells
+          the editor where the block's stylesheet is, `class-image-sizes.php` sets `sizes` on
+          the front end, and `class-cleanup.php` (with `class-image-usage.php`) deletes images
+          that are no longer used.
+    - `traits/` – the `Singleton` trait, in the `WP_Kaliedo\Traits` namespace.
 - `packages/kaliedo-blocks/src/<block>/` – one folder per block. Inside, `index.ts`, `edit.tsx`
   and `save.tsx` register the block, `components/` has the pieces the editor and saved
   views share, `lib/` has types, constants and helpers, `render/` makes the rendered
@@ -148,11 +148,6 @@ is added once and shows up in both:
    the markup in `components/background.tsx`.
 3. Add its control to a group in `components/look-controls.tsx`, which the block's sidebar
    and the dialog both use.
-
-### Changing the saved markup
-
-A change to the saved markup, or to the default of an attribute, makes saved blocks fail
-validation. Add the old version to `deprecated.tsx`, with a test in `deprecated.test.ts`.
 
 ### Duotone
 

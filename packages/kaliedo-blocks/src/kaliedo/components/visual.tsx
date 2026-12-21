@@ -12,15 +12,6 @@ import type { Attributes } from '../lib/types';
 import { BLOCK_CLASS, getImageSize, isFitted } from '../lib/utils';
 
 /**
- * Props of the picture.
- */
-type VisualProps = {
-	attributes: Attributes;
-	/** Adds the glass filter when the glass is off too, as old blocks did. */
-	alwaysFilter?: boolean;
-};
-
-/**
  * Renders the picture of the block, with its duotone if it has one.
  *
  * The duotone filter cannot go on the background itself, as that already has the
@@ -28,12 +19,12 @@ type VisualProps = {
  * picture gets its own element, only when there is a duotone, which keeps the markup of
  * blocks without one as it was.
  *
- * @param props Component props.
+ * @param props            Component props.
+ * @param props.attributes Block attributes.
  * @return The picture, with or without its wrapper.
  */
-export default function Visual( props: VisualProps ) {
-	const { attributes } = props;
-	const picture = <Picture { ...props } />;
+export default function Visual( { attributes }: { attributes: Attributes } ) {
+	const picture = <Picture attributes={ attributes } />;
 
 	return attributes.style?.color?.duotone ? (
 		<div className={ `${ BLOCK_CLASS }__visual` }>{ picture }</div>
@@ -45,21 +36,18 @@ export default function Visual( props: VisualProps ) {
 /**
  * Renders the rendered image, or the CSS layers if there is none.
  *
- * @param props              Component props.
- * @param props.attributes   Block attributes.
- * @param props.alwaysFilter Whether to add the glass filter when the glass is off.
+ * @param props            Component props.
+ * @param props.attributes Block attributes.
  * @return The image, or the CSS layers.
  */
-function Picture( { attributes, alwaysFilter }: VisualProps ) {
+function Picture( { attributes }: { attributes: Attributes } ) {
 	const { backdrop, pattern, alt, ripple, renderedId, renderedUrl } =
 		attributes;
 
 	if ( ! renderedUrl ) {
 		return (
 			<>
-				{ ( ripple || alwaysFilter ) && (
-					<GlassFilter attributes={ attributes } />
-				) }
+				{ ripple && <GlassFilter attributes={ attributes } /> }
 				<Background attributes={ attributes } />
 			</>
 		);
