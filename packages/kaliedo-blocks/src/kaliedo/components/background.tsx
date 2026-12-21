@@ -5,6 +5,7 @@
 /**
  * Internal dependencies
  */
+import { getGlassFilterId, GLASS_FILTER_ID } from './glass-filter';
 import type { Attributes } from '../lib/types';
 import { BLOCK_CLASS, FACET_ROTATIONS, isFitted } from '../lib/utils';
 
@@ -32,6 +33,8 @@ export default function Background( {
 		alt,
 	} = attributes;
 	const isRadial = pattern === 'radial';
+	// The stylesheet applies the usual filter. Other glass is set on the element.
+	const filterId = getGlassFilterId( attributes );
 	const classes = [
 		`${ BLOCK_CLASS }__background`,
 		`${ BLOCK_CLASS }__background--${ pattern }`,
@@ -59,6 +62,11 @@ export default function Background( {
 	return (
 		<div
 			className={ classes.filter( Boolean ).join( ' ' ) }
+			style={
+				ripple && filterId !== GLASS_FILTER_ID
+					? { filter: `url(#${ filterId })` }
+					: undefined
+			}
 			{ ...accessibility }
 		>
 			{ isRadial &&

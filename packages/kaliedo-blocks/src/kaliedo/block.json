@@ -37,8 +37,12 @@
 			"enum": [ "outwards", "inwards", "side", "every" ],
 			"default": "outwards"
 		},
-		"ripple": { "type": "boolean", "default": true },
+		"ripple": { "type": "boolean", "default": false },
 		"glassStrength": { "type": "number", "default": 0.45 },
+		"glassDistortion": { "type": "number", "default": 7 },
+		"glassScale": { "type": "number", "default": 1 },
+		"glassFrost": { "type": "number", "default": 0 },
+		"glassGlints": { "type": "number", "default": 1 },
 		"diamondSize": { "type": "number", "default": 96 },
 		"primaryColor": { "type": "string" },
 		"secondaryColor": { "type": "string" },

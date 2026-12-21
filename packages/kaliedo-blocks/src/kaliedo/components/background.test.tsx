@@ -32,6 +32,10 @@ const defaults: Attributes = {
 	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
+	glassDistortion: 7,
+	glassScale: 1,
+	glassFrost: 0,
+	glassGlints: 1,
 	diamondSize: 96,
 };
 
@@ -173,6 +177,18 @@ describe( 'Background', () => {
 		expect( renderBackground( { ripple: false } ) ).not.toHaveClass(
 			rippled
 		);
+	} );
+
+	it( 'gives glass that is not the usual one a filter of its own', () => {
+		// The stylesheet applies the usual filter.
+		expect( renderBackground() ).not.toHaveAttribute( 'style' );
+		expect( renderBackground( { glassFrost: 3 } ).style.filter ).toContain(
+			'#wp-kaliedo-ripple-7-1-3-1'
+		);
+		// None while the glass is off.
+		expect(
+			renderBackground( { ripple: false, glassFrost: 3 } )
+		).not.toHaveAttribute( 'style' );
 	} );
 
 	it( 'hides the image from assistive technology without alt text', () => {

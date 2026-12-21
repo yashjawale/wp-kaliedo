@@ -3,14 +3,71 @@
  */
 
 /**
- * Renders the filter that style.scss applies to a rippled background.
+ * Internal dependencies
+ */
+import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
+import type { Attributes } from '../lib/types';
+
+/**
+ * ID of the filter with the usual glass, which style.scss applies to a rippled background.
+ */
+export const GLASS_FILTER_ID = 'wp-kaliedo-ripple';
+
+/**
+ * The settings that change the filter.
+ */
+const FILTER_SETTINGS = [
+	'glassDistortion',
+	'glassScale',
+	'glassFrost',
+	'glassGlints',
+] as const;
+
+/**
+ * Gets the ID of the filter of a block. Blocks with other settings need filters of their
+ * own, so the ID has the settings in it.
  *
- * Every block renders its own copy with the same id. They are identical, so
- * the browser can use any of them, and the block still works on its own.
+ * @param attributes Block attributes.
+ * @return The ID.
+ */
+export function getGlassFilterId( attributes: Attributes ) {
+	const isUsual = FILTER_SETTINGS.every(
+		( name ) => attributes[ name ] === DEFAULT_ATTRIBUTES[ name ]
+	);
+
+	return isUsual
+		? GLASS_FILTER_ID
+		: [
+				GLASS_FILTER_ID,
+				...FILTER_SETTINGS.map( ( name ) => attributes[ name ] ),
+			].join( '-' );
+}
+
+/**
+ * Rounds away the noise of floating point sums, to keep the saved markup short.
  *
+ * @param value Number to round.
+ * @return The number with at most four decimals.
+ */
+const round = ( value: number ) => Number( value.toFixed( 4 ) );
+
+/**
+ * Renders the filter of a rippled background.
+ *
+ * Every block renders its own copy. Copies with the same id are identical, so the
+ * browser can use any of them, and the block still works on its own.
+ *
+ * @param props            Component props.
+ * @param props.attributes Block attributes.
  * @return A zero-sized SVG that only holds the filter.
  */
-export default function GlassFilter() {
+export default function GlassFilter( {
+	attributes,
+}: {
+	attributes: Attributes;
+} ) {
+	const { glassDistortion, glassScale, glassFrost, glassGlints } = attributes;
+
 	return (
 		<svg
 			className="wp-block-wp-kaliedo-kaliedo__filter"
@@ -18,23 +75,33 @@ export default function GlassFilter() {
 			focusable="false"
 		>
 			<filter
-				id="wp-kaliedo-ripple"
+				id={ getGlassFilterId( attributes ) }
 				x="-5%"
 				y="-5%"
 				width="110%"
 				height="110%"
 			>
+				{ !! glassFrost && (
+					<feGaussianBlur
+						in="SourceGraphic"
+						stdDeviation={ glassFrost }
+						result="frosted-glass"
+					/>
+				) }
 				<feTurbulence
 					type="fractalNoise"
-					baseFrequency="0.035 0.055"
+					// Larger ripples are slower noise.
+					baseFrequency={ `${ round( 0.035 / glassScale ) } ${ round(
+						0.055 / glassScale
+					) }` }
 					numOctaves="2"
 					seed="8"
 					result="glass-ripple"
 				/>
 				<feDisplacementMap
-					in="SourceGraphic"
+					in={ glassFrost ? 'frosted-glass' : 'SourceGraphic' }
 					in2="glass-ripple"
-					scale="7"
+					scale={ glassDistortion }
 					xChannelSelector="R"
 					yChannelSelector="G"
 					result="warped-glass"
@@ -90,7 +157,7 @@ export default function GlassFilter() {
 				/>
 				<feFlood
 					floodColor="#e8d4b5"
-					floodOpacity="0.58"
+					floodOpacity={ round( 0.58 * glassGlints ) }
 					result="warm-glint"
 				/>
 				<feComposite
@@ -107,7 +174,7 @@ export default function GlassFilter() {
 				/>
 				<feFlood
 					floodColor="#fff0d5"
-					floodOpacity="0.48"
+					floodOpacity={ round( 0.48 * glassGlints ) }
 					result="pale-glint"
 				/>
 				<feComposite

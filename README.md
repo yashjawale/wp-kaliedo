@@ -120,7 +120,9 @@ a height or aspect ratio to use it as an image. Controls:
   along their length; and stripe shadow and its style, around or inside alternate stripes,
   on one side of them, or on one side of every stripe.
 - Image (when the source is an image): replace, focal point, alternative text.
-- Glass effect: rippled glass on or off, glass strength.
+- Glass effect: rippled glass, off by default. Turning it on shows distortion, ripple size,
+  frost, glints and light reflections. Blocks with other than the usual glass get an SVG
+  filter of their own (`components/glass-filter.tsx`).
 - Colors, in the Styles tab with the other color settings: primary, secondary, accent and
   background. They are saved as the `primaryColor`, `secondaryColor`, `accentColor` and
   `backgroundColor` attributes.
@@ -146,6 +148,11 @@ is added once and shows up in both:
    the markup in `components/background.tsx`.
 3. Add its control to a group in `components/look-controls.tsx`, which the block's sidebar
    and the dialog both use.
+
+### Changing the saved markup
+
+A change to the saved markup, or to the default of an attribute, makes saved blocks fail
+validation. Add the old version to `deprecated.tsx`, with a test in `deprecated.test.ts`.
 
 ### Duotone
 

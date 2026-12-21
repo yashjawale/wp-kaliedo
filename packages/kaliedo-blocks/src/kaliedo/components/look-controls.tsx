@@ -224,6 +224,50 @@ export function PatternControls( { attributes, onChange }: LookControlsProps ) {
 }
 
 /**
+ * The sliders of the glass, shown while it is on.
+ */
+const GLASS_SETTINGS = [
+	{
+		attribute: 'glassDistortion',
+		label: __( 'Distortion', 'wp-kaliedo' ),
+		help: __( 'How far the glass bends the picture.', 'wp-kaliedo' ),
+		min: 0,
+		max: 30,
+		step: 1,
+	},
+	{
+		attribute: 'glassScale',
+		label: __( 'Ripple size', 'wp-kaliedo' ),
+		min: 0.25,
+		max: 4,
+		step: 0.25,
+	},
+	{
+		attribute: 'glassFrost',
+		label: __( 'Frost', 'wp-kaliedo' ),
+		help: __( 'Blurs the picture behind the glass.', 'wp-kaliedo' ),
+		min: 0,
+		max: 8,
+		step: 0.5,
+	},
+	{
+		attribute: 'glassGlints',
+		label: __( 'Glints', 'wp-kaliedo' ),
+		help: __( 'How bright the specks in the glass are.', 'wp-kaliedo' ),
+		min: 0,
+		max: 1,
+		step: 0.05,
+	},
+	{
+		attribute: 'glassStrength',
+		label: __( 'Light reflections', 'wp-kaliedo' ),
+		min: 0,
+		max: 1,
+		step: 0.05,
+	},
+] as const;
+
+/**
  * How the glass in front of the picture looks.
  *
  * @param props            Component props.
@@ -237,26 +281,27 @@ export function GlassControls( { attributes, onChange }: LookControlsProps ) {
 			<ToggleControl
 				label={ __( 'Rippled glass', 'wp-kaliedo' ) }
 				help={ __(
-					'Distorts the kaleidoscope slightly. Turn off for a flatter look.',
+					'Puts textured glass in front of the kaleidoscope.',
 					'wp-kaliedo'
 				) }
 				checked={ attributes.ripple }
 				onChange={ ( value ) => onChange( { ripple: value } ) }
 			/>
-			<RangeControl
-				label={ __( 'Glass strength', 'wp-kaliedo' ) }
-				value={ attributes.glassStrength }
-				onChange={ ( value ) =>
-					onChange( {
-						glassStrength:
-							value ?? DEFAULT_ATTRIBUTES.glassStrength,
-					} )
-				}
-				min={ 0 }
-				max={ 1 }
-				step={ 0.05 }
-				__next40pxDefaultSize
-			/>
+			{ attributes.ripple &&
+				GLASS_SETTINGS.map( ( { attribute, ...setting } ) => (
+					<RangeControl
+						key={ attribute }
+						{ ...setting }
+						value={ attributes[ attribute ] }
+						onChange={ ( value ) =>
+							onChange( {
+								[ attribute ]:
+									value ?? DEFAULT_ATTRIBUTES[ attribute ],
+							} )
+						}
+						__next40pxDefaultSize
+					/>
+				) ) }
 		</>
 	);
 }

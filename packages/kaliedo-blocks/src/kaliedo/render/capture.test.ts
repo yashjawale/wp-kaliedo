@@ -39,6 +39,10 @@ const block: Attributes = {
 	stripeShadowStyle: 'outwards',
 	ripple: true,
 	glassStrength: 0.45,
+	glassDistortion: 7,
+	glassScale: 1,
+	glassFrost: 0,
+	glassGlints: 1,
 	diamondSize: 96,
 };
 
