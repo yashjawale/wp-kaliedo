@@ -27,6 +27,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import ColorControl from '../components/color-control';
 import { isDuotone } from '../components/duotone-filter';
 import {
 	GlassControls,
@@ -45,7 +46,6 @@ import {
 	type Media,
 	type MediaUpload as Upload,
 } from '../render/upload';
-import ColorControl from './color-control';
 import DuotoneControl from './duotone-control';
 import { ATTRIBUTES_META_KEY, getRandomLook, serializeLook } from './look';
 

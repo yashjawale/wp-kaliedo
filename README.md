@@ -120,9 +120,10 @@ a height or aspect ratio to use it as an image. Controls:
   along their length; and stripe shadow and its style, around or inside alternate stripes,
   on one side of them, or on one side of every stripe.
 - Image (when the source is an image): replace, focal point, alternative text.
-- Glass effect: rippled glass, off by default. Turning it on shows distortion, ripple size,
-  frost, glints and light reflections. Blocks with other than the usual glass get an SVG
-  filter of their own (`components/glass-filter.tsx`).
+- Glass effect: textured glass, off by default. Turning it on shows the style (rippled,
+  frosted, hammered or streaked, see `lib/glass.ts`), distortion, ripple size, frost, glints,
+  light reflections, pattern variation and tint. A style sets the sliders. Blocks with other
+  than the usual glass get an SVG filter of their own (`components/glass-filter.tsx`).
 - Colors, in the Styles tab with the other color settings: primary, secondary, accent and
   background. They are saved as the `primaryColor`, `secondaryColor`, `accentColor` and
   `backgroundColor` attributes.

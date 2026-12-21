@@ -8,6 +8,11 @@
 export type Pattern = 'radial' | 'vertical' | 'horizontal' | 'slanted';
 
 /**
+ * What kind of glass is in front of the picture. See lib/glass.ts.
+ */
+export type GlassStyle = 'rippled' | 'frosted' | 'hammered' | 'streaked';
+
+/**
  * Where the shadow of stripes falls: around alternate stripes, inside them, on one side
  * of them, or on one side of every stripe.
  */
@@ -43,6 +48,13 @@ export type Attributes = {
 	stripeShadowStyle: ShadowStyle;
 	/** Whether there is rippled glass in front of the picture. */
 	ripple: boolean;
+	glassStyle: GlassStyle;
+	/** Which arrangement of ripples and specks the glass has. */
+	glassSeed: number;
+	/** Color of the glass, clear if not set. */
+	glassTint?: string;
+	/** How strong the color of the glass is, from 0 to 1. */
+	glassTintAmount: number;
 	/** How strong the light reflections on the glass are, from 0 to 1. */
 	glassStrength: number;
 	/** How far the glass bends the picture. */

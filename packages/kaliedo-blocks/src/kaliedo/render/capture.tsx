@@ -265,6 +265,11 @@ export function getCaptureSvg(
 		}
 	}
 
+	// The same goes for the tint of the glass.
+	if ( settings.glassTint?.includes( 'var(' ) ) {
+		delete settings.glassTint;
+	}
+
 	// The duotone goes on an element around the background, as in the block, so it comes
 	// after the ripple of the glass.
 	const duotone = settings.style?.color?.duotone;

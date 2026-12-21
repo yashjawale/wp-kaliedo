@@ -6,7 +6,10 @@
 /**
  * WordPress dependencies
  */
+// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Gives the theme's palettes to the tint control, as the block's own colors do.
+import { __experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients } from '@wordpress/block-editor';
 import {
+	BaseControl,
 	RangeControl,
 	SelectControl,
 	ToggleControl,
@@ -18,7 +21,15 @@ import { __ } from '@wordpress/i18n';
  */
 import { PATTERN_BACKDROPS } from '../lib/backdrops';
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
-import type { Attributes, Backdrop, Pattern, ShadowStyle } from '../lib/types';
+import { GLASS_STYLES } from '../lib/glass';
+import ColorControl from './color-control';
+import type {
+	Attributes,
+	Backdrop,
+	GlassStyle,
+	Pattern,
+	ShadowStyle,
+} from '../lib/types';
 import { isFitted, PATTERNS, SHADOW_STYLES } from '../lib/utils';
 
 /**
@@ -276,32 +287,110 @@ const GLASS_SETTINGS = [
  * @return The controls.
  */
 export function GlassControls( { attributes, onChange }: LookControlsProps ) {
+	const { colors, disableCustomColors } =
+		useMultipleOriginColorsAndGradients();
+	const { ripple, glassStyle, glassSeed, glassTint, glassTintAmount } =
+		attributes;
+
 	return (
 		<>
 			<ToggleControl
-				label={ __( 'Rippled glass', 'wp-kaliedo' ) }
+				label={ __( 'Glass', 'wp-kaliedo' ) }
 				help={ __(
 					'Puts textured glass in front of the kaleidoscope.',
 					'wp-kaliedo'
 				) }
-				checked={ attributes.ripple }
+				checked={ ripple }
 				onChange={ ( value ) => onChange( { ripple: value } ) }
 			/>
-			{ attributes.ripple &&
-				GLASS_SETTINGS.map( ( { attribute, ...setting } ) => (
-					<RangeControl
-						key={ attribute }
-						{ ...setting }
-						value={ attributes[ attribute ] }
+			{ ripple && (
+				<>
+					<SelectControl
+						label={ __( 'Glass style', 'wp-kaliedo' ) }
+						help={ __(
+							'Choosing a style sets the sliders below.',
+							'wp-kaliedo'
+						) }
+						value={ glassStyle }
+						options={ GLASS_STYLES.map( ( { value, label } ) => ( {
+							value,
+							label,
+						} ) ) }
 						onChange={ ( value ) =>
 							onChange( {
-								[ attribute ]:
-									value ?? DEFAULT_ATTRIBUTES[ attribute ],
+								glassStyle: value as GlassStyle,
+								...GLASS_STYLES.find(
+									( style ) => style.value === value
+								)?.settings,
 							} )
 						}
 						__next40pxDefaultSize
 					/>
-				) ) }
+					{ GLASS_SETTINGS.map( ( { attribute, ...setting } ) => (
+						<RangeControl
+							key={ attribute }
+							{ ...setting }
+							value={ attributes[ attribute ] }
+							onChange={ ( value ) =>
+								onChange( {
+									[ attribute ]:
+										value ??
+										DEFAULT_ATTRIBUTES[ attribute ],
+								} )
+							}
+							__next40pxDefaultSize
+						/>
+					) ) }
+					<RangeControl
+						label={ __( 'Pattern variation', 'wp-kaliedo' ) }
+						help={ __(
+							'Arranges the ripples and specks differently.',
+							'wp-kaliedo'
+						) }
+						value={ glassSeed }
+						onChange={ ( value ) =>
+							onChange( {
+								glassSeed:
+									value ?? DEFAULT_ATTRIBUTES.glassSeed,
+							} )
+						}
+						min={ 1 }
+						max={ 100 }
+						step={ 1 }
+						__next40pxDefaultSize
+					/>
+					<BaseControl>
+						<ColorControl
+							label={ __( 'Tint', 'wp-kaliedo' ) }
+							value={ glassTint }
+							// No color is clear glass.
+							fallback="transparent"
+							colors={ colors }
+							disableCustomColors={ disableCustomColors }
+							onChange={ ( value ) =>
+								onChange( { glassTint: value } )
+							}
+						/>
+					</BaseControl>
+					{ glassTint && (
+						<RangeControl
+							label={ __( 'Tint strength', 'wp-kaliedo' ) }
+							value={ glassTintAmount }
+							onChange={ ( value ) =>
+								onChange( {
+									glassTintAmount:
+										value ??
+										DEFAULT_ATTRIBUTES.glassTintAmount,
+								} )
+							}
+							min={ 0 }
+							max={ 1 }
+							step={ 0.05 }
+							__next40pxDefaultSize
+						/>
+					) }
+				</>
+			) }
 		</>
 	);
 }

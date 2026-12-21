@@ -6,6 +6,7 @@
  * Internal dependencies
  */
 import { DEFAULT_ATTRIBUTES } from '../lib/defaults';
+import { GLASS_STYLES } from '../lib/glass';
 import type { Attributes } from '../lib/types';
 
 /**
@@ -14,14 +15,25 @@ import type { Attributes } from '../lib/types';
 export const GLASS_FILTER_ID = 'wp-kaliedo-ripple';
 
 /**
- * The settings that change the filter.
+ * Lists the settings that change the filter. The strength of the tint only does so when
+ * there is a tint.
+ *
+ * @param attributes Block attributes.
+ * @return The values of the settings.
  */
-const FILTER_SETTINGS = [
-	'glassDistortion',
-	'glassScale',
-	'glassFrost',
-	'glassGlints',
-] as const;
+function getFilterSettings( attributes: Attributes ) {
+	const { glassTint, glassTintAmount } = attributes;
+
+	return [
+		attributes.glassStyle,
+		attributes.glassSeed,
+		attributes.glassDistortion,
+		attributes.glassScale,
+		attributes.glassFrost,
+		attributes.glassGlints,
+		...( glassTint ? [ glassTint, glassTintAmount ] : [] ),
+	];
+}
 
 /**
  * Gets the ID of the filter of a block. Blocks with other settings need filters of their
@@ -31,16 +43,14 @@ const FILTER_SETTINGS = [
  * @return The ID.
  */
 export function getGlassFilterId( attributes: Attributes ) {
-	const isUsual = FILTER_SETTINGS.every(
-		( name ) => attributes[ name ] === DEFAULT_ATTRIBUTES[ name ]
-	);
+	const settings = getFilterSettings( attributes ).join( '-' );
 
-	return isUsual
-		? GLASS_FILTER_ID
-		: [
-				GLASS_FILTER_ID,
-				...FILTER_SETTINGS.map( ( name ) => attributes[ name ] ),
-			].join( '-' );
+	if ( settings === getFilterSettings( DEFAULT_ATTRIBUTES ).join( '-' ) ) {
+		return GLASS_FILTER_ID;
+	}
+
+	// A color can have characters that would end the url() that uses the ID.
+	return `${ GLASS_FILTER_ID }-${ settings.replace( /[^\w.-]+/g, '_' ) }`;
 }
 
 /**
@@ -66,7 +76,19 @@ export default function GlassFilter( {
 }: {
 	attributes: Attributes;
 } ) {
-	const { glassDistortion, glassScale, glassFrost, glassGlints } = attributes;
+	const {
+		glassStyle,
+		glassSeed,
+		glassDistortion,
+		glassScale,
+		glassFrost,
+		glassGlints,
+		glassTint,
+		glassTintAmount,
+	} = attributes;
+	const { noise } =
+		GLASS_STYLES.find( ( { value } ) => value === glassStyle ) ??
+		GLASS_STYLES[ 0 ];
 
 	return (
 		<svg
@@ -91,16 +113,25 @@ export default function GlassFilter( {
 				<feTurbulence
 					type="fractalNoise"
 					// Larger ripples are slower noise.
-					baseFrequency={ `${ round( 0.035 / glassScale ) } ${ round(
-						0.055 / glassScale
+					baseFrequency={ `${ round( noise.x / glassScale ) } ${ round(
+						noise.y / glassScale
 					) }` }
-					numOctaves="2"
-					seed="8"
+					numOctaves={ noise.octaves }
+					seed={ glassSeed }
 					result="glass-ripple"
 				/>
+				{ noise.sideways && (
+					// The middle value of the green channel moves nothing up or down.
+					<feComponentTransfer
+						in="glass-ripple"
+						result="sideways-ripple"
+					>
+						<feFuncG type="linear" slope="0" intercept="0.5" />
+					</feComponentTransfer>
+				) }
 				<feDisplacementMap
 					in={ glassFrost ? 'frosted-glass' : 'SourceGraphic' }
-					in2="glass-ripple"
+					in2={ noise.sideways ? 'sideways-ripple' : 'glass-ripple' }
 					scale={ glassDistortion }
 					xChannelSelector="R"
 					yChannelSelector="G"
@@ -193,7 +224,29 @@ export default function GlassFilter( {
 					in="refracted-tones"
 					in2="soft-pit-glints"
 					mode="screen"
+					result="clear-glass"
 				/>
+				{ glassTint && (
+					<>
+						<feFlood
+							floodColor={ glassTint }
+							floodOpacity={ glassTintAmount }
+							result="tint"
+						/>
+						{ /* Only where there is a picture, so gaps stay see-through. */ }
+						<feComposite
+							in="tint"
+							in2="clear-glass"
+							operator="in"
+							result="tint-shape"
+						/>
+						<feBlend
+							in="tint-shape"
+							in2="clear-glass"
+							mode="multiply"
+						/>
+					</>
+				) }
 			</filter>
 		</svg>
 	);

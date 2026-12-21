@@ -42,7 +42,9 @@ test.describe( 'Featured image', () => {
 		// The glass starts off, and its sliders appear when it is turned on.
 		const frost = dialog.getByRole( 'slider', { name: 'Frost' } );
 		await expect( frost ).toBeHidden();
-		await dialog.getByRole( 'checkbox', { name: 'Rippled glass' } ).check();
+		await dialog
+			.getByRole( 'checkbox', { name: 'Glass', exact: true } )
+			.check();
 		await expect( frost ).toBeVisible();
 
 		await dialog
