@@ -37,7 +37,7 @@ const block: Attributes = {
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
-	ripple: true,
+	glass: true,
 	glassStrength: 0.45,
 	glassStyle: 'rippled',
 	glassSeed: 8,
@@ -75,7 +75,7 @@ describe( 'getCaptureSvg', () => {
 			'.a > .b { content: "<&"; }'
 		);
 		expect( parsed.querySelector( 'filter' )?.getAttribute( 'id' ) ).toBe(
-			'wp-kaliedo-ripple'
+			'wp-kaliedo-glass'
 		);
 		expect(
 			parsed.querySelectorAll( '.wp-block-wp-kaliedo-kaliedo__facet' )

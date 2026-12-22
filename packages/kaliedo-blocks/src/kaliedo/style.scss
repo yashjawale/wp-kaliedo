@@ -328,8 +328,8 @@ $linear-patterns: (
 
 		@include glass-surface;
 
-		&--rippled {
-			filter: url(#wp-kaliedo-ripple);
+		&--glass {
+			filter: url(#wp-kaliedo-glass);
 		}
 	}
 

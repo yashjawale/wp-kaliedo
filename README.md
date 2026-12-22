@@ -155,9 +155,9 @@ is added once and shows up in both:
 `block.json` turns on `supports.filter.duotone` and points `selectors.filter.duotone` at
 `.wp-block-wp-kaliedo-kaliedo__visual`, so core adds the SVG filter and the CSS, in the
 editor and on the front end. The filter cannot go on the background, as that already has the
-ripple filter (core's rule would replace it), or on the block, as the content would change
+glass filter (core's rule would replace it), or on the block, as the content would change
 color too. So `components/visual.tsx` puts the picture in a `__visual` element when the block
-has a duotone, and in nothing otherwise, which keeps the markup of blocks without one as it was.
+has a duotone, and in nothing otherwise.
 
 A duotone is applied live, on top of the CSS effect or of the rendered image, and is not part
 of the rendered image. Changing it does not remove the rendered image.

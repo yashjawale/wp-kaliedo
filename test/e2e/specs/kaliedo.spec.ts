@@ -83,7 +83,7 @@ test.describe( 'Kaliedo block', () => {
 		await editor.insertBlock( {
 			name: 'wp-kaliedo/kaliedo',
 			attributes: {
-				ripple: true,
+				glass: true,
 				style: {
 					color: { duotone: 'var:preset|duotone|purple-yellow' },
 				},
@@ -95,11 +95,11 @@ test.describe( 'Kaliedo block', () => {
 		);
 
 		await expect( visual ).toBeVisible();
-		// The filter is on the wrapper, so the ripple filter of the background stays.
+		// The filter is on the wrapper, so the glass filter of the background stays.
 		await expect( visual ).toHaveCSS( 'filter', /wp-duotone/ );
 		await expect(
 			visual.locator( '.wp-block-wp-kaliedo-kaliedo__background' )
-		).toHaveCSS( 'filter', /wp-kaliedo-ripple/ );
+		).toHaveCSS( 'filter', /wp-kaliedo-glass/ );
 	} );
 
 	test( 'changes the stripes with their controls', async ( {
@@ -222,17 +222,17 @@ test.describe( 'Kaliedo block', () => {
 
 		await expect( background ).toHaveCSS(
 			'filter',
-			/#wp-kaliedo-ripple"?\)/
+			/#wp-kaliedo-glass"?\)/
 		);
 
 		await page.getByRole( 'spinbutton', { name: 'Frost' } ).fill( '3' );
 
 		await expect( background ).toHaveCSS(
 			'filter',
-			/wp-kaliedo-ripple-rippled-8-7-1-3-1/
+			/wp-kaliedo-glass-rippled-8-7-1-3-1/
 		);
 		await expect(
-			editor.canvas.locator( '#wp-kaliedo-ripple-rippled-8-7-1-3-1' )
+			editor.canvas.locator( '#wp-kaliedo-glass-rippled-8-7-1-3-1' )
 		).toBeAttached();
 
 		// A style sets the sliders.

@@ -46,8 +46,8 @@ export type Attributes = {
 	/** How dark the shadow of alternate stripes is, from 0 to 1. */
 	stripeShadow: number;
 	stripeShadowStyle: ShadowStyle;
-	/** Whether there is rippled glass in front of the picture. */
-	ripple: boolean;
+	/** Whether there is glass in front of the picture. */
+	glass: boolean;
 	glassStyle: GlassStyle;
 	/** Which arrangement of ripples and specks the glass has. */
 	glassSeed: number;
