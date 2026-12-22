@@ -35,7 +35,7 @@ const defaults: Attributes = {
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
-	ripple: true,
+	glass: true,
 	glassStrength: 0.45,
 	glassStyle: 'rippled',
 	glassSeed: 8,
@@ -64,7 +64,7 @@ describe( 'saved markup', () => {
 		expect( html ).not.toContain( '<svg' );
 	} );
 
-	it( 'keeps the markup as it was without a duotone', () => {
+	it( 'leaves out the element for the duotone filter without a duotone', () => {
 		const html = getSaveContent( metadata.name, defaults );
 
 		expect( html ).not.toContain( '__visual' );

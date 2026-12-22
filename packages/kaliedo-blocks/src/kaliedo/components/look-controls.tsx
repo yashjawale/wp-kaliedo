@@ -289,7 +289,7 @@ const GLASS_SETTINGS = [
 export function GlassControls( { attributes, onChange }: LookControlsProps ) {
 	const { colors, disableCustomColors } =
 		useMultipleOriginColorsAndGradients();
-	const { ripple, glassStyle, glassSeed, glassTint, glassTintAmount } =
+	const { glass, glassStyle, glassSeed, glassTint, glassTintAmount } =
 		attributes;
 
 	return (
@@ -300,10 +300,10 @@ export function GlassControls( { attributes, onChange }: LookControlsProps ) {
 					'Puts textured glass in front of the kaleidoscope.',
 					'wp-kaliedo'
 				) }
-				checked={ ripple }
-				onChange={ ( value ) => onChange( { ripple: value } ) }
+				checked={ glass }
+				onChange={ ( value ) => onChange( { glass: value } ) }
 			/>
-			{ ripple && (
+			{ glass && (
 				<>
 					<SelectControl
 						label={ __( 'Glass style', 'wp-kaliedo' ) }

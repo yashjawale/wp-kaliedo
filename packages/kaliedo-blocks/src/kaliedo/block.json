@@ -37,7 +37,7 @@
 			"enum": [ "outwards", "inwards", "side", "every" ],
 			"default": "outwards"
 		},
-		"ripple": { "type": "boolean", "default": false },
+		"glass": { "type": "boolean", "default": false },
 		"glassStyle": {
 			"type": "string",
 			"enum": [ "rippled", "frosted", "hammered", "streaked" ],

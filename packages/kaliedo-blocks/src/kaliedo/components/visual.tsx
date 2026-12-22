@@ -15,9 +15,9 @@ import { BLOCK_CLASS, getImageSize, isFitted } from '../lib/utils';
  * Renders the picture of the block, with its duotone if it has one.
  *
  * The duotone filter cannot go on the background itself, as that already has the
- * ripple filter, and not on the block, as the content would change color too. So the
- * picture gets its own element, only when there is a duotone, which keeps the markup of
- * blocks without one as it was.
+ * glass filter, and not on the block, as the content would change color too. So the
+ * picture gets its own element, only when there is a duotone, as it is not needed
+ * otherwise.
  *
  * @param props            Component props.
  * @param props.attributes Block attributes.
@@ -41,13 +41,13 @@ export default function Visual( { attributes }: { attributes: Attributes } ) {
  * @return The image, or the CSS layers.
  */
 function Picture( { attributes }: { attributes: Attributes } ) {
-	const { backdrop, pattern, alt, ripple, renderedId, renderedUrl } =
+	const { backdrop, pattern, alt, glass, renderedId, renderedUrl } =
 		attributes;
 
 	if ( ! renderedUrl ) {
 		return (
 			<>
-				{ ripple && <GlassFilter attributes={ attributes } /> }
+				{ glass && <GlassFilter attributes={ attributes } /> }
 				<Background attributes={ attributes } />
 			</>
 		);

@@ -1,5 +1,5 @@
 /**
- * @file SVG filter that gives the background its rippled glass look.
+ * @file SVG filter that gives the background its glass look.
  */
 
 /**
@@ -10,9 +10,9 @@ import { GLASS_STYLES } from '../lib/glass';
 import type { Attributes } from '../lib/types';
 
 /**
- * ID of the filter with the usual glass, which style.scss applies to a rippled background.
+ * ID of the filter with the usual glass, which style.scss applies to a background with glass.
  */
-export const GLASS_FILTER_ID = 'wp-kaliedo-ripple';
+export const GLASS_FILTER_ID = 'wp-kaliedo-glass';
 
 /**
  * Lists the settings that change the filter. The strength of the tint only does so when
@@ -62,7 +62,7 @@ export function getGlassFilterId( attributes: Attributes ) {
 const round = ( value: number ) => Number( value.toFixed( 4 ) );
 
 /**
- * Renders the filter of a rippled background.
+ * Renders the filter of a background with glass.
  *
  * Every block renders its own copy. Copies with the same id are identical, so the
  * browser can use any of them, and the block still works on its own.

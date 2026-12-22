@@ -278,7 +278,7 @@ export function getCaptureSvg(
 	const wrapper = document.createElement( 'div' );
 	wrapper.innerHTML = renderToString(
 		<div className={ BLOCK_CLASS } style={ getStyle( settings ) }>
-			{ settings.ripple && <GlassFilter attributes={ settings } /> }
+			{ settings.glass && <GlassFilter attributes={ settings } /> }
 			{ picture.duotone && isDuotone( duotone ) ? (
 				<div
 					className={ `${ BLOCK_CLASS }__visual` }

@@ -106,7 +106,7 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 		backdrop,
 		url,
 		focalPoint,
-		ripple,
+		glass,
 		glassStrength,
 		diamondSize,
 		pattern,
@@ -118,11 +118,11 @@ export function getStyle( attributes: Attributes ): React.CSSProperties {
 	const style: Record< string, string | number > = {
 		'--kaliedo-position': `${ focalPoint.x * 100 }% ${ focalPoint.y * 100 }%`,
 		// Without the glass there are no reflections on it either.
-		'--kaliedo-glass-strength': ripple ? glassStrength : 0,
+		'--kaliedo-glass-strength': glass ? glassStrength : 0,
 		'--kaliedo-diamond-size': `${ diamondSize }px`,
 	};
 
-	// Only set when used, so that the saved markup of other blocks stays as it was.
+	// Only set when used, to keep the saved markup short.
 	if ( isFitted( attributes ) ) {
 		// style.scss divides the block by it, as that needs a whole number.
 		style[ '--kaliedo-stripe-count' ] = Math.round( stripeCount );

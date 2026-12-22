@@ -28,7 +28,7 @@ const defaults: Attributes = {
 	stripeOffset: 0,
 	stripeShadow: 0,
 	stripeShadowStyle: 'outwards',
-	ripple: true,
+	glass: true,
 	glassStrength: 0.45,
 	glassStyle: 'rippled',
 	glassSeed: 8,

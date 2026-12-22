@@ -29,7 +29,7 @@ export default function Background( {
 		stripeOffset,
 		stripeShadow,
 		stripeShadowStyle,
-		ripple,
+		glass,
 		alt,
 	} = attributes;
 	const isRadial = pattern === 'radial';
@@ -38,7 +38,7 @@ export default function Background( {
 	const classes = [
 		`${ BLOCK_CLASS }__background`,
 		`${ BLOCK_CLASS }__background--${ pattern }`,
-		ripple ? `${ BLOCK_CLASS }__background--rippled` : '',
+		glass ? `${ BLOCK_CLASS }__background--glass` : '',
 	];
 
 	if ( isFitted( attributes ) ) {
@@ -63,7 +63,7 @@ export default function Background( {
 		<div
 			className={ classes.filter( Boolean ).join( ' ' ) }
 			style={
-				ripple && filterId !== GLASS_FILTER_ID
+				glass && filterId !== GLASS_FILTER_ID
 					? { filter: `url(#${ filterId })` }
 					: undefined
 			}
