@@ -1,0 +1,59 @@
+# Playground preview of main: builds the plugin and publishes it, as a zip with a blueprint,
+# to the playground-main branch, which Playground installs from. The README links to it.
+# The previews of pull requests are made by pr-preview-build.yml and pr-preview-publish.yml.
+name: Playground preview of main
+
+on:
+  push:
+    branches: [ main ]
+
+# Stop an older run when a new commit arrives.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  # Branch that holds the built plugin. .github/blueprint.json points at its zip.
+  PREVIEW_BRANCH: playground-main
+
+jobs:
+  publish:
+    name: Publish preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # package.json requires npm 11.18 or newer, which Node may not bundle.
+      - run: npm install --global npm@^11.18.0
+      - run: npm ci
+      - run: npm run build
+
+      # The blueprint downloads the zip from raw.githubusercontent.com, which browsers can
+      # fetch directly. A `git:directory` resource would go through Playground's CORS
+      # proxy, which fails to fetch for some visitors.
+      - name: Assemble the plugin and its blueprint
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview"
+          bin/preview-zip.sh "$RUNNER_TEMP/preview/wp-kaliedo.zip"
+          cp .github/blueprint.json "$RUNNER_TEMP/preview/blueprint.json"
+
+      # The branch holds a single commit, replaced on every run.
+      - name: Publish to the preview branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/preview"
+          git init --quiet --initial-branch="$PREVIEW_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit --quiet --message "Playground preview of $GITHUB_SHA"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$PREVIEW_BRANCH"

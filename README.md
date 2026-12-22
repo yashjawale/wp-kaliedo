@@ -10,14 +10,19 @@ A WordPress plugin providing blocks, built with
 Opens a throwaway WordPress in your browser with the plugin from `main` active and the
 block editor ready. Nothing to install; close the tab and it is gone.
 
-Every pull request gets a comment with its own **Test in WordPress Playground** button,
-which runs the changes of that pull request. These previews come from
-`.github/workflows/playground.yml`, which builds the plugin and publishes it, as
-`wp-kaliedo.zip`, to a `playground-main` or `playground-pr-<number>` branch for Playground
-to install, using `.github/blueprint.json`. It is a zip fetched from
-`raw.githubusercontent.com`, not a `git:directory` resource, as that goes through
-Playground's CORS proxy, which can fail with "Failed to fetch". The previews of pull requests are deleted when the pull
-request closes, and are not made for pull requests from forks.
+Every pull request gets a comment with its own **Preview in WordPress Playground**
+button, which runs the changes of that pull request. These previews use the
+[Playground PR preview action](https://github.com/WordPress/action-wp-playground-pr-preview):
+`.github/workflows/pr-preview-build.yml` builds the plugin zip with `bin/preview-zip.sh`,
+and `.github/workflows/pr-preview-publish.yml` uploads it to the `ci-artifacts` prerelease
+and posts the comment. It also works for pull requests from forks, and the zips of old
+commits are pruned automatically. Both workflows must use the same action version.
+
+The preview of `main` is separate, as the action only handles pull requests.
+`.github/workflows/playground-main.yml` publishes the zip, with `.github/blueprint.json`,
+to the `playground-main` branch, which the button above installs from. It is a zip fetched
+from `raw.githubusercontent.com`, not a `git:directory` resource, as that goes through
+Playground's CORS proxy, which can fail with "Failed to fetch".
 
 ## Development
 
