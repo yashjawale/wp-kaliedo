@@ -5,7 +5,9 @@ A WordPress plugin providing blocks, built with
 
 ## Try it
 
-[![Try in WordPress Playground](https://img.shields.io/badge/Try-WordPress%20Playground-3858e9?logo=wordpress)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/yashjawale/wp-kaliedo/main/.github/blueprint.json)
+<a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/yashjawale/wp-kaliedo/main/.github/blueprint.json">
+  <img src="https://raw.githubusercontent.com/adamziel/playground-preview/refs/heads/trunk/assets/playground-preview-button.svg" alt="Try in WordPress Playground" width="220" height="57">
+</a>
 
 Opens a throwaway WordPress in your browser with the plugin from `main` active and the
 block editor ready. Nothing to install; close the tab and it is gone.
